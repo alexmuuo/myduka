@@ -251,20 +251,22 @@ Supabase provides the PostgreSQL database and authentication services.
 
 ## 10. Development Roadmap
 
-MyDuka development follows this order:
+MyDuka development follows this order (see `docs/AUDIT.md` for the current repository status):
 
-1. Repository audit and cleanup.
-2. Complete all frontend interfaces.
-3. Complete frontend navigation, validation and responsive layouts.
-4. Verify frontend state and data flows.
-5. Implement backend APIs.
-6. Complete database models, migrations and tenant isolation.
-7. Connect frontend modules to backend services.
-8. Implement external integrations.
-9. Perform end-to-end testing.
-10. Prepare production deployment.
+1. Repository and backend audit (done, `docs/AUDIT.md`).
+2. Authentication and business registration, with reproducible migrations.
+3. Core business backend: business profile, products, categories, branches, staff, inventory.
+4. Batch-based inventory: receipts, batches, deductions, transfers, historical costing.
+5. Sales and POS.
+6. Customer commerce: storefront, orders, per-business customer accounts.
+7. Reports and Super Admin analytics.
+8. External integrations (M-Pesa, email, notifications).
+9. Frontend-backend integration.
+10. End-to-end testing.
+11. Production readiness.
+12. MyDuka Academy.
 
-**Development priority:** Finish the frontend before proceeding with the remaining backend implementation.
+**Development priority:** The frontend is complete enough to proceed. Backend work happens module by module, and unregistered legacy routes are rewritten as tenant-scoped code rather than registered as-is.
 
 ---
 
