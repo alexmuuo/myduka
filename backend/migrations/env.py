@@ -32,6 +32,16 @@ def get_engine_url():
         return str(get_engine().url).replace('%', '%%')
 
 
+# Load every model module so autogenerate sees the full schema.
+# (Only runs during `flask db` commands, never in the request path.)
+import importlib
+import pkgutil
+
+import models
+
+for _module in pkgutil.iter_modules(models.__path__):
+    importlib.import_module(f"models.{_module.name}")
+
 # add your model's MetaData object here
 # for 'autogenerate' support
 # from myapp import mymodel

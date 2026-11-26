@@ -70,3 +70,10 @@ Missing entirely: `stock_receipts`, `stock_batches` (remaining quantity, buying 
 ## 8. What this audit did not do
 
 No code was run against Supabase or a database. Frontend pages were mapped by file and API-call grep, not each read line by line. Table, index and RLS state in the live database are UNVERIFIED.
+
+## 9. Follow-up fixes (26 Nov 2026)
+
+- Added `supabase>=2,<3` to the root `requirements.txt` (`business_routes.py` imports it at module load; it was only in `backend/requirements.txt`). Confirm which requirements file Vercel installs.
+- Wired Flask-Migrate (`extensions.migrate`, `migrate.init_app` in `app.py`), added it to `backend/requirements.txt`, and made `migrations/env.py` import every model module. UNVERIFIED: not executed here (Flask is not installed in this workspace); run `flask --app backend/app.py db heads` locally first. Models that were never imported before may reveal conflicts.
+- Documented `SUPABASE_SECRET_KEY` in `backend/.env.example`.
+- Still needed: baseline migration from the live schema and the `create_business` SQL function under version control.

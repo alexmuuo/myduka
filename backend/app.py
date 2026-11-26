@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from extensions import db
+from extensions import db, migrate
 
 from routes.business_routes import business_bp
 from routes.branch_routes import branch_bp
@@ -188,6 +188,7 @@ def add_cors_headers(response):
 # ============================================================
 
 db.init_app(app)
+migrate.init_app(app, db, directory=os.path.join(BASE_DIR, "migrations"))
 
 
 # ============================================================
