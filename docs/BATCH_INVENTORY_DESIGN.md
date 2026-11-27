@@ -136,3 +136,25 @@ Databases are expected empty, so no backfill is needed. For safety the migration
 4. **Portion sales** (`allow_portion_sales`): deduct fractional units from batches, as the schema already stores 3 decimal places?
 
 After approval the work is: migration SQL (reviewed, with backup before applying), backend routes for receipts, batches, valuation and transfers, then the POS integration.
+
+## 6. Backend API (implemented 27 Nov 2026)
+
+All under `/api/businesses/<business_id>/inventory`. The business in the URL must match the business the user was verified for; every query also filters by `business_id`. Writes go through the database functions in one transaction.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /stock?branch_id=` | `inventory.view` | Quantities per branch and product (no cost data) |
+| `GET /next-price?branch_id=&product_id=` | `sales.create` | Selling price of the batch the next sale would use (no cost) |
+| `POST /receipts` | `inventory.receive` | Receive stock as new batches (prices per line; catalogue defaults if omitted) |
+| `GET /receipts`, `GET /receipts/<id>` | `inventory.view_cost` | Receipt history and detail with batches |
+| `GET /batches?branch_id=&product_id=&include_empty=&expiring_before=` | `inventory.view_cost` | Individual batches with remaining quantity and prices |
+| `GET /valuation?branch_id=` | `inventory.view_cost` | Stock value at batch cost and at selling price |
+| `GET /profitability?branch_id=&from=&to=` | `reports.view` + `inventory.view_cost` | Revenue, cost and gross profit per batch from real allocations |
+| `POST /transfers` | `inventory.transfer` | Move stock between branches, carrying batch prices |
+| `GET /transfers`, `GET /transfers/<id>` | `inventory.transfer` (detail also `inventory.view_cost`) | Transfer history; detail shows batch costs |
+
+New permission `inventory.view_cost` (owner, admin, manager). Cashiers do not get it, so they never see buying prices.
+
+Error handling: stock shortages return 409 with the shortage; invalid references (another business's branch or product), duplicate references and bad values return 400/409; unexpected database errors return a generic 500 and are logged.
+
+Verification: every SQL statement in `backend/inventory_queries.py` was run against a real PostgreSQL 16 with `backend/migrations/tests/check_inventory_queries.py` (all passing), and the validation and error-mapping helpers were tested with Flask stubbed. NOT verified: the Flask routes running inside the real app (Flask is not installed in the build workspace), and the frontend is not wired to these endpoints yet.

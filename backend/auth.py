@@ -57,6 +57,7 @@ BUSINESS_PERMISSIONS = {
     "inventory.receive",
     "inventory.adjust",
     "inventory.transfer",
+    "inventory.view_cost",
 
     "sales.view",
     "sales.create",
@@ -111,6 +112,7 @@ ROLE_PERMISSIONS = {
         "inventory.receive",
         "inventory.adjust",
         "inventory.transfer",
+        "inventory.view_cost",
 
         "sales.view",
         "sales.create",
