@@ -101,6 +101,17 @@ def run_migrations_online():
                 logger.info('No changes in schema detected.')
 
     conf_args = current_app.extensions['migrate'].configure_args
+
+    # SAFETY: the live schema is wider than the ORM models, so never let
+    # autogenerate propose dropping tables/columns that models don't describe.
+    def include_object(obj, name, type_, reflected, compare_to):
+        if type_ in ("table", "column", "index", "unique_constraint",
+                     "foreign_key_constraint") and reflected and compare_to is None:
+            return False
+        return True
+
+    if conf_args.get("include_object") is None:
+        conf_args["include_object"] = include_object
     if conf_args.get("process_revision_directives") is None:
         conf_args["process_revision_directives"] = process_revision_directives
 
