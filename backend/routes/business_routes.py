@@ -11,6 +11,7 @@ import requests
 
 from flask import Blueprint, request, jsonify, g
 from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from supabase import create_client
 from supabase.lib.client_options import ClientOptions
@@ -195,6 +196,30 @@ def check_business_access(business_id):
         }), 403
 
     return None
+
+
+def get_or_create_settings(business_id):
+    """Return the settings row, creating it with defaults if missing.
+
+    Uses INSERT ... ON CONFLICT DO NOTHING so two simultaneous first
+    requests cannot collide on the unique business_id constraint.
+    """
+    record = db.session.get(BusinessSettings, business_id)
+
+    if record:
+        return record
+
+    db.session.execute(
+        pg_insert(BusinessSettings)
+        .values(
+            business_id=business_id,
+            settings=copy.deepcopy(DEFAULT_BUSINESS_SETTINGS)
+        )
+        .on_conflict_do_nothing(index_elements=["business_id"])
+    )
+    db.session.commit()
+
+    return db.session.get(BusinessSettings, business_id)
 
 
 def validate_settings_payload(submitted_settings):
@@ -1552,21 +1577,7 @@ def get_business_settings(business_id):
         return denied
 
     try:
-        settings_record = db.session.get(
-            BusinessSettings,
-            business_id
-        )
-
-        if not settings_record:
-            settings_record = BusinessSettings(
-                business_id=business_id,
-                settings=copy.deepcopy(
-                    DEFAULT_BUSINESS_SETTINGS
-                )
-            )
-
-            db.session.add(settings_record)
-            db.session.commit()
+        settings_record = get_or_create_settings(business_id)
 
         settings = copy.deepcopy(
             settings_record.settings or DEFAULT_BUSINESS_SETTINGS
@@ -1637,27 +1648,11 @@ def update_business_settings(business_id):
         }), 400
 
     try:
-        settings_record = db.session.get(
-            BusinessSettings,
-            business_id
+        settings_record = get_or_create_settings(business_id)
+
+        current_settings = copy.deepcopy(
+            settings_record.settings or {}
         )
-
-        if not settings_record:
-            current_settings = copy.deepcopy(
-                DEFAULT_BUSINESS_SETTINGS
-            )
-
-            settings_record = BusinessSettings(
-                business_id=business_id,
-                settings=current_settings
-            )
-
-            db.session.add(settings_record)
-
-        else:
-            current_settings = copy.deepcopy(
-                settings_record.settings or {}
-            )
 
         # Preserve existing groups and update only submitted fields.
         for group, values in validated_settings.items():
