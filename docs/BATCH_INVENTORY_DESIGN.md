@@ -1,6 +1,10 @@
 # Batch Inventory Design (PROPOSAL, nothing applied)
 
-Status: awaiting owner approval. Based on the live schema dump of 27 Nov 2026. No SQL here has been run.
+Status: **APPROVED 27 Nov 2026** (charge the price of the batch being sold; FEFO with FIFO fallback; logic in Postgres functions; fractional deductions for portion sales). Implemented in `backend/migrations/sql/0002_batch_inventory.sql`.
+
+**Verification:** `0001` and `0002` were run on a local PostgreSQL 16 with Supabase stand-ins, and `backend/migrations/tests/batch_inventory_test.sql` passes: two-batch receipt, multi-batch sale with per-batch cost, double-allocation refused, oversell refused with full rollback, wrong-business refused, FEFO vs FIFO, transfer carrying batch prices, sale reversal (idempotent), reconciliation view empty, RLS hides cost data from cashiers and other businesses, clients cannot call the functions or write directly, and two simultaneous sales cannot oversell. NOT verified: behaviour on a real Supabase project (managed roles and default privileges may differ) and the Flask routes, which are not written yet.
+
+Differences from the sketch below: `stock_receipts.received_by` is nullable (system opening receipts), allocations have `reversed_at`, transfers have `notes`, and the functions are `receive_stock`, `allocate_sale_stock`, `reverse_sale_allocations`, `execute_stock_transfer`, `next_batch_for_sale`, `inventory_policy`. Transfers are immediate (completed in one transaction); a two-step pending/in-transit flow is possible later because the status column already allows it. Policy lives in `business_settings.settings -> inventory -> allocation` (`fefo` default, `fifo`). Backend rule: the cashier price comes from `next_batch_for_sale`, and `allocate_sale_stock` is called inside the same transaction that inserts the sale.
 
 ## 1. Fit with the existing schema
 
