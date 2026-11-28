@@ -200,6 +200,43 @@ const styles = `
   font-size: 12px;
   line-height: 1.5;
 }
+.md-reports .mr-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 3px 0;
+}
+.md-reports .mr-bar-row { min-width: 0; }
+.md-reports .mr-bar-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.md-reports .mr-bar-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-reports .mr-bar-label strong {
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.md-reports .mr-bar-track {
+  height: 9px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface-secondary);
+}
+.md-reports .mr-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
 .md-reports .mr-tabs {
   display: flex;
   gap: 6px;
@@ -546,18 +583,22 @@ export default function Reports() {
         <button
           className="mr-btn mr-primary"
           onClick={handleExport}
-          disabled={!reportRecords.length}
+          disabled={!reportRecords.length || loading}
         >
           ↓ Export Report
         </button>
       </div>
 
-      <div className="mr-preview">
-        <strong>Frontend preview:</strong> This page currently has no connected
-        business records. All figures therefore remain zero and charts show
-        empty states rather than invented business data. Once the backend is
-        connected, reports will use actual records from your business database.
-      </div>
+      {error && (
+        <div className="mr-preview" role="alert">
+          <strong>Unable to load reports:</strong> {error}
+        </div>
+      )}
+      {loading && (
+        <div className="mr-preview" role="status">
+          Loading live business reports…
+        </div>
+      )}
 
       <div className="mr-controls">
         <div className="mr-field">
@@ -608,6 +649,9 @@ export default function Reports() {
             onChange={(event) => setBranch(event.target.value)}
           >
             <option value="all">All branches</option>
+            {data.branches.map((item) => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
           </select>
         </div>
 
@@ -634,7 +678,7 @@ export default function Reports() {
             <div className="mr-stat">
               <div className="mr-stat-label">Payments Received</div>
               <div className="mr-stat-value">{money(totalPayments)}</div>
-              <div className="mr-stat-note">Recorded payment amounts</div>
+              <div className="mr-stat-note">Outstanding: {money(summary.outstanding_balance || 0)}</div>
             </div>
 
             <div className="mr-stat">
@@ -642,7 +686,7 @@ export default function Reports() {
               <div className="mr-stat-value">
                 {totalInventory.toLocaleString("en-KE")}
               </div>
-              <div className="mr-stat-note">Total recorded units</div>
+              <div className="mr-stat-note">Value: {money(inventoryValue)} · Low stock: {lowStockCount}</div>
             </div>
           </div>
 
@@ -654,33 +698,37 @@ export default function Reports() {
             <div className="mr-panel-grid">
               <div className="mr-panel">
                 <h3>Sales Performance</h3>
-                <EmptyChart
-                  title="No sales data available"
-                  description="Sales trends and revenue charts will appear here when actual sales records are connected."
+                <BarList
+                  items={data.sales}
+                  labelKey="date"
+                  valueKey="total_revenue"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Sales by Channel</h3>
-                <EmptyChart
-                  title="No channel data available"
-                  description="Online and POS sales comparisons will appear here."
+                <BarList
+                  items={data.salesByChannel || []}
+                  labelKey="channel"
+                  valueKey="revenue"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Payment Methods</h3>
-                <EmptyChart
-                  title="No payment data available"
-                  description="Payment method distribution will appear here."
+                <BarList
+                  items={data.payments}
+                  labelKey="payment_method"
+                  valueKey="amount"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Inventory Performance</h3>
-                <EmptyChart
-                  title="No inventory data available"
-                  description="Stock levels and inventory valuation will appear here."
+                <BarList
+                  items={data.inventoryByCategory || []}
+                  labelKey="category"
+                  valueKey="inventory_value"
                 />
               </div>
             </div>
@@ -718,7 +766,7 @@ export default function Reports() {
             <div className="mr-stat">
               <div className="mr-stat-label">Branch</div>
               <div className="mr-stat-value" style={{ fontSize: 18 }}>
-                {branch === "all" ? "All branches" : branch}
+                {selectedBranchName}
               </div>
               <div className="mr-stat-note">Selected branch</div>
             </div>
@@ -768,22 +816,39 @@ export default function Reports() {
                   <div className="mr-summary-row">
                     <span>Branch</span>
                     <strong>
-                      {branch === "all" ? "All branches" : branch}
+                      {selectedBranchName}
                     </strong>
                   </div>
                 </div>
 
                 <div className="mr-note">
-                  Detailed figures will be calculated from actual database
-                  records after backend integration.
+                  {reportSummaryText[reportType] || "Report totals are calculated from the selected business records."}
                 </div>
               </div>
 
               <div className="mr-panel">
                 <h3>Report Visualization</h3>
-                <EmptyChart
-                  title="Waiting for records"
-                  description="Charts and comparisons will be generated from real business activity."
+                <BarList
+                  items={
+                    reportType === "sales" ? data.sales :
+                    reportType === "pos" ? data.posSales :
+                    reportType === "orders" ? data.orders :
+                    reportType === "inventory" ? data.inventory :
+                    data.payments
+                  }
+                  labelKey={
+                    reportType === "sales" ? "date" :
+                    reportType === "pos" ? "sale_number" :
+                    reportType === "orders" ? "order_number" :
+                    reportType === "inventory" ? "product_name" :
+                    "payment_method"
+                  }
+                  valueKey={
+                    reportType === "sales" ? "total_revenue" :
+                    reportType === "pos" || reportType === "orders" ? "amount" :
+                    reportType === "inventory" ? "inventory_value" :
+                    "amount"
+                  }
                 />
               </div>
             </div>
@@ -794,7 +859,7 @@ export default function Reports() {
               {reportRecords.length === 0 ? (
                 <div className="mr-empty-table">
                   <strong>No records available</strong>
-                  Records for this report will appear here after backend integration.
+                  No records match the selected period and branch.
                 </div>
               ) : (
                 <table>
@@ -831,17 +896,19 @@ export default function Reports() {
             <div className="mr-panel-grid">
               <div className="mr-panel">
                 <h3>Performance Analysis</h3>
-                <EmptyChart
-                  title="Analysis unavailable"
-                  description="Trend analysis requires historical business records."
+                <BarList
+                  items={data.topProducts || []}
+                  labelKey="product_name"
+                  valueKey="revenue"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Comparison</h3>
-                <EmptyChart
-                  title="No comparison data"
-                  description="Period-to-period and branch comparisons will appear here."
+                <BarList
+                  items={data.branchPerformance || []}
+                  labelKey="branch_name"
+                  valueKey="revenue"
                 />
               </div>
             </div>
@@ -850,12 +917,7 @@ export default function Reports() {
       )}
 
       <div className="mr-note">
-        <strong>Reporting principles:</strong> Online orders and POS sales will
-        remain identifiable as separate channels. Cancelled sales, refunds,
-        voids and completed transactions must be accounted for separately.
-        Inventory valuation will use recorded stock receipt costs, including
-        historical buying prices, rather than simply using the latest product
-        catalogue price.
+        <strong>Reporting principles:</strong> POS revenue excludes voided sales. POS gross profit uses original batch allocations and receipt buying prices. Inventory valuation uses remaining batch quantities multiplied by their recorded buying prices. Online-order revenue and payments remain separate from POS figures.
       </div>
     </div>
   );
