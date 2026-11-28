@@ -1,875 +1,428 @@
-import hashlib
-import logging
-import os
+"""Business-scoped customer management for the UUID-based MyDuka schema."""
+import re
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
 
-from urllib.parse import urlencode
+from flask import Blueprint, g, jsonify, request
+from sqlalchemy import text
 
-from flask import (
-    Blueprint,
-    jsonify,
-    request,
-    current_app,
-)
-
-from flask_mail import Message
-
-from itsdangerous import (
-    URLSafeTimedSerializer,
-    BadSignature,
-    SignatureExpired,
-)
-
+from auth import business_permission_required
 from extensions import db
-from models.customer import Customer
-from customer_auth import create_customer_token
+
+customer_bp = Blueprint("customer_bp", __name__)
 
 
-customer_bp = Blueprint(
-    "customer_bp",
-    __name__
-)
-
-logger = logging.getLogger(__name__)
-
-
-# =========================================================
-# PASSWORD RESET CONFIGURATION
-# =========================================================
-
-PASSWORD_RESET_TOKEN_MAX_AGE = 30 * 60  # 30 minutes
-
-
-def get_password_reset_serializer():
-    """
-    Return the dedicated password-reset token serializer.
-    """
-
-    secret = os.environ.get("CUSTOMER_TOKEN_SECRET")
-
-    if not secret:
-        raise RuntimeError(
-            "CUSTOMER_TOKEN_SECRET is not configured."
-        )
-
-    return URLSafeTimedSerializer(
-        secret,
-        salt="myduka-customer-password-reset"
-    )
+def _json_safe(value):
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, uuid.UUID):
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    return value
 
 
-def get_password_hash_fingerprint(customer):
-    """
-    Generate a fingerprint of the current password hash.
-
-    The actual password hash is never included in the
-    reset token payload.
-
-    When the customer's password changes, this fingerprint
-    changes, invalidating previously issued reset tokens.
-    """
-
-    if not customer.password_hash:
-        return None
-
-    return hashlib.sha256(
-        customer.password_hash.encode("utf-8")
-    ).hexdigest()
+def _error(message, status=400):
+    return jsonify({"status": "error", "message": message}), status
 
 
-def create_password_reset_token(customer):
-    """
-    Create a signed password-reset token.
-
-    The token is tied to the customer's current password
-    hash fingerprint so that changing the password
-    invalidates previously issued tokens.
-    """
-
-    if not customer.password_hash:
-        raise ValueError(
-            "Customer does not have a password to reset."
-        )
-
-    serializer = get_password_reset_serializer()
-
-    return serializer.dumps({
-        "customer_id": customer.id,
-        "purpose": "password_reset",
-        "password_fingerprint": (
-            get_password_hash_fingerprint(customer)
-        ),
-    })
+def _check_business(business_id):
+    if str(business_id) != str(g.business_id):
+        return _error("Business access denied.", 403)
+    return None
 
 
-def verify_password_reset_token(token):
-    """
-    Verify a reset token and retrieve its customer.
-
-    Returns:
-        (customer, None) on success.
-        (None, "expired") if the token has expired.
-        (None, "invalid") if the token is invalid.
+def _customer_select():
+    return """
+        SELECT
+            c.id,
+            c.business_id,
+            'CUS-' || UPPER(SUBSTRING(REPLACE(c.id::text, '-', ''), 1, 8))
+                AS customer_code,
+            c.full_name,
+            c.phone,
+            c.email,
+            c.location,
+            c.customer_type,
+            c.notes,
+            c.is_active,
+            c.created_at,
+            c.updated_at,
+            COALESCE(order_stats.total_orders, 0) AS total_orders,
+            COALESCE(order_stats.total_spent, 0) AS total_spent
+        FROM public.customers c
+        LEFT JOIN LATERAL (
+            SELECT
+                COUNT(*) AS total_orders,
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN o.payment_status = 'paid'
+                             AND o.order_status <> 'cancelled'
+                            THEN o.total_amount
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS total_spent
+            FROM public.online_orders o
+            WHERE o.business_id = c.business_id
+              AND o.customer_id = c.id
+        ) order_stats ON TRUE
     """
 
-    serializer = get_password_reset_serializer()
 
-    try:
-        payload = serializer.loads(
-            token,
-            max_age=PASSWORD_RESET_TOKEN_MAX_AGE
-        )
-
-    except SignatureExpired:
-        return None, "expired"
-
-    except BadSignature:
-        return None, "invalid"
-
-    if not isinstance(payload, dict):
-        return None, "invalid"
-
-    if payload.get("purpose") != "password_reset":
-        return None, "invalid"
-
-    customer_id = payload.get("customer_id")
-
-    if type(customer_id) is not int:
-        return None, "invalid"
-
-    customer = db.session.get(
-        Customer,
-        customer_id
-    )
-
-    if not customer or not customer.password_hash:
-        return None, "invalid"
-
-    token_fingerprint = payload.get(
-        "password_fingerprint"
-    )
-
-    current_fingerprint = (
-        get_password_hash_fingerprint(customer)
-    )
-
-    # Reject tokens created before the current password
-    # hash was established or changed.
-    if (
-        not isinstance(token_fingerprint, str)
-        or not isinstance(current_fingerprint, str)
-        or token_fingerprint != current_fingerprint
-    ):
-        return None, "invalid"
-
-    return customer, None
+def _load_customer(business_id, customer_id):
+    row = db.session.execute(
+        text(_customer_select() + """
+            WHERE c.business_id = :business_id
+              AND c.id = :customer_id
+        """),
+        {"business_id": business_id, "customer_id": customer_id},
+    ).mappings().first()
+    return dict(row) if row else None
 
 
-def send_password_reset_email(customer, reset_url):
+def _validate_payload(data, existing=None):
+    existing = existing or {}
+    full_name = str(data.get("full_name", existing.get("full_name", "")) or "").strip()
+    phone = str(data.get("phone", existing.get("phone", "")) or "").strip()
+    email = str(data.get("email", existing.get("email", "")) or "").strip().lower()
+    location = str(data.get("location", existing.get("location", "")) or "").strip()
+    customer_type = str(
+        data.get("customer_type", existing.get("customer_type", "individual")) or "individual"
+    ).strip().lower()
+    notes = str(data.get("notes", existing.get("notes", "")) or "").strip()
+    is_active = data.get("is_active", existing.get("is_active", True))
+
+    if not full_name:
+        return None, "Customer name is required."
+    if len(full_name) > 180:
+        return None, "Customer name must be 180 characters or fewer."
+    if not phone:
+        return None, "Customer phone number is required."
+    if len(phone) > 40:
+        return None, "Customer phone number is too long."
+    if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        return None, "Enter a valid email address."
+    if len(email) > 254:
+        return None, "Customer email is too long."
+    if customer_type not in {"individual", "business"}:
+        return None, "Customer type must be individual or business."
+    if len(location) > 250:
+        return None, "Customer location must be 250 characters or fewer."
+    if len(notes) > 5000:
+        return None, "Customer notes must be 5,000 characters or fewer."
+    if not isinstance(is_active, bool):
+        return None, "Customer status must be active or inactive."
+
+    return {
+        "full_name": full_name,
+        "phone": phone,
+        "email": email or None,
+        "location": location or None,
+        "customer_type": customer_type,
+        "notes": notes or None,
+        "is_active": is_active,
+    }, None
+
+
+def _duplicate_phone(business_id, phone, exclude_id=None):
+    query = """
+        SELECT id
+        FROM public.customers
+        WHERE business_id = :business_id
+          AND REGEXP_REPLACE(phone, '[[:space:]]+', '', 'g') =
+              REGEXP_REPLACE(:phone, '[[:space:]]+', '', 'g')
     """
-    Send a password-reset email using Flask-Mail.
-    """
+    params = {"business_id": business_id, "phone": phone}
+    if exclude_id:
+        query += " AND id <> :exclude_id"
+        params["exclude_id"] = exclude_id
+    return db.session.execute(text(query + " LIMIT 1"), params).first()
 
-    mail = current_app.extensions.get("mail")
-
-    if mail is None:
-        raise RuntimeError(
-            "Flask-Mail has not been initialized."
-        )
-
-    message = Message(
-        subject="Reset Your MyDuka Account Password",
-        recipients=[customer.email],
-        body=(
-            f"Hello {customer.name},\n\n"
-            "We received a request to reset your MyDuka "
-            "account password.\n\n"
-            "Use the following link to choose a new password:\n\n"
-            f"{reset_url}\n\n"
-            "This link expires in 30 minutes and can only "
-            "be used while your existing password remains "
-            "unchanged.\n\n"
-            "If you did not request a password reset, "
-            "you can safely ignore this email.\n\n"
-            "For your security, do not share this link "
-            "with anyone.\n\n"
-            "MyDuka Team"
-        ),
-    )
-
-    mail.send(message)
-
-
-# =========================================================
-# CREATE OR RETRIEVE CUSTOMER
-# =========================================================
 
 @customer_bp.route(
-    "/api/customers",
+    "/api/businesses/<uuid:business_id>/customers",
+    methods=["GET"]
+)
+@business_permission_required("customers.view")
+def list_customers(business_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    search = str(request.args.get("search") or "").strip()
+    status_filter = str(request.args.get("status") or "all").lower()
+    type_filter = str(request.args.get("type") or "all").lower()
+    limit = min(max(request.args.get("limit", 200, type=int), 1), 500)
+    offset = max(request.args.get("offset", 0, type=int), 0)
+
+    filters = ["c.business_id = :business_id"]
+    params = {"business_id": business_id, "limit": limit, "offset": offset}
+
+    if status_filter in {"active", "inactive"}:
+        filters.append("c.is_active IS :is_active")
+        params["is_active"] = status_filter == "active"
+    if type_filter in {"individual", "business"}:
+        filters.append("c.customer_type = :customer_type")
+        params["customer_type"] = type_filter
+    if search:
+        filters.append("""
+            (
+                c.full_name ILIKE :search
+                OR c.phone ILIKE :search
+                OR COALESCE(c.email, '') ILIKE :search
+                OR COALESCE(c.location, '') ILIKE :search
+                OR ('CUS-' || UPPER(SUBSTRING(REPLACE(c.id::text, '-', ''), 1, 8))) ILIKE :search
+            )
+        """)
+        params["search"] = f"%{search}%"
+
+    where = " AND ".join(filters)
+    rows = db.session.execute(
+        text(_customer_select() + f"""
+            WHERE {where}
+            ORDER BY c.created_at DESC, c.id DESC
+            LIMIT :limit OFFSET :offset
+        """),
+        params,
+    ).mappings().all()
+
+    total = db.session.execute(
+        text(f"SELECT COUNT(*) AS total FROM public.customers c WHERE {where}"),
+        {key: value for key, value in params.items() if key not in ("limit", "offset")},
+    ).mappings().first()["total"]
+
+    stats = db.session.execute(
+        text("""
+            SELECT
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE is_active IS TRUE) AS active,
+                COUNT(*) FILTER (WHERE is_active IS FALSE) AS inactive,
+                COUNT(*) FILTER (WHERE customer_type = 'business') AS business
+            FROM public.customers
+            WHERE business_id = :business_id
+        """),
+        {"business_id": business_id},
+    ).mappings().first()
+
+    return jsonify({
+        "status": "success",
+        "customers": _json_safe([dict(row) for row in rows]),
+        "total": int(total),
+        "stats": _json_safe(dict(stats)),
+        "limit": limit,
+        "offset": offset,
+    }), 200
+
+
+@customer_bp.route(
+    "/api/businesses/<uuid:business_id>/customers/<uuid:customer_id>",
+    methods=["GET"]
+)
+@business_permission_required("customers.view")
+def get_customer(business_id, customer_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    customer = _load_customer(business_id, customer_id)
+    if not customer:
+        return _error("Customer not found.", 404)
+
+    return jsonify({
+        "status": "success",
+        "customer": _json_safe(customer),
+    }), 200
+
+
+@customer_bp.route(
+    "/api/businesses/<uuid:business_id>/customers",
     methods=["POST"]
 )
-def create_or_get_customer():
-    """
-    Create a customer record or retrieve an existing
-    customer using their phone number.
+@business_permission_required("customers.create")
+def create_customer(business_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
 
-    This endpoint is retained for compatibility with
-    existing frontend functionality.
-    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A valid customer payload is required.")
+
+    payload, error = _validate_payload(data)
+    if error:
+        return _error(error)
+
+    if _duplicate_phone(business_id, payload["phone"]):
+        return _error("A customer with this phone number already exists.", 409)
 
     try:
-        data = request.get_json(silent=True) or {}
+        customer_id = db.session.execute(
+            text("""
+                INSERT INTO public.customers (
+                    business_id, full_name, phone, email, location,
+                    customer_type, notes, is_active, created_at, updated_at
+                )
+                VALUES (
+                    :business_id, :full_name, :phone, :email, :location,
+                    :customer_type, :notes, :is_active, NOW(), NOW()
+                )
+                RETURNING id
+            """),
+            {"business_id": business_id, **payload},
+        ).scalar_one()
 
-        name = data.get("name")
-        phone = data.get("phone")
-        email = data.get("email")
-
-        # -------------------------------------------------
-        # VALIDATE INPUT
-        # -------------------------------------------------
-
-        if not isinstance(name, str) or not name.strip():
-            return jsonify({
-                "status": "error",
-                "message": "Name is required."
-            }), 400
-
-        if not isinstance(phone, str) or not phone.strip():
-            return jsonify({
-                "status": "error",
-                "message": "Phone number is required."
-            }), 400
-
-        name = name.strip()
-        phone = phone.strip()
-
-        if email is not None:
-            if not isinstance(email, str):
-                return jsonify({
-                    "status": "error",
-                    "message": "Invalid email address."
-                }), 400
-
-            email = email.strip().lower() or None
-
-        # -------------------------------------------------
-        # FIND EXISTING CUSTOMER BY PHONE
-        # -------------------------------------------------
-
-        customer = Customer.query.filter_by(
-            phone=phone
-        ).first()
-
-        if customer:
-
-            # Prevent assigning an email already owned
-            # by another customer.
-            if email:
-                email_owner = Customer.query.filter(
-                    db.func.lower(Customer.email) == email,
-                    Customer.id != customer.id
-                ).first()
-
-                if email_owner:
-                    return jsonify({
-                        "status": "error",
-                        "message": (
-                            "This email is already registered "
-                            "to another customer."
-                        )
-                    }), 400
-
-            customer.name = name
-
-            if email:
-                customer.email = email
-
-            db.session.commit()
-
-            return jsonify({
-                "status": "success",
-                "message": "Customer found.",
-                "customer": customer.to_dict()
-            }), 200
-
-        # -------------------------------------------------
-        # CHECK EMAIL BEFORE CREATING CUSTOMER
-        # -------------------------------------------------
-
-        if email:
-            email_owner = Customer.query.filter(
-                db.func.lower(Customer.email) == email
-            ).first()
-
-            if email_owner:
-                return jsonify({
-                    "status": "error",
-                    "message": (
-                        "This email is already registered "
-                        "to another customer."
-                    )
-                }), 400
-
-        # -------------------------------------------------
-        # CREATE CUSTOMER
-        # -------------------------------------------------
-
-        customer = Customer(
-            name=name,
-            phone=phone,
-            email=email
-        )
-
-        db.session.add(customer)
+        customer = _load_customer(business_id, customer_id)
+        customer_payload = _json_safe(customer)
         db.session.commit()
 
         return jsonify({
             "status": "success",
             "message": "Customer created successfully.",
-            "customer": customer.to_dict()
+            "customer": customer_payload,
         }), 201
-
     except Exception:
         db.session.rollback()
+        return _error("Unable to create customer. No changes were saved.", 500)
 
-        logger.exception(
-            "Customer creation or lookup failed."
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to process the customer request."
-        }), 500
-
-
-# =========================================================
-# CUSTOMER REGISTRATION
-# =========================================================
 
 @customer_bp.route(
-    "/api/customers/register",
-    methods=["POST"]
+    "/api/businesses/<uuid:business_id>/customers/<uuid:customer_id>",
+    methods=["PUT"]
 )
-def register_customer():
-    """
-    Register a customer or allow an existing customer
-    without a password to finish creating their account.
-    """
+@business_permission_required("customers.update")
+def update_customer(business_id, customer_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    existing = _load_customer(business_id, customer_id)
+    if not existing:
+        return _error("Customer not found.", 404)
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A valid customer payload is required.")
+
+    payload, error = _validate_payload(data, existing)
+    if error:
+        return _error(error)
+
+    if _duplicate_phone(business_id, payload["phone"], customer_id):
+        return _error("Another customer already uses this phone number.", 409)
 
     try:
-        data = request.get_json(silent=True) or {}
-
-        name = data.get("name")
-        phone = data.get("phone")
-        email = data.get("email")
-        password = data.get("password")
-
-        # -------------------------------------------------
-        # VALIDATE REQUIRED FIELDS
-        # -------------------------------------------------
-
-        if not isinstance(name, str) or not name.strip():
-            return jsonify({
-                "status": "error",
-                "message": "Name is required."
-            }), 400
-
-        if not isinstance(phone, str) or not phone.strip():
-            return jsonify({
-                "status": "error",
-                "message": "Phone number is required."
-            }), 400
-
-        if not isinstance(password, str) or not password:
-            return jsonify({
-                "status": "error",
-                "message": "Password is required."
-            }), 400
-
-        if len(password) < 6:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "Password must be at least 6 characters."
-                )
-            }), 400
-
-        name = name.strip()
-        phone = phone.strip()
-
-        if email is not None:
-            if not isinstance(email, str):
-                return jsonify({
-                    "status": "error",
-                    "message": "Invalid email address."
-                }), 400
-
-            email = email.strip().lower() or None
-
-        # -------------------------------------------------
-        # CHECK EXISTING PHONE NUMBER
-        # -------------------------------------------------
-
-        customer = Customer.query.filter_by(
-            phone=phone
-        ).first()
-
-        if customer:
-
-            # An account with an existing password must
-            # use the normal login process.
-            if customer.password_hash:
-                return jsonify({
-                    "status": "error",
-                    "message": (
-                        "A customer with this phone number "
-                        "already has an account."
-                    )
-                }), 400
-
-            # Prevent assigning an email owned by another
-            # customer.
-            if email:
-                email_owner = Customer.query.filter(
-                    db.func.lower(Customer.email) == email,
-                    Customer.id != customer.id
-                ).first()
-
-                if email_owner:
-                    return jsonify({
-                        "status": "error",
-                        "message": (
-                            "This email is already registered "
-                            "to another customer."
-                        )
-                    }), 400
-
-                customer.email = email
-
-            # Finish creating the existing customer's
-            # account without creating another record.
-            customer.name = name
-            customer.set_password(password)
-
-            db.session.commit()
-
-            logger.info(
-                "Account created for existing customer_id=%s",
-                customer.id
-            )
-
-            return jsonify({
-                "status": "success",
-                "message": "Account created successfully.",
-                "customer": customer.to_dict()
-            }), 201
-
-        # -------------------------------------------------
-        # CHECK EMAIL BEFORE CREATING NEW ACCOUNT
-        # -------------------------------------------------
-
-        if email:
-            email_owner = Customer.query.filter(
-                db.func.lower(Customer.email) == email
-            ).first()
-
-            if email_owner:
-                return jsonify({
-                    "status": "error",
-                    "message": (
-                        "This email is already registered "
-                        "to another customer."
-                    )
-                }), 400
-
-        # -------------------------------------------------
-        # CREATE NEW CUSTOMER ACCOUNT
-        # -------------------------------------------------
-
-        customer = Customer(
-            name=name,
-            phone=phone,
-            email=email
+        db.session.execute(
+            text("""
+                UPDATE public.customers
+                SET full_name = :full_name,
+                    phone = :phone,
+                    email = :email,
+                    location = :location,
+                    customer_type = :customer_type,
+                    notes = :notes,
+                    is_active = :is_active,
+                    updated_at = NOW()
+                WHERE business_id = :business_id AND id = :customer_id
+            """),
+            {
+                "business_id": business_id,
+                "customer_id": customer_id,
+                **payload,
+            },
         )
 
-        customer.set_password(password)
-
-        db.session.add(customer)
+        customer = _load_customer(business_id, customer_id)
+        customer_payload = _json_safe(customer)
         db.session.commit()
 
-        logger.info(
-            "Customer registered successfully: customer_id=%s",
-            customer.id
-        )
-
         return jsonify({
             "status": "success",
-            "message": "Account created successfully.",
-            "customer": customer.to_dict()
-        }), 201
-
-    except Exception:
-        db.session.rollback()
-
-        logger.exception(
-            "Customer registration failed."
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to complete registration."
-        }), 500
-
-
-# =========================================================
-# CUSTOMER LOGIN
-# =========================================================
-
-@customer_bp.route(
-    "/api/customers/login",
-    methods=["POST"]
-)
-def login_customer():
-    """
-    Authenticate a customer using their phone number
-    and password.
-    """
-
-    try:
-        data = request.get_json(silent=True) or {}
-
-        phone = data.get("phone")
-        password = data.get("password")
-
-        # -------------------------------------------------
-        # VALIDATE INPUT
-        # -------------------------------------------------
-
-        if not isinstance(phone, str) or not phone.strip():
-            return jsonify({
-                "status": "error",
-                "message": "Phone number is required."
-            }), 400
-
-        if not isinstance(password, str) or not password:
-            return jsonify({
-                "status": "error",
-                "message": "Password is required."
-            }), 400
-
-        phone = phone.strip()
-
-        # -------------------------------------------------
-        # FIND CUSTOMER
-        # -------------------------------------------------
-
-        customer = Customer.query.filter_by(
-            phone=phone
-        ).first()
-
-        if not customer:
-            return jsonify({
-                "status": "error",
-                "message": "Invalid phone number or password."
-            }), 401
-
-        if not customer.password_hash:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "This account does not have a password yet. "
-                    "Please create an account first."
-                )
-            }), 401
-
-        # -------------------------------------------------
-        # VERIFY PASSWORD
-        # -------------------------------------------------
-
-        if not customer.check_password(password):
-            return jsonify({
-                "status": "error",
-                "message": "Invalid phone number or password."
-            }), 401
-
-        # -------------------------------------------------
-        # GENERATE CUSTOMER AUTHENTICATION TOKEN
-        # -------------------------------------------------
-
-        token = create_customer_token(customer)
-
-        return jsonify({
-            "status": "success",
-            "message": "Login successful.",
-            "token": token,
-            "customer": customer.to_dict()
+            "message": "Customer updated successfully.",
+            "customer": customer_payload,
         }), 200
-
     except Exception:
         db.session.rollback()
+        return _error("Unable to update customer. No changes were saved.", 500)
 
-        logger.exception(
-            "Customer login failed."
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to process login."
-        }), 500
-
-
-# =========================================================
-# CUSTOMER FORGOT PASSWORD
-# =========================================================
 
 @customer_bp.route(
-    "/api/customers/forgot-password",
-    methods=["POST"]
+    "/api/businesses/<uuid:business_id>/customers/<uuid:customer_id>/status",
+    methods=["PATCH"]
 )
-def forgot_customer_password():
-    """
-    Request a password-reset email.
-
-    A generic success response prevents the endpoint
-    from revealing whether an email is registered.
-    """
+@business_permission_required("customers.update")
+def update_customer_status(business_id, customer_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
 
     data = request.get_json(silent=True) or {}
+    is_active = data.get("is_active")
+    if not isinstance(is_active, bool):
+        return _error("is_active must be true or false.")
 
-    email = data.get("email")
+    result = db.session.execute(
+        text("""
+            UPDATE public.customers
+            SET is_active = :is_active, updated_at = NOW()
+            WHERE business_id = :business_id AND id = :customer_id
+            RETURNING id
+        """),
+        {
+            "business_id": business_id,
+            "customer_id": customer_id,
+            "is_active": is_active,
+        },
+    ).first()
 
-    # -----------------------------------------------------
-    # VALIDATE EMAIL
-    # -----------------------------------------------------
-
-    if not isinstance(email, str) or not email.strip():
-        return jsonify({
-            "status": "error",
-            "message": "Please provide a valid email address."
-        }), 400
-
-    email = email.strip().lower()
-
-    try:
-        # -------------------------------------------------
-        # FIND ELIGIBLE CUSTOMER
-        # -------------------------------------------------
-
-        customer = Customer.query.filter(
-            db.func.lower(Customer.email) == email
-        ).first()
-
-        # Return the same message regardless of whether
-        # an eligible account exists.
-        if not customer or not customer.password_hash:
-            return jsonify({
-                "status": "success",
-                "message": (
-                    "If an eligible account exists for that email, "
-                    "a password-reset link will be sent."
-                )
-            }), 200
-
-        # -------------------------------------------------
-        # GENERATE RESET TOKEN
-        # -------------------------------------------------
-
-        token = create_password_reset_token(customer)
-
-        frontend_url = os.getenv(
-            "FRONTEND_URL",
-            "http://localhost:5173"
-        ).rstrip("/")
-
-        query_string = urlencode({
-            "token": token
-        })
-
-        reset_url = (
-            f"{frontend_url}/reset-password?{query_string}"
-        )
-
-        # -------------------------------------------------
-        # SEND RESET EMAIL
-        # -------------------------------------------------
-
-        send_password_reset_email(
-            customer,
-            reset_url
-        )
-
-        logger.info(
-            "Password-reset email sent for customer_id=%s",
-            customer.id
-        )
-
-        return jsonify({
-            "status": "success",
-            "message": (
-                "If an eligible account exists for that email, "
-                "a password-reset link will be sent."
-            )
-        }), 200
-
-    except Exception:
+    if not result:
         db.session.rollback()
+        return _error("Customer not found.", 404)
 
-        logger.exception(
-            "Unable to send customer password-reset email."
-        )
+    customer = _load_customer(business_id, customer_id)
+    customer_payload = _json_safe(customer)
+    db.session.commit()
 
-        return jsonify({
-            "status": "error",
-            "message": (
-                "We could not process your request right now. "
-                "Please try again later."
-            )
-        }), 500
+    return jsonify({
+        "status": "success",
+        "message": "Customer status updated.",
+        "customer": customer_payload,
+    }), 200
 
-
-# =========================================================
-# CUSTOMER RESET PASSWORD
-# =========================================================
 
 @customer_bp.route(
-    "/api/customers/reset-password",
-    methods=["POST"]
+    "/api/businesses/<uuid:business_id>/customers/<uuid:customer_id>",
+    methods=["DELETE"]
 )
-def reset_customer_password():
-    """
-    Verify a password-reset token and update the customer's
-    password.
+@business_permission_required("customers.delete")
+def deactivate_customer(business_id, customer_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
 
-    Successful password changes invalidate previously
-    issued reset tokens.
-    """
+    result = db.session.execute(
+        text("""
+            UPDATE public.customers
+            SET is_active = FALSE, updated_at = NOW()
+            WHERE business_id = :business_id AND id = :customer_id
+            RETURNING id
+        """),
+        {"business_id": business_id, "customer_id": customer_id},
+    ).first()
 
-    data = request.get_json(silent=True) or {}
-
-    token = data.get("token")
-    password = data.get("password")
-    confirm_password = data.get("confirm_password")
-
-    # -----------------------------------------------------
-    # VALIDATE INPUT
-    # -----------------------------------------------------
-
-    if not isinstance(token, str) or not token.strip():
-        return jsonify({
-            "status": "error",
-            "message": "Password-reset token is required."
-        }), 400
-
-    if not isinstance(password, str) or not password:
-        return jsonify({
-            "status": "error",
-            "message": "New password is required."
-        }), 400
-
-    if len(password) < 6:
-        return jsonify({
-            "status": "error",
-            "message": (
-                "Password must be at least 6 characters."
-            )
-        }), 400
-
-    if not isinstance(confirm_password, str):
-        return jsonify({
-            "status": "error",
-            "message": "Please confirm your new password."
-        }), 400
-
-    if password != confirm_password:
-        return jsonify({
-            "status": "error",
-            "message": "Passwords do not match."
-        }), 400
-
-    try:
-        # -------------------------------------------------
-        # VERIFY TOKEN
-        # -------------------------------------------------
-
-        customer, token_error = verify_password_reset_token(
-            token.strip()
-        )
-
-        if token_error == "expired":
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "This password-reset link has expired. "
-                    "Please request a new one."
-                )
-            }), 400
-
-        if token_error or not customer:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "This password-reset link is invalid or "
-                    "has already been used. Please request "
-                    "a new one."
-                )
-            }), 400
-
-        # -------------------------------------------------
-        # SAVE NEW PASSWORD
-        # -------------------------------------------------
-
-        customer.set_password(password)
-
-        db.session.commit()
-
-        # -------------------------------------------------
-        # VERIFY SAVED PASSWORD
-        # -------------------------------------------------
-
-        db.session.refresh(customer)
-
-        if not customer.check_password(password):
-            logger.error(
-                "Saved password verification failed "
-                "for customer_id=%s",
-                customer.id
-            )
-
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "The password could not be verified "
-                    "after saving. Please try again."
-                )
-            }), 500
-
-        # The password hash has changed. Consequently,
-        # previously issued reset tokens will no longer
-        # match the customer's current password fingerprint.
-
-        logger.info(
-            "Customer password reset successfully: customer_id=%s",
-            customer.id
-        )
-
-        return jsonify({
-            "status": "success",
-            "message": (
-                "Password reset successfully. "
-                "You can now log in with your new password."
-            )
-        }), 200
-
-    except Exception:
+    if not result:
         db.session.rollback()
+        return _error("Customer not found.", 404)
 
-        logger.exception(
-            "Customer password reset failed."
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": (
-                "Unable to reset your password right now. "
-                "Please try again later."
-            )
-        }), 500
+    db.session.commit()
+    return jsonify({
+        "status": "success",
+        "message": "Customer deactivated. Historical orders are preserved.",
+    }), 200
