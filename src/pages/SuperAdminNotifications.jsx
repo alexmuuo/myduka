@@ -270,7 +270,7 @@ function SuperAdminNotifications() {
 
         .sa-notifications-nav a:hover,
         .sa-notifications-nav a.active {
-          color: white;
+          color: var(--sidebar-text-active);
           background: var(--sidebar-hover);
         }
 
