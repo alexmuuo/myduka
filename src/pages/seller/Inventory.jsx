@@ -1051,8 +1051,13 @@ export default function Inventory() {
         </div>
 
         <div className="inv-actions">
-          <button className="inv-btn" onClick={openAdjustmentModal}>
-            ± Adjust Stock
+          <button
+            className="inv-btn"
+            onClick={openAdjustmentModal}
+            disabled
+            title="A batch-safe adjustment endpoint has not been implemented yet."
+          >
+            ± Adjustments unavailable
           </button>
 
           <button
@@ -1064,16 +1069,18 @@ export default function Inventory() {
         </div>
       </div>
 
-      <div className="inv-preview">
-        <span>ⓘ</span>
-        <div>
-          <strong>Inventory preview mode</strong>
-          This page currently uses temporary frontend data. Products and
-          branches will be loaded from your business catalogue when backend
-          integration is implemented. Stock receipts and adjustments are
-          cleared when you refresh the page.
+      {loadError && (
+        <div className="inv-preview" role="alert">
+          <span>!</span>
+          <div>{loadError}</div>
         </div>
-      </div>
+      )}
+      {loading && (
+        <div className="inv-preview" role="status">
+          <span>…</span>
+          <div>Loading live stock levels, batches and valuation…</div>
+        </div>
+      )}
 
       <div className="inv-stats">
         <div className="inv-stat">
@@ -1292,7 +1299,7 @@ export default function Inventory() {
                     <th>Quantity</th>
                     <th>Buying price</th>
                     <th>Selling price</th>
-                    <th>Supplier</th>
+                    <th>Batch number</th>
                     <th>Date received</th>
                   </tr>
                 </thead>
@@ -1316,7 +1323,7 @@ export default function Inventory() {
                         <td>{quantity(item.quantity)}</td>
                         <td>KSh {money(item.buyingPrice)}</td>
                         <td>KSh {money(item.sellingPrice)}</td>
-                        <td>{item.supplier || "—"}</td>
+                        <td>{item.batchNumber || "—"}</td>
                         <td>{formatDate(item.receivedDate)}</td>
                       </tr>
                     ))}
@@ -1424,7 +1431,7 @@ export default function Inventory() {
 
                         <td>
                           {isReceipt
-                            ? item.reference || item.supplier || "—"
+                            ? item.reference || item.batchNumber || "—"
                             : item.reason}
                         </td>
 
@@ -1483,36 +1490,42 @@ export default function Inventory() {
                   <label>
                     Product name <span>*</span>
                   </label>
-                  <input
-                    className="inv-input"
+                  <select
+                    className="inv-select"
                     value={receiptForm.product}
                     onChange={(event) =>
                       updateReceiptForm("product", event.target.value)
                     }
-                    placeholder="e.g. Tusker Lager"
                     required
-                  />
-                  <small>
-                    Will eventually be selected from your Products catalogue.
-                  </small>
+                  >
+                    <option value="">Select a product</option>
+                    {products.filter((product) => product.is_active).map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name}{product.sku ? " · " + product.sku : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Choose a product from this business catalogue.</small>
                 </div>
 
                 <div className="inv-field">
                   <label>
                     Receiving branch <span>*</span>
                   </label>
-                  <input
-                    className="inv-input"
+                  <select
+                    className="inv-select"
                     value={receiptForm.branch}
                     onChange={(event) =>
                       updateReceiptForm("branch", event.target.value)
                     }
-                    placeholder="e.g. Kisii Branch"
                     required
-                  />
-                  <small>
-                    Stock is recorded against the receiving branch.
-                  </small>
+                  >
+                    <option value="">Select receiving branch</option>
+                    {branchOptions.filter((branch) => branch.is_active).map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
+                  <small>Stock is recorded against the selected branch.</small>
                 </div>
 
                 <div className="inv-field">
@@ -1534,17 +1547,25 @@ export default function Inventory() {
                 </div>
 
                 <div className="inv-field">
-                  <label>
-                    Date received <span>*</span>
-                  </label>
+                  <label>Batch number</label>
+                  <input
+                    className="inv-input"
+                    value={receiptForm.batchNumber}
+                    onChange={(event) =>
+                      updateReceiptForm("batchNumber", event.target.value)
+                    }
+                    placeholder="Optional supplier batch number"
+                  />
+                </div>
+                <div className="inv-field">
+                  <label>Expiry date</label>
                   <input
                     className="inv-input"
                     type="date"
-                    value={receiptForm.receivedDate}
+                    value={receiptForm.expiryDate}
                     onChange={(event) =>
-                      updateReceiptForm("receivedDate", event.target.value)
+                      updateReceiptForm("expiryDate", event.target.value)
                     }
-                    required
                   />
                 </div>
 
@@ -1593,15 +1614,8 @@ export default function Inventory() {
                 </div>
 
                 <div className="inv-field">
-                  <label>Supplier</label>
-                  <input
-                    className="inv-input"
-                    value={receiptForm.supplier}
-                    onChange={(event) =>
-                      updateReceiptForm("supplier", event.target.value)
-                    }
-                    placeholder="Supplier name"
-                  />
+                  <label>Receipt date</label>
+                  <input className="inv-input" value="Recorded automatically when saved" disabled />
                 </div>
 
                 <div className="inv-field">
@@ -1642,8 +1656,9 @@ export default function Inventory() {
               <button
                 type="submit"
                 className="inv-btn inv-btn-primary"
+                disabled={savingReceipt}
               >
-                Save Stock Receipt
+                {savingReceipt ? "Saving receipt…" : "Save Stock Receipt"}
               </button>
             </div>
           </form>
@@ -1856,7 +1871,7 @@ export default function Inventory() {
             <div className="inv-modal-body">
               <div className="inv-detail-grid">
                 <div className="inv-detail">
-                  <div className="inv-detail-label">Receipt ID</div>
+                  <div className="inv-detail-label">Batch ID</div>
                   <div className="inv-detail-value">
                     {showReceiptDetails.id}
                   </div>
@@ -1927,9 +1942,21 @@ export default function Inventory() {
                 </div>
 
                 <div className="inv-detail">
-                  <div className="inv-detail-label">Supplier</div>
+                  <div className="inv-detail-label">Receipt ID</div>
                   <div className="inv-detail-value">
-                    {showReceiptDetails.supplier || "—"}
+                    {showReceiptDetails.receiptId || "—"}
+                  </div>
+                </div>
+                <div className="inv-detail">
+                  <div className="inv-detail-label">Batch number</div>
+                  <div className="inv-detail-value">
+                    {showReceiptDetails.batchNumber || "—"}
+                  </div>
+                </div>
+                <div className="inv-detail">
+                  <div className="inv-detail-label">Expiry date</div>
+                  <div className="inv-detail-value">
+                    {formatDate(showReceiptDetails.expiryDate)}
                   </div>
                 </div>
 
