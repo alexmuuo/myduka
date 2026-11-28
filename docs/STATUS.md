@@ -39,7 +39,7 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 - Pending online orders hold stock until the owner confirms or cancels them. Owners and managers see a count badge on the admin navigation, but there is no email or SMS yet (that needs a provider choice), so someone has to have the admin open.
 - An owner who sells at the POS gets a `branch_staff` row created for that branch (the sales table requires one).
 - Storefront checkout is guest-only and pay on delivery or pickup; customer accounts are step B2.
-- Ten legacy route files are not registered and are not used: `admin_auth_routes`, `admin_pos_sales`, `admin_routes`, `cashier_routes`, `cashier_sales`, `customer_routes`, `message_routes`, `notification`, `order_routes`, `payment_routes`. They should be rewritten as business-scoped code or deleted.
+- The ten legacy route files and three legacy auth modules (admin, cashier, customer) were deleted on 29 Nov 2026; nothing imported them. Some ORM models for old tables remain and are stale (the database is the source of truth).
 - ORM models for some tables are stale compared with the database (the database is the source of truth).
 
 ## Next

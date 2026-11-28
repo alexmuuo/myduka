@@ -323,7 +323,7 @@ To apply: back up the database, review the file, then run it in the Supabase SQL
 - The cashier workspace (`/cashier/*`) now signs in through the Supabase staff login.
 - Settings update is owner-only (Phase 1 also allowed legacy admins). Legacy `admin` members cannot change branch status.
 - Invited people must confirm their email before they can accept.
-- Ten legacy route files remain unregistered (see `docs/STATUS.md`); the new business-scoped modules replace them.
+- The legacy route files were removed; the business-scoped modules replace them (see `docs/STATUS.md`).
 
 ---
 
