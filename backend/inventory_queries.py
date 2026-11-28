@@ -254,7 +254,9 @@ SELECT t.id, t.reference, t.status,
        t.from_branch_id, fb.name AS from_branch_name,
        t.to_branch_id, tb.name AS to_branch_name,
        t.initiated_by, t.initiated_at, t.completed_at, t.notes,
-       COALESCE(SUM(ti.quantity), 0) AS total_quantity
+       COALESCE(SUM(ti.quantity), 0) AS total_quantity,
+       COUNT(DISTINCT ti.product_id) AS product_count,
+       string_agg(DISTINCT p.name, ', ' ORDER BY p.name) AS product_names
 FROM public.stock_transfers t
 JOIN public.branches fb
   ON fb.id = t.from_branch_id AND fb.business_id = t.business_id
@@ -262,6 +264,8 @@ JOIN public.branches tb
   ON tb.id = t.to_branch_id AND tb.business_id = t.business_id
 LEFT JOIN public.stock_transfer_items ti
   ON ti.transfer_id = t.id AND ti.business_id = t.business_id
+LEFT JOIN public.products p
+  ON p.id = ti.product_id AND p.business_id = t.business_id
 WHERE t.business_id = :business_id{where}
 GROUP BY t.id, fb.name, tb.name
 ORDER BY t.initiated_at DESC, t.id DESC

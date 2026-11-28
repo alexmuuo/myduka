@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const EMPTY_FORM = {
   name: "",
@@ -23,7 +24,13 @@ const money = (value) =>
   });
 
 export default function Products() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [products, setProducts] = useState([]);
+  const [availableCategories, setAvailableCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [pageError, setPageError] = useState("");
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
 
@@ -39,6 +46,41 @@ export default function Products() {
 
   const [portionFilter, setPortionFilter] = useState("all");
   const [profitFilter, setProfitFilter] = useState("all");
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCatalogue = async () => {
+      if (!businessId) {
+        setPageError("Select a business before managing products.");
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setPageError("");
+      try {
+        const [productsResponse, categoriesResponse] = await Promise.all([
+          api.get("/businesses/" + businessId + "/products", {
+            params: { include_inactive: true },
+          }),
+          api.get("/businesses/" + businessId + "/categories", {
+            params: { include_inactive: true },
+          }),
+        ]);
+        if (!cancelled) {
+          setProducts(Array.isArray(productsResponse.data?.products) ? productsResponse.data.products : []);
+          setAvailableCategories(Array.isArray(categoriesResponse.data?.categories) ? categoriesResponse.data.categories : []);
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          setPageError(requestError?.response?.data?.message || "Unable to load the product catalogue. Please try again.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    loadCatalogue();
+    return () => { cancelled = true; };
+  }, [businessId]);
 
   const categories = useMemo(() => {
     return [
@@ -129,11 +171,11 @@ export default function Products() {
         break;
 
       case "oldest":
-        result.sort((a, b) => a.id - b.id);
+        result.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
         break;
 
       default:
-        result.sort((a, b) => b.id - a.id);
+        result.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     }
 
     return result;
@@ -184,7 +226,7 @@ export default function Products() {
     });
 
     setEditingId(product.id);
-    setImagePreview(product.image || "");
+    setImagePreview(product.image || product.image_url || "");
     setError("");
     setShowModal(true);
   };
@@ -202,32 +244,6 @@ export default function Products() {
       ...previous,
       [field]: value,
     }));
-  };
-
-  const handleImageUpload = (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must not exceed 5MB.");
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      setImagePreview(reader.result);
-      updateField("image", reader.result);
-      setError("");
-    };
-
-    reader.readAsDataURL(file);
   };
 
   const validateForm = () => {
@@ -297,71 +313,83 @@ export default function Products() {
     return "";
   };
 
-  const saveProduct = (event) => {
+  const saveProduct = async (event) => {
     event.preventDefault();
-
     const validationError = validateForm();
-
     if (validationError) {
       setError(validationError);
       return;
     }
+    if (!businessId) {
+      setError("Select a business before saving products.");
+      return;
+    }
 
-    const productData = {
-      ...form,
-      id: editingId || Date.now(),
+    setSaving(true);
+    setError("");
+    const payload = {
       name: form.name.trim(),
-      sku: form.sku.trim(),
-      barcode: form.barcode.trim(),
+      sku: form.sku.trim() || null,
+      barcode: form.barcode.trim() || null,
       category: form.category.trim(),
       description: form.description.trim(),
+      image_url: form.image.trim() || null,
       buying_price: Number(form.buying_price),
       price: Number(form.price),
-      portions_per_unit: form.allow_portion_sales
-        ? Number(form.portions_per_unit)
-        : 0,
-      portion_price: form.allow_portion_sales
-        ? Number(form.portion_price)
-        : 0,
+      unit: form.unit,
+      allow_portion_sales: Boolean(form.allow_portion_sales),
+      portions_per_unit: form.allow_portion_sales ? Number(form.portions_per_unit) : null,
+      portion_price: form.allow_portion_sales ? Number(form.portion_price) : null,
       is_active: Boolean(form.is_active),
     };
 
-    if (editingId) {
+    try {
+      const response = editingId
+        ? await api.put("/businesses/" + businessId + "/products/" + editingId, payload)
+        : await api.post("/businesses/" + businessId + "/products", payload);
+      const savedProduct = response.data.product;
       setProducts((previous) =>
-        previous.map((product) =>
-          product.id === editingId ? productData : product
-        )
+        editingId
+          ? previous.map((item) => item.id === editingId ? savedProduct : item)
+          : [savedProduct, ...previous]
       );
-    } else {
-      setProducts((previous) => [
-        productData,
-        ...previous,
-      ]);
+      setNotice(response.data?.message || "Product saved successfully.");
+      closeModal();
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || "Unable to save this product. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    closeModal();
   };
 
-  const toggleStatus = (product) => {
-    setProducts((previous) =>
-      previous.map((item) =>
-        item.id === product.id
-          ? { ...item, is_active: !item.is_active }
-          : item
-      )
-    );
+  const toggleStatus = async (product) => {
+    if (!businessId) return;
+    try {
+      const { data } = await api.patch(
+        "/businesses/" + businessId + "/products/" + product.id + "/status",
+        { is_active: !product.is_active }
+      );
+      setProducts((previous) => previous.map((item) => item.id === product.id ? data.product : item));
+      setNotice(data?.message || "Product status updated.");
+      setPageError("");
+    } catch (requestError) {
+      setPageError(requestError?.response?.data?.message || "Unable to update product status.");
+    }
   };
 
-  const removeProduct = (product) => {
-    const confirmed = window.confirm(
-      `Remove "${product.name}" from this preview catalogue?`
-    );
-
-    if (!confirmed) return;
-
-    setProducts((previous) =>
-      previous.filter((item) => item.id !== product.id)
-    );
+  const removeProduct = async (product) => {
+    const confirmed = window.confirm('Deactivate "' + product.name + '" in this business catalogue?');
+    if (!confirmed || !businessId) return;
+    try {
+      const { data } = await api.delete("/businesses/" + businessId + "/products/" + product.id);
+      setProducts((previous) =>
+        previous.map((item) => item.id === product.id ? { ...item, is_active: false } : item)
+      );
+      setNotice(data?.message || "Product deactivated successfully.");
+      setPageError("");
+    } catch (requestError) {
+      setPageError(requestError?.response?.data?.message || "Unable to deactivate this product.");
+    }
   };
 
   const clearFilters = () => {
@@ -781,16 +809,15 @@ export default function Products() {
         </button>
       </div>
 
-      {/* PREVIEW NOTICE */}
-      <div className="md-preview-banner" style={{ marginBottom: 19 }}>
-        <span style={{ fontSize: 17 }}>ⓘ</span>
-        <div>
-          <strong>Frontend preview mode.</strong>{" "}
-          Products added here are temporary and exist only in this page
-          session. Database saving and business-specific product storage
-          will be connected during backend integration.
-        </div>
-      </div>
+      {pageError && (
+        <div className="md-alert" role="alert" style={{ marginBottom: 15 }}>{pageError}</div>
+      )}
+      {notice && !pageError && (
+        <div className="md-preview-banner" role="status" style={{ marginBottom: 15 }}>{notice}</div>
+      )}
+      {loading && (
+        <div className="md-card" style={{ padding: 22, marginBottom: 18 }}>Loading business catalogue…</div>
+      )}
 
       {/* STATISTICS */}
       <div
@@ -1381,21 +1408,18 @@ export default function Products() {
                       Category *
                     </label>
 
-                    <input
+                    <select
                       value={form.category}
-                      onChange={(e) =>
-                        updateField("category", e.target.value)
-                      }
-                      placeholder="e.g. Beverages"
-                      list="md-product-categories"
+                      onChange={(e) => updateField("category", e.target.value)}
                       style={inputStyle}
-                    />
-
-                    <datalist id="md-product-categories">
-                      {categories.map((category) => (
-                        <option key={category} value={category} />
+                    >
+                      <option value="">Select a category</option>
+                      {availableCategories.map((category) => (
+                        <option key={category.id} value={category.name}>
+                          {category.name}{category.is_active ? "" : " (inactive)"}
+                        </option>
                       ))}
-                    </datalist>
+                    </select>
                   </div>
 
                   <div className="md-field">
@@ -1454,31 +1478,29 @@ export default function Products() {
                     Product image
                   </label>
 
-                  <label className="md-upload">
-                    {imagePreview ? (
+                  <input
+                    type="url"
+                    value={form.image}
+                    onChange={(event) => {
+                      updateField("image", event.target.value);
+                      setImagePreview(event.target.value);
+                    }}
+                    placeholder="https://example.com/product-image.jpg"
+                    style={inputStyle}
+                  />
+                  <p style={{ color: "var(--text-secondary, #64748b)", fontSize: 11, margin: "6px 0 0" }}>
+                    Use a public HTTP(S) image URL. Persistent image uploads will be connected through business storage.
+                  </p>
+                  {imagePreview && (
+                    <div style={{ marginTop: 10 }}>
                       <img
                         src={imagePreview}
                         alt="Product preview"
+                        style={{ maxWidth: 150, maxHeight: 120, objectFit: "contain", borderRadius: 8 }}
+                        onError={() => setImagePreview("")}
                       />
-                    ) : (
-                      <>
-                        <span style={{ fontSize: 25 }}>▧</span>
-                        <strong style={{ fontSize: 12 }}>
-                          Click to upload an image
-                        </strong>
-                        <span style={{ fontSize: 11 }}>
-                          PNG, JPG or WEBP · Maximum 5MB
-                        </span>
-                      </>
-                    )}
-
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      style={{ display: "none" }}
-                    />
-                  </label>
+                    </div>
+                  )}
 
                   {imagePreview && (
                     <button
