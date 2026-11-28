@@ -315,10 +315,17 @@ def get_business_report_overview(business_id):
                 o.placed_at AS date, o.total_amount AS amount,
                 o.order_status AS status, o.payment_status,
                 o.customer_name, o.customer_phone,
-                o.branch_id, b.name AS branch_name
+                o.branch_id, b.name AS branch_name,
+                COALESCE(item_counts.item_count, 0) AS item_count
             FROM public.online_orders o
             JOIN public.branches b
               ON b.id = o.branch_id AND b.business_id = o.business_id
+            LEFT JOIN LATERAL (
+                SELECT COUNT(*) AS item_count
+                FROM public.online_order_items oi
+                WHERE oi.business_id = o.business_id
+                  AND oi.order_id = o.id
+            ) item_counts ON TRUE
             WHERE {order_where}
             ORDER BY o.placed_at DESC
             LIMIT 500
