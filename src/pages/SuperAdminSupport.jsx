@@ -217,7 +217,7 @@ function SuperAdminSupport() {
           display: flex;
           flex-direction: column;
           background: var(--sidebar-bg, #111827);
-          color: #f8fafc;
+          color: var(--sidebar-text);
         }
 
         .support-brand {
@@ -226,7 +226,7 @@ function SuperAdminSupport() {
           gap: 11px;
           padding: 0 10px 30px;
           margin-bottom: 25px;
-          border-bottom: 1px solid rgba(255,255,255,.1);
+          border-bottom: 1px solid var(--sidebar-border);
         }
 
         .support-brand-icon {
@@ -235,7 +235,7 @@ function SuperAdminSupport() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          background: #2563eb;
+          background: var(--primary);
           font-size: 19px;
           font-weight: 800;
         }
@@ -248,7 +248,7 @@ function SuperAdminSupport() {
         .support-brand small {
           display: block;
           margin-top: 3px;
-          color: #94a3b8;
+          color: var(--sidebar-text);
           font-size: 10px;
           letter-spacing: 1.2px;
         }
@@ -256,7 +256,7 @@ function SuperAdminSupport() {
         .support-nav-label {
           padding: 0 12px;
           margin-bottom: 12px;
-          color: #64748b;
+          color: var(--sidebar-text);
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.4px;
@@ -275,7 +275,7 @@ function SuperAdminSupport() {
           gap: 13px;
           padding: 12px;
           border-radius: 9px;
-          color: #aebaca;
+          color: var(--sidebar-text);
           text-decoration: none;
           font-size: 13px;
           font-weight: 600;
@@ -284,12 +284,12 @@ function SuperAdminSupport() {
 
         .support-nav a:hover,
         .support-nav a.active {
-          color: #fff;
-          background: rgba(59,130,246,.19);
+          color: var(--sidebar-text-active);
+          background: var(--sidebar-hover);
         }
 
         .support-nav a.active {
-          box-shadow: inset 3px 0 #60a5fa;
+          box-shadow: inset 3px 0 var(--sidebar-text-active);
         }
 
         .support-nav-icon {
@@ -301,8 +301,8 @@ function SuperAdminSupport() {
         .support-sidebar-bottom {
           margin-top: auto;
           padding: 18px 11px 0;
-          border-top: 1px solid rgba(255,255,255,.1);
-          color: #94a3b8;
+          border-top: 1px solid var(--sidebar-border);
+          color: var(--sidebar-text);
           font-size: 11px;
           line-height: 1.7;
         }
@@ -349,7 +349,7 @@ function SuperAdminSupport() {
           display: grid;
           place-items: center;
           border-radius: 50%;
-          background: #2563eb;
+          background: var(--primary);
           color: white;
           font-weight: 800;
         }
@@ -515,7 +515,7 @@ function SuperAdminSupport() {
         }
 
         .support-status-open {
-          color: #2563eb;
+          color: var(--primary);
           background: rgba(59,130,246,.12);
         }
 
