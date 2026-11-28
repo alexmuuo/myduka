@@ -165,7 +165,7 @@ function SuperAdminProfile() {
 
         .sa-profile-nav a:hover,
         .sa-profile-nav a.active {
-          color: white;
+          color: var(--sidebar-text-active);
           background: var(--sidebar-hover);
         }
 
