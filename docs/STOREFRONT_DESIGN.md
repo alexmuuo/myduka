@@ -22,7 +22,7 @@
 | A | Migration `0005` (fulfilment branch column, `stock_reservations`), public catalogue API, owner "Online shop" settings, shop pages load live data, `/s/<slug>` routes | Built, needs live test |
 | B1 | Guest checkout (pay on delivery or pickup): `place_online_order` Postgres function (atomic; locks stock rows in a stable order; reserves stock; prices from the next batch), `POST /api/storefront/<slug>/orders`, checkout page wired | Built; SQL verified on PostgreSQL in CI |
 | B2 | Customer sign-up/sign-in per business, saved addresses, order history | Next |
-| C | Owner confirm/fulfil/cancel on the Orders page: deduct from batches on confirm, release or restore on cancel, status history | **Next, before opening a shop to the public** |
+| C | Owner confirm / progress / cancel / record payment on the Orders page: stock is deducted from batches (FEFO/FIFO, cost recorded) on confirm, released or restored to the same batches on cancel, with status history. Migration `0007`, `POST .../orders/<id>/confirm\|status\|cancel\|payment` (`orders.manage`) | Built; SQL verified on PostgreSQL in CI |
 | D | M-Pesa STK push and callback | Later phase |
 
 ## API (step A)
@@ -36,8 +36,14 @@ Run `backend/migrations/sql/0005_storefront_foundation.sql` in the Supabase SQL 
 - Guests only for now. A shop with "allow guest checkout" off cannot take orders until B2.
 - Only `cash` (pay on delivery or pickup) is accepted. The browser sends product and quantity only; prices, totals and stock are decided in the database.
 - The line price is the next batch's selling price at order time. Stock is deducted from batches on confirmation (step C), FEFO then FIFO, so a large order can span batches; the customer still pays the quoted price.
-- Abuse guard: a phone number can have at most 3 pending orders within 24 hours. Reservations hold stock until the owner confirms or cancels, so **step C is needed before a shop goes public**: until then an order cannot be cancelled or released from the app.
+- Abuse guard: a phone number can have at most 3 pending orders within 24 hours. Reservations hold stock until the owner confirms or cancels the order from the Orders page, so someone must watch the pending orders.
 - Error messages from the database are only shown to customers when they start with `ORDER:`; everything else is logged and shown as a generic failure.
+
+## Fulfilment rules (step C)
+- Confirm: only a pending order. Takes stock from batches by the business policy (FEFO then FIFO), records the batch and cost used per line, deducts branch stock, writes stock movements, marks reservations committed. If stock was lost after the order was placed, confirm fails as a whole with a clear message and nothing changes; the owner can then cancel.
+- Progress: confirmed, processing, ready, then dispatched (delivery) or collected (pickup), then delivered. No skipping.
+- Cancel: a pending order just releases its reservation; a confirmed order puts the stock back into the same batches and writes return movements. Refused once delivered, or once payment has been recorded (no refund flow yet).
+- Record payment: cash, M-Pesa (manual reference), card, bank or other, only after confirmation; the order becomes paid.
 
 ## Known limits
 - The cart is still stored in the browser; only the final order is saved on the server.

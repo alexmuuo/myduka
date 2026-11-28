@@ -13,7 +13,7 @@ echo "== stand-ins and migrations"
 must -f "$here/standins.sql"
 must -f "$sql/0001_baseline_schema.sql"
 for f in 0002_batch_inventory 0003_business_foundation 0004_customer_profile_fields \
-         0005_storefront_foundation 0006_place_online_order; do
+         0005_storefront_foundation 0006_place_online_order 0007_online_order_fulfilment; do
   must -f "$sql/$f.sql"
   must -f "$sql/$f.sql"   # idempotent: a second run must also succeed
   echo "applied twice: $f"
@@ -57,5 +57,8 @@ rm -f "$here"/.race.*
 reserved=$(psql -At -c "select coalesce(sum(quantity),0) from public.stock_reservations where product_id='00000000-0000-0000-0000-000000000a04' and status='active'")
 echo "succeeded=$ok reserved=$reserved"
 [ "$ok" = "1" ] && [ "$reserved" = "1.000" ] || { echo "FAIL: oversold the last unit"; exit 1; }
+
+echo "== order fulfilment tests (confirm, advance, cancel, payment)"
+psql -v ON_ERROR_STOP=1 -q -f "$here/test_fulfilment.sql" 2>&1 | grep -v NOTICE
 
 echo "ALL DATABASE TESTS PASSED"

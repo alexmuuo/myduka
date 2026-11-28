@@ -1,9 +1,12 @@
-"""Read-only business-scoped online order API.
+"""Business-scoped online order API.
 
-Order status mutations are intentionally withheld until online-order batch
-reservation/allocation is implemented. This module exposes persisted orders
-without pretending that fulfilment actions are inventory-safe.
+Reads (list, detail) need orders.view. Fulfilment actions need orders.manage
+and are inventory-safe: every one runs a database function that changes the
+order, its stock reservations or batch allocations, stock levels and the
+status history in a single transaction (see 0007_online_order_fulfilment.sql).
 """
+import logging
+import re
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -15,6 +18,7 @@ from auth import accessible_branch_ids, business_permission_required
 from extensions import db
 
 business_order_bp = Blueprint("business_order_bp", __name__)
+logger = logging.getLogger("myduka.orders")
 
 
 def _json_safe(value):
@@ -269,3 +273,155 @@ def get_business_order(business_id, order_id):
         "status": "success",
         "order": _json_safe(order),
     }), 200
+
+
+# ---------------------------------------------------------------------------
+# Fulfilment actions
+# ---------------------------------------------------------------------------
+
+ORDER_ERROR_PATTERN = re.compile(r"ORDER: ([^\n]+)")
+ADVANCE_STATUSES = ("processing", "ready", "dispatched", "delivered")
+PAYMENT_METHODS = ("cash", "mpesa", "card", "bank", "other")
+
+
+def order_error_message(exc):
+    """The owner-safe text of an 'ORDER: ...' database error, else None."""
+    match = ORDER_ERROR_PATTERN.search(str(getattr(exc, "orig", exc)))
+    return match.group(1).strip() if match else None
+
+
+def _short_text(value, maximum):
+    """None for missing/blank, False for invalid, else the stripped text."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return False
+    value = value.strip()
+    if len(value) > maximum:
+        return False
+    return value or None
+
+
+def _run_order_action(business_id, order_id, sql, params, done_message):
+    """Check access, run one fulfilment function, return the updated order."""
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    order = _load_order(business_id, order_id)
+    if not order:
+        return _error("Order not found.", 404)
+
+    denied = _check_branch(order["branch_id"])
+    if denied:
+        return denied
+
+    try:
+        db.session.execute(
+            text(sql),
+            {"business_id": business_id, "order_id": order_id,
+             "user_id": g.current_user_id, **params},
+        )
+        updated = _load_order(business_id, order_id)
+        db.session.commit()
+    except Exception as exc:
+        db.session.rollback()
+        message = order_error_message(exc)
+        if message:
+            return _error(message, 409)
+        logger.exception("Order action failed for order %s.", order_id)
+        return _error("Unable to update the order.", 500)
+    finally:
+        db.session.remove()
+
+    return jsonify({
+        "status": "success",
+        "message": done_message,
+        "order": _json_safe(updated),
+    }), 200
+
+
+@business_order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>/confirm",
+    methods=["POST"]
+)
+@business_permission_required("orders.manage")
+def confirm_business_order(business_id, order_id):
+    return _run_order_action(
+        business_id, order_id,
+        "SELECT public.confirm_online_order(:business_id, :order_id, :user_id)",
+        {}, "Order confirmed and stock deducted.",
+    )
+
+
+@business_order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>/status",
+    methods=["POST"]
+)
+@business_permission_required("orders.manage")
+def advance_business_order(business_id, order_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("Send the new status.")
+
+    new_status = data.get("status")
+    if new_status not in ADVANCE_STATUSES:
+        return _error("Status must be one of: " + ", ".join(ADVANCE_STATUSES) + ".")
+
+    note = _short_text(data.get("note"), 300)
+    if note is False:
+        return _error("The note is too long.")
+
+    return _run_order_action(
+        business_id, order_id,
+        """SELECT public.advance_online_order(
+               :business_id, :order_id, :new_status, :user_id, :note)""",
+        {"new_status": new_status, "note": note},
+        f"Order marked {new_status}.",
+    )
+
+
+@business_order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>/cancel",
+    methods=["POST"]
+)
+@business_permission_required("orders.manage")
+def cancel_business_order(business_id, order_id):
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+
+    reason = _short_text(data.get("reason"), 300)
+    if reason is False:
+        return _error("The reason is too long.")
+
+    return _run_order_action(
+        business_id, order_id,
+        """SELECT public.cancel_online_order(
+               :business_id, :order_id, :user_id, :reason)""",
+        {"reason": reason}, "Order cancelled.",
+    )
+
+
+@business_order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>/payment",
+    methods=["POST"]
+)
+@business_permission_required("orders.manage")
+def record_business_order_payment(business_id, order_id):
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+
+    method = data.get("method") or "cash"
+    if method not in PAYMENT_METHODS:
+        return _error("Payment method must be one of: " + ", ".join(PAYMENT_METHODS) + ".")
+
+    reference = _short_text(data.get("reference"), 100)
+    if reference is False:
+        return _error("The payment reference is too long.")
+
+    return _run_order_action(
+        business_id, order_id,
+        """SELECT public.record_online_order_payment(
+               :business_id, :order_id, :method, :reference, :user_id)""",
+        {"method": method, "reference": reference}, "Payment recorded.",
+    )
