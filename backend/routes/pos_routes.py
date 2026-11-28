@@ -771,7 +771,7 @@ def get_my_pos_sale(business_id, sale_id):
     if denied:
         return denied
 
-    return jsonify({"status": "success", "sale": sale}), 200
+    return jsonify({"status": "success", "sale": _json_safe(sale)}), 200
 
 
 @pos_bp.route(
