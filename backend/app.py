@@ -17,6 +17,10 @@ from routes.category_routes import category_bp
 from routes.inventory_routes import inventory_bp
 from routes.staff_routes import staff_bp
 from routes.product_routes import product_bp
+from routes.pos_routes import pos_bp
+from routes.business_customer_routes import business_customer_bp
+from routes.business_order_routes import business_order_bp
+from routes.report_routes import report_bp
 
 
 # ============================================================
@@ -206,6 +210,10 @@ app.register_blueprint(category_bp)
 app.register_blueprint(inventory_bp)
 app.register_blueprint(staff_bp)
 app.register_blueprint(product_bp)
+app.register_blueprint(pos_bp)
+app.register_blueprint(business_customer_bp)
+app.register_blueprint(business_order_bp)
+app.register_blueprint(report_bp)
 
 
 # ============================================================

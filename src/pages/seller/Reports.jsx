@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const REPORT_TYPES = [
   { value: "overview", label: "Business Overview" },
@@ -10,11 +11,17 @@ const REPORT_TYPES = [
 ];
 
 const INITIAL_DATA = {
+  summary: {},
   sales: [],
   orders: [],
   posSales: [],
   inventory: [],
   payments: [],
+  salesByChannel: [],
+  topProducts: [],
+  branchPerformance: [],
+  inventoryByCategory: [],
+  branches: [],
 };
 
 const styles = `
@@ -109,7 +116,7 @@ const styles = `
 .md-reports .mr-primary {
   background: var(--primary-color, #2563eb);
   border-color: var(--primary-color, #2563eb);
-  color: #fff;
+  color: var(--text-inverse);
 }
 .md-reports .mr-btn:disabled {
   opacity: .5;
@@ -199,6 +206,43 @@ const styles = `
   font-size: 12px;
   line-height: 1.5;
 }
+.md-reports .mr-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 3px 0;
+}
+.md-reports .mr-bar-row { min-width: 0; }
+.md-reports .mr-bar-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.md-reports .mr-bar-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-reports .mr-bar-label strong {
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.md-reports .mr-bar-track {
+  height: 9px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface-secondary);
+}
+.md-reports .mr-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
 .md-reports .mr-tabs {
   display: flex;
   gap: 6px;
@@ -312,6 +356,42 @@ function EmptyChart({ title, description }) {
   );
 }
 
+function BarList({ items = [], labelKey, valueKey, formatter = money }) {
+  if (!items.length) {
+    return (
+      <EmptyChart
+        title="No records in this period"
+        description="Results will appear here when the selected period contains business activity."
+      />
+    );
+  }
+
+  const max = Math.max(
+    1,
+    ...items.map((item) => Number(item[valueKey] || 0))
+  );
+
+  return (
+    <div className="mr-bars">
+      {items.slice(0, 10).map((item, index) => {
+        const value = Number(item[valueKey] || 0);
+        const width = Math.max(1, (value / max) * 100);
+        return (
+          <div className="mr-bar-row" key={item[labelKey] || index}>
+            <div className="mr-bar-label">
+              <span>{item[labelKey] || "Other"}</span>
+              <strong>{formatter(value)}</strong>
+            </div>
+            <div className="mr-bar-track">
+              <div className="mr-bar-fill" style={{ width: width + "%" }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function exportReport(reportType, data, filters) {
   const report = {
     report: REPORT_TYPES.find((item) => item.value === reportType)?.label,
@@ -334,7 +414,10 @@ function exportReport(reportType, data, filters) {
 }
 
 export default function Reports() {
-  const [data] = useState(INITIAL_DATA);
+  const businessId = localStorage.getItem("mydukaBusinessId");
+  const [data, setData] = useState(INITIAL_DATA);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [reportType, setReportType] = useState("overview");
   const [activeTab, setActiveTab] = useState("summary");
@@ -342,45 +425,121 @@ export default function Reports() {
   const [endDate, setEndDate] = useState("");
   const [branch, setBranch] = useState("all");
 
-  const totalSales = useMemo(
-    () => data.sales.reduce((sum, item) => sum + Number(item.total || 0), 0),
-    [data.sales]
-  );
+  const loadReports = useCallback(async () => {
+    if (!businessId) {
+      setError("Select a business before viewing reports.");
+      setLoading(false);
+      return;
+    }
 
-  const totalPOS = useMemo(
-    () => data.posSales.reduce((sum, item) => sum + Number(item.total || 0), 0),
-    [data.posSales]
-  );
+    setLoading(true);
+    setError("");
+    try {
+      const params = {};
+      if (branch !== "all") params.branch_id = branch;
+      if (startDate) {
+        params.date_from = new Date(startDate + "T00:00:00").toISOString();
+      }
+      if (endDate) {
+        const exclusiveEnd = new Date(
+          new Date(endDate + "T00:00:00").getTime() + 86400000
+        );
+        params.date_to = exclusiveEnd.toISOString();
+      }
 
-  const totalOrders = data.orders.length;
-  const totalPayments = data.payments.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0
-  );
+      const { data: response } = await api.get(
+        "/businesses/" + businessId + "/reports/overview",
+        { params }
+      );
 
-  const totalInventory = data.inventory.reduce(
-    (sum, item) => sum + Number(item.quantity || 0),
-    0
-  );
+      setData({
+        summary: response?.summary || {},
+        sales: Array.isArray(response?.sales) ? response.sales : [],
+        orders: Array.isArray(response?.orders) ? response.orders : [],
+        posSales: Array.isArray(response?.posSales) ? response.posSales : [],
+        inventory: Array.isArray(response?.inventory) ? response.inventory : [],
+        payments: Array.isArray(response?.payments) ? response.payments : [],
+        salesByChannel: Array.isArray(response?.salesByChannel) ? response.salesByChannel : [],
+        topProducts: Array.isArray(response?.topProducts) ? response.topProducts : [],
+        branchPerformance: Array.isArray(response?.branchPerformance) ? response.branchPerformance : [],
+        inventoryByCategory: Array.isArray(response?.inventoryByCategory) ? response.inventoryByCategory : [],
+        branches: Array.isArray(response?.branches) ? response.branches : [],
+      });
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+        "Unable to load reports. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId, branch, startDate, endDate]);
 
-  const combinedSales = totalSales + totalPOS;
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  const summary = data.summary || {};
+  const totalSales = Number(summary.online_revenue || 0);
+  const totalPOS = Number(summary.pos_revenue || 0);
+  const totalOrders = Number(summary.online_order_count || 0);
+  const totalPayments = Number(summary.total_collected || 0);
+  const totalInventory = Number(summary.inventory_units || 0);
+  const combinedSales = Number(summary.total_revenue || 0);
+  const grossProfit = Number(summary.pos_gross_profit || 0);
+  const inventoryValue = Number(summary.inventory_value || 0);
+  const lowStockCount = Number(summary.low_stock_count || 0);
 
   const reportRecords = useMemo(() => {
-    const source = {
-      overview: [
-        ...data.sales,
-        ...data.posSales,
-        ...data.orders,
-        ...data.inventory,
-        ...data.payments,
-      ],
-      sales: data.sales,
-      pos: data.posSales,
-      orders: data.orders,
-      inventory: data.inventory,
-      payments: data.payments,
-    };
+    const sales = data.sales.map((record) => ({
+      reference: record.date,
+      date: record.date,
+      description: `${record.pos_count || 0} POS / ${record.online_count || 0} online transactions`,
+      amount: record.total_revenue,
+      quantity: record.transaction_count,
+      status: "Daily total",
+    }));
+    const pos = data.posSales.map((record) => ({
+      reference: record.sale_number,
+      date: record.date,
+      description: [record.branch_name, record.cashier_name].filter(Boolean).join(" · "),
+      amount: record.amount,
+      quantity: record.item_count,
+      status: record.status,
+    }));
+    const orders = data.orders.map((record) => ({
+      reference: record.order_number,
+      date: record.date,
+      description: [record.customer_name, record.branch_name].filter(Boolean).join(" · "),
+      amount: record.amount,
+      quantity: record.item_count,
+      status: record.status,
+    }));
+    const inventory = data.inventory.map((record) => ({
+      reference: record.product_name,
+      date: record.updated_at,
+      description: [record.category, record.branch_name].filter(Boolean).join(" · "),
+      amount: record.inventory_value,
+      quantity: record.quantity,
+      status: record.is_low_stock ? "Low stock" : "Available",
+    }));
+    const payments = data.payments.map((record) => ({
+      reference: record.payment_method,
+      date: "—",
+      description: "Recorded payment method",
+      amount: record.amount,
+      quantity: record.transaction_count,
+      status: "Recorded",
+    }));
 
+    const source = {
+      overview: [...sales, ...pos, ...orders, ...inventory, ...payments],
+      sales,
+      pos,
+      orders,
+      inventory,
+      payments,
+    };
     return source[reportType] || [];
   }, [data, reportType]);
 
@@ -397,6 +556,19 @@ export default function Reports() {
     setEndDate("");
     setBranch("all");
   }
+
+  const selectedBranchName =
+    branch === "all"
+      ? "All branches"
+      : data.branches.find((item) => item.id === branch)?.name || "Selected branch";
+
+  const reportSummaryText = {
+    sales: `Online order value: ${money(totalSales)}. POS revenue: ${money(totalPOS)}. Combined value: ${money(combinedSales)}.`,
+    pos: `POS revenue: ${money(totalPOS)}. Batch-costed POS gross profit: ${money(grossProfit)}.`,
+    orders: `${totalOrders} online orders recorded. Online order value: ${money(totalSales)}.`,
+    inventory: `Inventory valuation: ${money(inventoryValue)} across ${totalInventory.toLocaleString("en-KE")} units, with ${lowStockCount} low-stock products.`,
+    payments: `${money(totalPayments)} collected across recorded POS and online payment transactions.`,
+  };
 
   const reportHeading =
     REPORT_TYPES.find((item) => item.value === reportType)?.label ||
@@ -417,18 +589,22 @@ export default function Reports() {
         <button
           className="mr-btn mr-primary"
           onClick={handleExport}
-          disabled={!reportRecords.length}
+          disabled={!reportRecords.length || loading}
         >
           ↓ Export Report
         </button>
       </div>
 
-      <div className="mr-preview">
-        <strong>Frontend preview:</strong> This page currently has no connected
-        business records. All figures therefore remain zero and charts show
-        empty states rather than invented business data. Once the backend is
-        connected, reports will use actual records from your business database.
-      </div>
+      {error && (
+        <div className="mr-preview" role="alert">
+          <strong>Unable to load reports:</strong> {error}
+        </div>
+      )}
+      {loading && (
+        <div className="mr-preview" role="status">
+          Loading live business reports…
+        </div>
+      )}
 
       <div className="mr-controls">
         <div className="mr-field">
@@ -479,6 +655,9 @@ export default function Reports() {
             onChange={(event) => setBranch(event.target.value)}
           >
             <option value="all">All branches</option>
+            {data.branches.map((item) => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
           </select>
         </div>
 
@@ -491,9 +670,9 @@ export default function Reports() {
         <>
           <div className="mr-stats">
             <div className="mr-stat">
-              <div className="mr-stat-label">Combined Sales</div>
+              <div className="mr-stat-label">POS + Online Order Value</div>
               <div className="mr-stat-value">{money(combinedSales)}</div>
-              <div className="mr-stat-note">Online and POS sales</div>
+              <div className="mr-stat-note">POS revenue: {money(totalPOS)} · Online order value: {money(totalSales)}</div>
             </div>
 
             <div className="mr-stat">
@@ -505,7 +684,7 @@ export default function Reports() {
             <div className="mr-stat">
               <div className="mr-stat-label">Payments Received</div>
               <div className="mr-stat-value">{money(totalPayments)}</div>
-              <div className="mr-stat-note">Recorded payment amounts</div>
+              <div className="mr-stat-note">Outstanding: {money(summary.outstanding_balance || 0)}</div>
             </div>
 
             <div className="mr-stat">
@@ -513,7 +692,7 @@ export default function Reports() {
               <div className="mr-stat-value">
                 {totalInventory.toLocaleString("en-KE")}
               </div>
-              <div className="mr-stat-note">Total recorded units</div>
+              <div className="mr-stat-note">Value: {money(inventoryValue)} · Low stock: {lowStockCount}</div>
             </div>
           </div>
 
@@ -525,33 +704,37 @@ export default function Reports() {
             <div className="mr-panel-grid">
               <div className="mr-panel">
                 <h3>Sales Performance</h3>
-                <EmptyChart
-                  title="No sales data available"
-                  description="Sales trends and revenue charts will appear here when actual sales records are connected."
+                <BarList
+                  items={data.sales}
+                  labelKey="date"
+                  valueKey="total_revenue"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Sales by Channel</h3>
-                <EmptyChart
-                  title="No channel data available"
-                  description="Online and POS sales comparisons will appear here."
+                <BarList
+                  items={data.salesByChannel || []}
+                  labelKey="channel"
+                  valueKey="revenue"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Payment Methods</h3>
-                <EmptyChart
-                  title="No payment data available"
-                  description="Payment method distribution will appear here."
+                <BarList
+                  items={data.payments}
+                  labelKey="payment_method"
+                  valueKey="amount"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Inventory Performance</h3>
-                <EmptyChart
-                  title="No inventory data available"
-                  description="Stock levels and inventory valuation will appear here."
+                <BarList
+                  items={data.inventoryByCategory || []}
+                  labelKey="category"
+                  valueKey="inventory_value"
                 />
               </div>
             </div>
@@ -589,7 +772,7 @@ export default function Reports() {
             <div className="mr-stat">
               <div className="mr-stat-label">Branch</div>
               <div className="mr-stat-value" style={{ fontSize: 18 }}>
-                {branch === "all" ? "All branches" : branch}
+                {selectedBranchName}
               </div>
               <div className="mr-stat-note">Selected branch</div>
             </div>
@@ -639,22 +822,39 @@ export default function Reports() {
                   <div className="mr-summary-row">
                     <span>Branch</span>
                     <strong>
-                      {branch === "all" ? "All branches" : branch}
+                      {selectedBranchName}
                     </strong>
                   </div>
                 </div>
 
                 <div className="mr-note">
-                  Detailed figures will be calculated from actual database
-                  records after backend integration.
+                  {reportSummaryText[reportType] || "Report totals are calculated from the selected business records."}
                 </div>
               </div>
 
               <div className="mr-panel">
                 <h3>Report Visualization</h3>
-                <EmptyChart
-                  title="Waiting for records"
-                  description="Charts and comparisons will be generated from real business activity."
+                <BarList
+                  items={
+                    reportType === "sales" ? data.sales :
+                    reportType === "pos" ? data.posSales :
+                    reportType === "orders" ? data.orders :
+                    reportType === "inventory" ? data.inventory :
+                    data.payments
+                  }
+                  labelKey={
+                    reportType === "sales" ? "date" :
+                    reportType === "pos" ? "sale_number" :
+                    reportType === "orders" ? "order_number" :
+                    reportType === "inventory" ? "product_name" :
+                    "payment_method"
+                  }
+                  valueKey={
+                    reportType === "sales" ? "total_revenue" :
+                    reportType === "pos" || reportType === "orders" ? "amount" :
+                    reportType === "inventory" ? "inventory_value" :
+                    "amount"
+                  }
                 />
               </div>
             </div>
@@ -665,7 +865,7 @@ export default function Reports() {
               {reportRecords.length === 0 ? (
                 <div className="mr-empty-table">
                   <strong>No records available</strong>
-                  Records for this report will appear here after backend integration.
+                  No records match the selected period and branch.
                 </div>
               ) : (
                 <table>
@@ -702,17 +902,19 @@ export default function Reports() {
             <div className="mr-panel-grid">
               <div className="mr-panel">
                 <h3>Performance Analysis</h3>
-                <EmptyChart
-                  title="Analysis unavailable"
-                  description="Trend analysis requires historical business records."
+                <BarList
+                  items={data.topProducts || []}
+                  labelKey="product_name"
+                  valueKey="revenue"
                 />
               </div>
 
               <div className="mr-panel">
                 <h3>Comparison</h3>
-                <EmptyChart
-                  title="No comparison data"
-                  description="Period-to-period and branch comparisons will appear here."
+                <BarList
+                  items={data.branchPerformance || []}
+                  labelKey="branch_name"
+                  valueKey="revenue"
                 />
               </div>
             </div>
@@ -721,12 +923,7 @@ export default function Reports() {
       )}
 
       <div className="mr-note">
-        <strong>Reporting principles:</strong> Online orders and POS sales will
-        remain identifiable as separate channels. Cancelled sales, refunds,
-        voids and completed transactions must be accounted for separately.
-        Inventory valuation will use recorded stock receipt costs, including
-        historical buying prices, rather than simply using the latest product
-        catalogue price.
+        <strong>Reporting principles:</strong> POS revenue excludes voided sales. POS gross profit uses original batch allocations and receipt buying prices. Inventory valuation uses remaining batch quantities multiplied by their recorded buying prices. Online figures represent non-cancelled order value; actual collections are shown separately. Online-order gross profit is not inferred from catalogue prices.
       </div>
     </div>
   );

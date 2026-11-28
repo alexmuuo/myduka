@@ -8,6 +8,7 @@ import {
 
 import { useNavigate } from "react-router-dom";
 import api from "../../api/api";
+import { supabase } from "../../supabaseClient";
 
 const DECIMAL_PLACES = 3;
 
@@ -68,7 +69,15 @@ function CashierPOS() {
   // ============================================================
 
   const fetchProducts = useCallback(async () => {
-    const response = await api.get("/cashier/stock/products");
+    const businessId = localStorage.getItem("mydukaBusinessId");
+    const branchId = cashier?.branch_id || localStorage.getItem("mydukaBranchId");
+    if (!businessId || !branchId) {
+      throw new Error("Your cashier business or branch session has expired. Sign in again.");
+    }
+    const response = await api.get(
+      "/businesses/" + businessId + "/pos/products",
+      { params: { branch_id: branchId } }
+    );
     const data = response.data;
 
     const productList = Array.isArray(data)
@@ -867,7 +876,18 @@ function CashierPOS() {
       // STEP 1: CREATE AN INDEPENDENT CASHIER SALE
       // --------------------------------------------------------
 
+      if (paymentMethod !== "cash") {
+        throw new Error("Only cash checkout is currently enabled. M-Pesa will be restored after its secure payment callback is connected.");
+      }
+
+      const businessId = localStorage.getItem("mydukaBusinessId");
+      const branchId = cashier?.branch_id || localStorage.getItem("mydukaBranchId");
+      if (!businessId || !branchId) {
+        throw new Error("Your cashier workspace has expired. Sign in again.");
+      }
+
       const payload = {
+        branch_id: branchId,
         payment_method: paymentMethod,
         items: cart.map((item) => ({
           product_id: item.id,
@@ -885,7 +905,7 @@ function CashierPOS() {
       };
 
       const response = await api.post(
-        "/cashier/sales",
+        "/businesses/" + businessId + "/pos/sales",
         payload
       );
 
@@ -1008,12 +1028,15 @@ function CashierPOS() {
   // LOG OUT
   // ============================================================
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     pollingRef.current = false;
     pollingSaleRef.current = null;
 
+    await supabase.auth.signOut();
     localStorage.removeItem("cashierToken");
     localStorage.removeItem("cashier");
+    localStorage.removeItem("mydukaBusinessId");
+    localStorage.removeItem("mydukaBranchId");
 
     navigate("/cashier-login", { replace: true });
   };
@@ -1581,7 +1604,7 @@ function CashierPOS() {
                 style={styles.paymentSelect}
               >
                 <option value="cash">Cash</option>
-                <option value="mpesa">M-Pesa</option>
+                <option value="mpesa" disabled>M-Pesa (coming soon)</option>
               </select>
 
               {paymentMethod === "mpesa" && (
