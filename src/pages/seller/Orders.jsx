@@ -188,6 +188,10 @@ export default function Orders() {
   const [dateTo, setDateTo] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentReference, setPaymentReference] = useState("");
 
   const loadOrders = useCallback(async () => {
     if (!businessId) {
@@ -222,6 +226,8 @@ export default function Orders() {
 
   const openOrderDetails = async (order) => {
     setSelectedOrder(mapOrder(order));
+    setActionMessage("");
+    setPaymentReference("");
     setDetailLoading(true);
     setPageError("");
     try {
@@ -236,6 +242,38 @@ export default function Orders() {
       );
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  // Runs one fulfilment action. The server changes the order, stock and
+  // history in a single transaction and returns the updated order.
+  const runOrderAction = async (action, body, confirmText) => {
+    if (!selectedOrder || actionBusy) return;
+    if (confirmText && !window.confirm(confirmText)) return;
+
+    setActionBusy(true);
+    setActionMessage("");
+    setPageError("");
+
+    try {
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/orders/" + selectedOrder.id + "/" + action,
+        body || {}
+      );
+      const updated = mapOrder(data.order);
+      setSelectedOrder(updated);
+      setOrders((current) =>
+        current.map((order) => (order.id === updated.id ? updated : order))
+      );
+      setActionMessage(data.message || "Order updated.");
+      if (action === "payment") setPaymentReference("");
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to update this order. Please try again."
+      );
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -398,6 +436,13 @@ export default function Orders() {
         .md-orders-actions {
           display: flex;
           gap: 9px;
+        }
+
+        .md-orders-help {
+          margin: 0 0 10px;
+          color: var(--text-secondary, #64748b);
+          font-size: 12px;
+          line-height: 1.6;
         }
 
         .md-orders-btn {
@@ -1413,12 +1458,141 @@ export default function Orders() {
               )}
 
               <div className="md-orders-modal-section">
-                <h4>Fulfilment controls</h4>
-                <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 12, lineHeight: 1.6 }}>
-                  {detailLoading
-                    ? "Loading order details…"
-                    : "Status changes are disabled until online orders are connected to batch reservation and safe stock restoration. This prevents confirming or cancelling orders without matching inventory movements."}
-                </p>
+                <h4>Fulfilment</h4>
+
+                {detailLoading && (
+                  <p className="md-orders-help">Loading order details…</p>
+                )}
+
+                {actionMessage && (
+                  <p className="md-orders-help" role="status">{actionMessage}</p>
+                )}
+
+                {pageError && (
+                  <p className="md-orders-help" role="alert" style={{ color: "#b91c1c" }}>
+                    {pageError}
+                  </p>
+                )}
+
+                {(() => {
+                  const status = selectedOrder.status;
+                  const paid = selectedOrder.payment_status === "paid";
+                  const isDelivery = selectedOrder.delivery_method === "delivery";
+                  const closed = ["delivered", "cancelled", "refunded"].includes(status);
+
+                  const next = {
+                    confirmed: [
+                      ["processing", "Start preparing"],
+                      ["ready", "Mark ready"],
+                    ],
+                    processing: [["ready", "Mark ready"]],
+                    ready: isDelivery
+                      ? [["dispatched", "Mark dispatched"]]
+                      : [["delivered", "Mark collected"]],
+                    dispatched: [["delivered", "Mark delivered"]],
+                  }[status] || [];
+
+                  return (
+                    <>
+                      <div className="md-orders-actions" style={{ flexWrap: "wrap" }}>
+                        {status === "pending" && (
+                          <button
+                            type="button"
+                            className="md-orders-btn md-orders-btn-primary"
+                            disabled={actionBusy}
+                            onClick={() =>
+                              runOrderAction(
+                                "confirm",
+                                {},
+                                "Confirm this order? Stock will be taken from your batches now."
+                              )
+                            }
+                          >
+                            Confirm order
+                          </button>
+                        )}
+
+                        {next.map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            className="md-orders-btn md-orders-btn-primary"
+                            disabled={actionBusy}
+                            onClick={() => runOrderAction("status", { status: value })}
+                          >
+                            {label}
+                          </button>
+                        ))}
+
+                        {!closed && !paid && (
+                          <button
+                            type="button"
+                            className="md-orders-btn"
+                            disabled={actionBusy}
+                            onClick={() => {
+                              const reason = window.prompt(
+                                "Cancel this order? Stock will be returned. Reason (optional):",
+                                ""
+                              );
+                              if (reason === null) return;
+                              runOrderAction("cancel", { reason });
+                            }}
+                          >
+                            Cancel order
+                          </button>
+                        )}
+                      </div>
+
+                      {status !== "pending" && !["cancelled", "refunded"].includes(status) && !paid && (
+                        <div className="md-orders-actions" style={{ flexWrap: "wrap", marginTop: 10 }}>
+                          <select
+                            value={paymentMethod}
+                            onChange={(event) => setPaymentMethod(event.target.value)}
+                            aria-label="Payment method"
+                          >
+                            <option value="cash">Cash</option>
+                            <option value="mpesa">M-Pesa</option>
+                            <option value="card">Card</option>
+                            <option value="bank">Bank</option>
+                            <option value="other">Other</option>
+                          </select>
+                          <input
+                            value={paymentReference}
+                            onChange={(event) => setPaymentReference(event.target.value)}
+                            placeholder="Reference (optional)"
+                            maxLength={100}
+                            aria-label="Payment reference"
+                          />
+                          <button
+                            type="button"
+                            className="md-orders-btn"
+                            disabled={actionBusy}
+                            onClick={() =>
+                              runOrderAction("payment", {
+                                method: paymentMethod,
+                                reference: paymentReference,
+                              })
+                            }
+                          >
+                            Record payment received
+                          </button>
+                        </div>
+                      )}
+
+                      {status === "pending" && (
+                        <p className="md-orders-help">
+                          Stock is reserved for this order. Confirm it to deduct the stock,
+                          or cancel it to release the reservation.
+                        </p>
+                      )}
+                      {paid && !closed && (
+                        <p className="md-orders-help">
+                          Payment is recorded, so this order can no longer be cancelled here.
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>
