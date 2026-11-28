@@ -630,12 +630,13 @@ def create_pos_sale(business_id):
             },
         )
 
-        db.session.commit()
         sale = _load_sale(business_id, sale_id)
+        sale_payload = _json_safe(sale)
+        db.session.commit()
         return jsonify({
             "status": "success",
             "message": "Sale completed successfully.",
-            "sale": _json_safe(sale),
+            "sale": sale_payload,
         }), 201
 
     except Exception as exc:
@@ -869,12 +870,13 @@ def void_pos_sale(business_id, sale_id):
             },
         )
 
-        db.session.commit()
         updated = _load_sale(business_id, sale_id)
+        updated_payload = _json_safe(updated)
+        db.session.commit()
         return jsonify({
             "status": "success",
             "message": "Sale voided and original batch stock restored.",
-            "sale": _json_safe(updated),
+            "sale": updated_payload,
         }), 200
 
     except Exception:
