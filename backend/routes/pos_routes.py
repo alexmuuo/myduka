@@ -407,6 +407,14 @@ def create_pos_sale(business_id):
                 409
             )
 
+        branch_stock_quantity = Decimal(str(stock_lock[0] or 0))
+        if quantity > branch_stock_quantity:
+            return _error(
+                f"Branch stock for {product['name']} is only "
+                f"{branch_stock_quantity} units. Refresh the POS and try again.",
+                409
+            )
+
         batch = db.session.execute(
             text("""
                 SELECT b.id, b.selling_price, b.quantity_remaining
@@ -731,7 +739,22 @@ def get_pos_sale(business_id, sale_id):
     if denied:
         return denied
 
-    sale = _load_sale(business_id, sale_id)
+    try:
+        db.session.execute(
+            text("""
+                SELECT id
+                FROM public.pos_sales
+                WHERE business_id = :business_id AND id = :sale_id
+                FOR UPDATE
+            """),
+            {"business_id": business_id, "sale_id": sale_id},
+        )
+        sale = _load_sale(business_id, sale_id)
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unable to lock POS sale %s before void.", sale_id)
+        return _error("Unable to verify this sale before voiding.", 500)
+
     if not sale:
         return _error("Sale not found.", 404)
 
