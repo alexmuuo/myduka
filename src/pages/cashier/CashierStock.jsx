@@ -49,7 +49,7 @@ function CashierStock() {
     setError("");
     try {
       const { data } = await api.get(
-        "/businesses/" + businessId + "/inventory/stock",
+        "/businesses/" + businessId + "/pos/stock",
         { params: { branch_id: branchId } }
       );
       setProducts(
