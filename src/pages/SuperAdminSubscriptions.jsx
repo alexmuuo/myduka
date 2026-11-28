@@ -419,7 +419,7 @@ function SuperAdminSubscriptions() {
           place-items: center;
           border-radius: 50%;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
@@ -737,7 +737,7 @@ function SuperAdminSubscriptions() {
           padding: 5px 10px;
           border-radius: 20px;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-size: 9px;
           font-weight: 800;
           letter-spacing: .5px;
