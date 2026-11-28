@@ -293,7 +293,7 @@ function SuperAdminBusinessDetails() {
           gap: 11px;
           padding: 0 10px 28px;
           margin-bottom: 25px;
-          border-bottom: 1px solid rgba(255,255,255,.1);
+          border-bottom: 1px solid var(--sidebar-border);
         }
 
         .business-details-brand-icon {
@@ -302,7 +302,7 @@ function SuperAdminBusinessDetails() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          background: #2563eb;
+          background: var(--primary);
           font-size: 19px;
           font-weight: 800;
         }
@@ -315,7 +315,7 @@ function SuperAdminBusinessDetails() {
         .business-details-brand small {
           display: block;
           margin-top: 3px;
-          color: #94a3b8;
+          color: var(--sidebar-text);
           font-size: 10px;
           letter-spacing: 1.2px;
         }
@@ -323,7 +323,7 @@ function SuperAdminBusinessDetails() {
         .business-details-nav-label {
           padding: 0 12px;
           margin-bottom: 12px;
-          color: #64748b;
+          color: var(--sidebar-text);
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.4px;
@@ -342,7 +342,7 @@ function SuperAdminBusinessDetails() {
           gap: 13px;
           padding: 12px;
           border-radius: 9px;
-          color: #aebaca;
+          color: var(--sidebar-text);
           text-decoration: none;
           font-size: 13px;
           font-weight: 600;
@@ -352,11 +352,11 @@ function SuperAdminBusinessDetails() {
         .business-details-nav a:hover,
         .business-details-nav a.active {
           color: white;
-          background: rgba(59,130,246,.19);
+          background: var(--sidebar-hover);
         }
 
         .business-details-nav a.active {
-          box-shadow: inset 3px 0 #60a5fa;
+          box-shadow: inset 3px 0 var(--sidebar-text-active);
         }
 
         .business-details-nav-icon {
@@ -368,8 +368,8 @@ function SuperAdminBusinessDetails() {
         .business-details-sidebar-footer {
           margin-top: auto;
           padding: 18px 11px 0;
-          border-top: 1px solid rgba(255,255,255,.1);
-          color: #94a3b8;
+          border-top: 1px solid var(--sidebar-border);
+          color: var(--sidebar-text);
           font-size: 11px;
           line-height: 1.7;
         }
@@ -416,7 +416,7 @@ function SuperAdminBusinessDetails() {
           display: grid;
           place-items: center;
           border-radius: 50%;
-          background: #2563eb;
+          background: var(--primary);
           color: white;
           font-weight: 800;
         }
