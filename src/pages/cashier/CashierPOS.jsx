@@ -1851,7 +1851,7 @@ const styles = {
   salesHistoryButton: {
     padding: "10px 16px",
     background: "var(--primary)",
-    color: "var(--surface)",
+    color: "var(--text-inverse)",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer",
@@ -1989,7 +1989,7 @@ const styles = {
     border: "none",
     borderRadius: "7px",
     background: "var(--success)",
-    color: "var(--surface)",
+    color: "var(--text-inverse)",
     fontWeight: "600",
     cursor: "pointer",
   },
