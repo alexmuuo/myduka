@@ -98,7 +98,7 @@ function SuperAdminProfile() {
           display: flex;
           flex-direction: column;
           background: var(--sidebar-bg, #111827);
-          color: white;
+          color: var(--sidebar-text);
         }
 
         .sa-profile-brand {
@@ -231,7 +231,7 @@ function SuperAdminProfile() {
           place-items: center;
           border-radius: 50%;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
@@ -277,7 +277,7 @@ function SuperAdminProfile() {
           place-items: center;
           border-radius: 20px;
           background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-          color: white;
+          color: var(--text-inverse);
           font-size: 25px;
           font-weight: 850;
         }
@@ -452,7 +452,7 @@ function SuperAdminProfile() {
           border: 0;
           border-radius: 8px;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           cursor: pointer;
           font-size: 11px;
           font-weight: 800;
