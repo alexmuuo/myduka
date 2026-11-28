@@ -356,9 +356,9 @@ export default function StockHistory() {
           gap: 11px;
           padding: 13px 15px;
           border-radius: 10px;
-          border: 1px solid #bfdbfe;
-          background: #eff6ff;
-          color: #1e40af;
+          border: 1px solid var(--border-strong);
+          background: var(--info-bg);
+          color: var(--info);
           font-size: 12px;
           line-height: 1.6;
           margin-bottom: 21px;
@@ -512,7 +512,7 @@ export default function StockHistory() {
         }
 
         .sh-blue {
-          color: #1e40af;
+          color: var(--info);
           background: #dbeafe;
         }
 
@@ -537,7 +537,7 @@ export default function StockHistory() {
         }
 
         .sh-out {
-          color: #dc2626;
+          color: var(--danger);
           font-weight: 750;
         }
 

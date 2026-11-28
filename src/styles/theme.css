@@ -105,6 +105,19 @@
     "Segoe UI",
     sans-serif;
 
+  /* LEGACY COMPONENT ALIASES — all resolve to the active theme */
+  --input-bg: var(--input-background);
+  --card-bg: var(--surface);
+  --sidebar-bg: var(--sidebar-background);
+  --border-color: var(--border);
+  --primary-color: var(--primary);
+  --surface-bg: var(--surface-secondary);
+  --text-color: var(--text-primary);
+  --success-light: var(--success-bg);
+  --warning-light: var(--warning-bg);
+  --danger-light: var(--danger-bg);
+  --info-light: var(--info-bg);
+
   /* TRANSITIONS */
   --transition-fast: 150ms ease;
   --transition-normal: 220ms ease;

@@ -455,8 +455,8 @@ export default function StockTransfers() {
         }
 
         .st-danger {
-          color: #dc2626;
-          border-color: #fecaca;
+          color: var(--danger);
+          border-color: var(--danger-bg);
         }
 
         .st-preview {
@@ -465,9 +465,9 @@ export default function StockTransfers() {
           align-items: flex-start;
           padding: 13px 15px;
           border-radius: 10px;
-          border: 1px solid #bfdbfe;
-          background: #eff6ff;
-          color: #1e40af;
+          border: 1px solid var(--border-strong);
+          background: var(--info-bg);
+          color: var(--info);
           font-size: 12px;
           line-height: 1.6;
           margin-bottom: 21px;
@@ -660,7 +660,7 @@ export default function StockTransfers() {
         }
 
         .st-blue {
-          color: #1e40af;
+          color: var(--info);
           background: #dbeafe;
         }
 
@@ -795,7 +795,7 @@ export default function StockTransfers() {
         }
 
         .st-field label span {
-          color: #dc2626;
+          color: var(--danger);
         }
 
         .st-field small {
@@ -824,9 +824,9 @@ export default function StockTransfers() {
           grid-column: 1 / -1;
           padding: 12px;
           border-radius: 9px;
-          border: 1px solid #bfdbfe;
-          background: #eff6ff;
-          color: #1e40af;
+          border: 1px solid var(--border-strong);
+          background: var(--info-bg);
+          color: var(--info);
           font-size: 11px;
           line-height: 1.6;
         }

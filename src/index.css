@@ -32,7 +32,7 @@
   --md-surface: var(--surface);
   --md-surface-secondary: var(--surface-secondary);
   --md-surface-hover: var(--surface-hover);
-  --md-input-bg: var(--input-bg, var(--surface));
+  --md-input-bg: var(--input-background);
 
   --md-text: var(--text-primary);
   --md-heading: var(--text-primary);
@@ -187,7 +187,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 textarea,
 select {
   color: var(--text-primary) !important;
-  background-color: var(--input-bg, var(--surface)) !important;
+  background-color: var(--input-background) !important;
 
   border: 1px solid var(--border) !important;
   border-radius: 9px;
@@ -216,7 +216,7 @@ input:focus,
 textarea:focus,
 select:focus {
   color: var(--text-primary) !important;
-  background-color: var(--input-bg, var(--surface)) !important;
+  background-color: var(--input-background) !important;
 
   border-color: var(--primary) !important;
   outline: none;

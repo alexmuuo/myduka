@@ -50,10 +50,10 @@ const styles = `
 }
 .md-reports .mr-preview {
   padding: 13px 15px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #eff6ff;
-  color: #1e40af;
+  background: var(--info-bg);
+  color: var(--info);
   font-size: 13px;
   line-height: 1.5;
   margin-bottom: 20px;

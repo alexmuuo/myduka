@@ -1759,7 +1759,7 @@ const receiptStyles = `
   cursor: pointer;
   font-weight: 600;
 }
-.pos-print-button { background: #166534; color: white; }
+.pos-print-button { background: var(--primary); color: var(--text-inverse); }
 .pos-new-sale-button { background: #e2e8f0; color: #1f2937; }
 @media print {
   body * { visibility: hidden !important; }
@@ -1804,8 +1804,8 @@ const styles = {
   page: {
     minHeight: "100vh",
     padding: "24px",
-    background: "#f4f7f5",
-    color: "#1f2937",
+    background: "var(--background)",
+    color: "var(--text-primary)",
     boxSizing: "border-box",
   },
   header: {
@@ -1820,16 +1820,16 @@ const styles = {
   },
   heading: {
     margin: 0,
-    color: "#166534",
+    color: "var(--text-primary)",
     fontSize: "30px",
   },
   subheading: {
     margin: "6px 0 0",
-    color: "#64748b",
+    color: "var(--text-secondary)",
   },
   branchLabel: {
     margin: "6px 0 0",
-    color: "#166534",
+    color: "var(--success)",
     fontSize: "13px",
     fontWeight: "600",
   },
@@ -1845,13 +1845,13 @@ const styles = {
     gap: "4px",
   },
   cashierLabel: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
   },
   salesHistoryButton: {
     padding: "10px 16px",
-    background: "#2563eb",
-    color: "#fff",
+    background: "var(--primary)",
+    color: "var(--text-inverse)",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer",
@@ -1860,8 +1860,8 @@ const styles = {
   },
   logoutButton: {
     padding: "10px 16px",
-    background: "#fff",
-    color: "#b91c1c",
+    background: "var(--surface)",
+    color: "var(--danger)",
     border: "1px solid #fecaca",
     borderRadius: "8px",
     cursor: "pointer",
@@ -1871,15 +1871,15 @@ const styles = {
     padding: "14px",
     marginBottom: "18px",
     borderRadius: "8px",
-    background: "#fee2e2",
-    color: "#991b1b",
+    background: "var(--danger-bg)",
+    color: "var(--danger)",
   },
   success: {
     padding: "14px",
     marginBottom: "18px",
     borderRadius: "8px",
-    background: "#dcfce7",
-    color: "#166534",
+    background: "var(--success-bg)",
+    color: "var(--success)",
   },
   layout: {
     display: "grid",
@@ -1891,14 +1891,14 @@ const styles = {
   productPanel: {
     minWidth: 0,
     padding: "22px",
-    background: "#fff",
+    background: "var(--surface)",
     borderRadius: "14px",
     boxShadow: "0 3px 14px rgba(0,0,0,0.04)",
   },
   cartPanel: {
     minWidth: 0,
     padding: "22px",
-    background: "#fff",
+    background: "var(--surface)",
     borderRadius: "14px",
     boxShadow: "0 3px 14px rgba(0,0,0,0.04)",
   },
@@ -1915,8 +1915,8 @@ const styles = {
   },
   countBadge: {
     padding: "5px 10px",
-    background: "#dcfce7",
-    color: "#166534",
+    background: "var(--success-bg)",
+    color: "var(--success)",
     borderRadius: "20px",
     fontSize: "12px",
     fontWeight: "600",
@@ -1951,7 +1951,7 @@ const styles = {
     placeItems: "center",
     width: "42px",
     height: "42px",
-    background: "#f0fdf4",
+    background: "var(--primary-light)",
     borderRadius: "10px",
     fontSize: "23px",
   },
@@ -1962,24 +1962,24 @@ const styles = {
   },
   category: {
     margin: 0,
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "13px",
   },
   price: {
     margin: "13px 0 5px",
-    color: "#166534",
+    color: "var(--success)",
     fontSize: "16px",
     fontWeight: "700",
   },
   portionPrice: {
     margin: "4px 0 8px",
-    color: "#1d4ed8",
+    color: "var(--primary-hover)",
     fontSize: "13px",
     fontWeight: "600",
   },
   stock: {
     margin: "0 0 14px",
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
   },
   addButton: {
@@ -1988,8 +1988,8 @@ const styles = {
     padding: "10px",
     border: "none",
     borderRadius: "7px",
-    background: "#166534",
-    color: "#fff",
+    background: "var(--success)",
+    color: "var(--text-inverse)",
     fontWeight: "600",
     cursor: "pointer",
   },
@@ -1999,25 +1999,25 @@ const styles = {
     padding: "10px",
     border: "1px solid #bfdbfe",
     borderRadius: "7px",
-    background: "#eff6ff",
-    color: "#1d4ed8",
+    background: "var(--primary-light)",
+    color: "var(--primary-hover)",
     fontWeight: "600",
     cursor: "pointer",
   },
   disabledButton: {
-    background: "#cbd5e1",
-    color: "#64748b",
+    background: "var(--input-border)",
+    color: "var(--text-secondary)",
     cursor: "not-allowed",
   },
   emptyState: {
     padding: "40px 15px",
     textAlign: "center",
-    color: "#64748b",
+    color: "var(--text-secondary)",
   },
   emptyCart: {
     padding: "38px 12px",
     textAlign: "center",
-    color: "#64748b",
+    color: "var(--text-secondary)",
   },
   cartIcon: {
     fontSize: "38px",
@@ -2043,12 +2043,12 @@ const styles = {
     overflowWrap: "anywhere",
   },
   cartItemPrice: {
-    color: "#166534",
+    color: "var(--success)",
     fontWeight: "600",
     fontSize: "13px",
   },
   smallLabel: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
     fontWeight: "600",
   },
@@ -2057,11 +2057,11 @@ const styles = {
     padding: "9px",
     border: "1px solid #cbd5e1",
     borderRadius: "7px",
-    background: "#fff",
+    background: "var(--surface)",
     boxSizing: "border-box",
   },
   stockConsumption: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
   },
   quantityControls: {
@@ -2075,7 +2075,7 @@ const styles = {
     height: "32px",
     border: "1px solid #cbd5e1",
     borderRadius: "6px",
-    background: "#fff",
+    background: "var(--surface)",
     cursor: "pointer",
     fontSize: "18px",
   },
@@ -2092,7 +2092,7 @@ const styles = {
     marginLeft: "auto",
     border: "none",
     background: "transparent",
-    color: "#dc2626",
+    color: "var(--danger)",
     cursor: "pointer",
   },
   summary: {
@@ -2111,7 +2111,7 @@ const styles = {
     marginBottom: "20px",
     border: "1px solid #cbd5e1",
     borderRadius: "8px",
-    background: "#fff",
+    background: "var(--surface)",
     fontSize: "14px",
     boxSizing: "border-box",
   },
@@ -2127,7 +2127,7 @@ const styles = {
     boxSizing: "border-box",
   },
   phoneHint: {
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
     lineHeight: 1.5,
     marginBottom: 0,
@@ -2137,7 +2137,7 @@ const styles = {
     justifyContent: "space-between",
     gap: "10px",
     marginBottom: "16px",
-    color: "#64748b",
+    color: "var(--text-secondary)",
   },
   totalRow: {
     display: "flex",
@@ -2151,8 +2151,8 @@ const styles = {
     padding: "14px",
     border: "none",
     borderRadius: "8px",
-    background: "#166534",
-    color: "#fff",
+    background: "var(--primary)",
+    color: "var(--text-inverse)",
     fontSize: "15px",
     fontWeight: "700",
     cursor: "pointer",
@@ -2163,8 +2163,8 @@ const styles = {
     padding: "11px",
     border: "1px solid #fecaca",
     borderRadius: "8px",
-    background: "#fff",
-    color: "#b91c1c",
+    background: "var(--surface)",
+    color: "var(--danger)",
     cursor: "pointer",
   },
   disabledClearButton: {
@@ -2173,7 +2173,7 @@ const styles = {
   },
   notice: {
     marginTop: "14px",
-    color: "#64748b",
+    color: "var(--text-secondary)",
     fontSize: "12px",
     lineHeight: 1.5,
     textAlign: "center",

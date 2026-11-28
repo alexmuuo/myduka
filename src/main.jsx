@@ -1,18 +1,16 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import "./index.css";
-import "./styles/theme.css";
 
+// Framework styles first; MyDuka's design system intentionally overrides them.
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
+import "./App.css";
+import "./styles/theme.css";
+import "./index.css";
 
 import App from "./App";
-
-import "./index.css";
-import "./App.css";
-
 import { CartProvider } from "./context/CartContext";
 import { ThemeProvider } from "./context/ThemeContext";
 

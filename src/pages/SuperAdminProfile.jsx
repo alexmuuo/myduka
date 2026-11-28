@@ -98,7 +98,7 @@ function SuperAdminProfile() {
           display: flex;
           flex-direction: column;
           background: var(--sidebar-bg, #111827);
-          color: white;
+          color: var(--sidebar-text);
         }
 
         .sa-profile-brand {
@@ -107,7 +107,7 @@ function SuperAdminProfile() {
           gap: 11px;
           padding: 0 10px 28px;
           margin-bottom: 25px;
-          border-bottom: 1px solid rgba(255,255,255,.1);
+          border-bottom: 1px solid var(--sidebar-border);
         }
 
         .sa-profile-brand-icon {
@@ -116,7 +116,7 @@ function SuperAdminProfile() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          background: #2563eb;
+          background: var(--primary);
           font-size: 19px;
           font-weight: 800;
         }
@@ -129,7 +129,7 @@ function SuperAdminProfile() {
         .sa-profile-brand small {
           display: block;
           margin-top: 3px;
-          color: #94a3b8;
+          color: var(--sidebar-text);
           font-size: 10px;
           letter-spacing: 1.2px;
         }
@@ -137,7 +137,7 @@ function SuperAdminProfile() {
         .sa-profile-nav-label {
           padding: 0 12px;
           margin-bottom: 12px;
-          color: #64748b;
+          color: var(--sidebar-text);
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.4px;
@@ -156,7 +156,7 @@ function SuperAdminProfile() {
           gap: 13px;
           padding: 12px;
           border-radius: 9px;
-          color: #aebaca;
+          color: var(--sidebar-text);
           text-decoration: none;
           font-size: 13px;
           font-weight: 600;
@@ -165,12 +165,12 @@ function SuperAdminProfile() {
 
         .sa-profile-nav a:hover,
         .sa-profile-nav a.active {
-          color: white;
-          background: rgba(59,130,246,.19);
+          color: var(--sidebar-text-active);
+          background: var(--sidebar-hover);
         }
 
         .sa-profile-nav a.active {
-          box-shadow: inset 3px 0 #60a5fa;
+          box-shadow: inset 3px 0 var(--sidebar-text-active);
         }
 
         .sa-profile-nav-icon {
@@ -182,8 +182,8 @@ function SuperAdminProfile() {
         .sa-profile-sidebar-footer {
           margin-top: auto;
           padding: 18px 11px 0;
-          border-top: 1px solid rgba(255,255,255,.1);
-          color: #94a3b8;
+          border-top: 1px solid var(--sidebar-border);
+          color: var(--sidebar-text);
           font-size: 11px;
           line-height: 1.7;
         }
@@ -230,8 +230,8 @@ function SuperAdminProfile() {
           display: grid;
           place-items: center;
           border-radius: 50%;
-          background: #2563eb;
-          color: white;
+          background: var(--primary);
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
@@ -276,8 +276,8 @@ function SuperAdminProfile() {
           display: grid;
           place-items: center;
           border-radius: 20px;
-          background: linear-gradient(135deg, #2563eb, #7c3aed);
-          color: white;
+          background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+          color: var(--text-inverse);
           font-size: 25px;
           font-weight: 850;
         }
@@ -452,7 +452,7 @@ function SuperAdminProfile() {
           border: 0;
           border-radius: 8px;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           cursor: pointer;
           font-size: 11px;
           font-weight: 800;

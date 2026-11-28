@@ -4,7 +4,7 @@ import api from "../../api/api";
 const styles = `
 .md-branches {
   width: 100%;
-  color: var(--text-primary, #172033);
+  color: var(--text-primary, var(--text-primary));
 }
 
 .mb-header {
@@ -23,7 +23,7 @@ const styles = `
 }
 
 .mb-subtitle {
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 14px;
   margin-top: 6px;
 }
@@ -34,10 +34,10 @@ const styles = `
   align-items: center;
   gap: 7px;
   padding: 10px 15px;
-  border: 1px solid #dbe2ea;
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: white;
-  color: #334155;
+  background: var(--surface);
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
@@ -45,8 +45,8 @@ const styles = `
 }
 
 .mb-btn:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--surface-secondary);
+  border-color: var(--border-strong);
 }
 
 .mb-btn:disabled {
@@ -55,19 +55,19 @@ const styles = `
 }
 
 .mb-primary {
-  background: #2563eb;
+  background: var(--primary);
   color: white;
-  border-color: #2563eb;
+  border-color: var(--primary);
 }
 
 .mb-primary:hover {
-  background: #1d4ed8;
+  background: var(--primary-hover);
   color: white;
 }
 
 .mb-danger {
-  color: #dc2626;
-  border-color: #fecaca;
+  color: var(--danger);
+  border-color: var(--danger-bg);
 }
 
 .mb-stats {
@@ -78,14 +78,14 @@ const styles = `
 }
 
 .mb-stat {
-  background: white;
-  border: 1px solid #e5eaf1;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 13px;
   padding: 19px;
 }
 
 .mb-stat-label {
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
@@ -105,17 +105,17 @@ const styles = `
 .mb-input, .mb-textarea {
   width: 100%;
   padding: 11px 12px;
-  border: 1px solid #dbe2ea;
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: white;
-  color: #172033;
+  background: var(--surface);
+  color: var(--text-primary);
   font-size: 14px;
   outline: none;
 }
 
 .mb-input:focus, .mb-textarea:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .mb-search {
@@ -135,8 +135,8 @@ const styles = `
 }
 
 .mb-card {
-  background: white;
-  border: 1px solid #e5eaf1;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
   padding: 19px;
   min-width: 0;
@@ -155,7 +155,7 @@ const styles = `
   border-radius: 11px;
   display: grid;
   place-items: center;
-  background: #eff6ff;
+  background: var(--primary-light);
   font-size: 21px;
 }
 
@@ -167,13 +167,13 @@ const styles = `
 }
 
 .mb-active {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .mb-inactive {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .mb-card h3 {
@@ -184,7 +184,7 @@ const styles = `
 }
 
 .mb-code {
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 12px;
   margin-bottom: 18px;
 }
@@ -203,12 +203,12 @@ const styles = `
 }
 
 .mb-info-label {
-  color: #64748b;
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
 .mb-info-value {
-  color: #334155;
+  color: var(--text-primary);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -216,7 +216,7 @@ const styles = `
 .mb-card-actions {
   display: flex;
   gap: 7px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid var(--border);
   padding-top: 15px;
 }
 
@@ -229,8 +229,8 @@ const styles = `
 .mb-empty {
   text-align: center;
   padding: 55px 20px;
-  background: white;
-  border: 1px dashed #cbd5e1;
+  background: var(--surface);
+  border: 1px dashed var(--input-border);
   border-radius: 13px;
 }
 
@@ -245,7 +245,7 @@ const styles = `
 }
 
 .mb-empty p {
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 13px;
   margin-bottom: 18px;
 }
@@ -258,15 +258,15 @@ const styles = `
 }
 
 .mb-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-bg);
 }
 
 .mb-success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-bg);
 }
 
 .mb-modal-backdrop {
@@ -284,7 +284,7 @@ const styles = `
 .mb-modal {
   width: 100%;
   max-width: 540px;
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   padding: 23px;
   max-height: 90vh;
@@ -307,7 +307,7 @@ const styles = `
 
 .mb-close {
   border: none;
-  background: #f1f5f9;
+  background: var(--surface-secondary);
   border-radius: 8px;
   width: 34px;
   height: 34px;
@@ -340,7 +340,7 @@ const styles = `
 }
 
 .mb-detail-label {
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 12px;
   margin-bottom: 6px;
 }

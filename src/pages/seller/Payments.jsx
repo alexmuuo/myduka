@@ -89,10 +89,10 @@ const styles = `
 }
 .md-payments .mp-preview {
   padding: 12px 15px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #eff6ff;
-  color: #1e40af;
+  background: var(--info-bg);
+  color: var(--info);
   font-size: 13px;
   line-height: 1.5;
   margin-bottom: 20px;
@@ -114,7 +114,7 @@ const styles = `
   border-color: var(--primary-color, #2563eb);
   color: white;
 }
-.md-payments .mp-danger { color: #dc2626; }
+.md-payments .mp-danger { color: var(--danger); }
 .md-payments .mp-btn:disabled {
   opacity: .5;
   cursor: not-allowed;
@@ -279,7 +279,7 @@ const styles = `
   width: 43px;
   height: 43px;
   border-radius: 11px;
-  background: var(--surface-bg, #eff6ff);
+  background: var(--surface-bg, var(--info-bg));
   font-size: 21px;
 }
 .md-payments .mp-method-card h3 {
@@ -1006,7 +1006,7 @@ export default function Payments() {
             </div>
 
             {error && (
-              <div style={{ color: "#dc2626", fontSize: 13, marginTop: 14 }}>
+              <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 14 }}>
                 {error}
               </div>
             )}
