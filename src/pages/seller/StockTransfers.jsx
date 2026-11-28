@@ -137,18 +137,9 @@ export default function StockTransfers() {
   const summary = useMemo(() => {
     return {
       total: transfers.length,
-
-      pending: transfers.filter(
-        (item) => item.status === "pending"
-      ).length,
-
-      dispatched: transfers.filter(
-        (item) => item.status === "dispatched"
-      ).length,
-
-      completed: transfers.filter(
-        (item) => item.status === "completed"
-      ).length,
+      completed: transfers.filter((item) => item.status === "completed").length,
+      products: transfers.reduce((sum, item) => sum + Number(item.productCount || 0), 0),
+      quantity: transfers.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
     };
   }, [transfers]);
 
@@ -1003,16 +994,16 @@ export default function StockTransfers() {
         </button>
       </div>
 
-      <div className="st-preview">
-        <span>ⓘ</span>
-        <div>
-          <strong>Stock transfer preview mode</strong>
-          This page currently uses temporary frontend data. Branches and
-          products will be connected to your business catalogue during
-          backend integration. Creating a preview transfer does not
-          physically deduct or add stock.
+      {pageError && (
+        <div className="st-preview" role="alert">
+          <span>!</span><div>{pageError}</div>
         </div>
-      </div>
+      )}
+      {loading && (
+        <div className="st-preview" role="status">
+          <span>…</span><div>Loading business stock transfers…</div>
+        </div>
+      )}
 
       <div className="st-stats">
         <div className="st-stat">
@@ -1020,23 +1011,20 @@ export default function StockTransfers() {
           <div className="st-stat-value">{summary.total}</div>
           <div className="st-stat-note">All recorded transfers</div>
         </div>
-
-        <div className="st-stat">
-          <div className="st-stat-label">Pending</div>
-          <div className="st-stat-value">{summary.pending}</div>
-          <div className="st-stat-note">Awaiting dispatch</div>
-        </div>
-
-        <div className="st-stat">
-          <div className="st-stat-label">In transit</div>
-          <div className="st-stat-value">{summary.dispatched}</div>
-          <div className="st-stat-note">Dispatched to destination</div>
-        </div>
-
         <div className="st-stat">
           <div className="st-stat-label">Completed</div>
           <div className="st-stat-value">{summary.completed}</div>
-          <div className="st-stat-note">Received by destination</div>
+          <div className="st-stat-note">Stock moved successfully</div>
+        </div>
+        <div className="st-stat">
+          <div className="st-stat-label">Products moved</div>
+          <div className="st-stat-value">{summary.products}</div>
+          <div className="st-stat-note">Across completed transfers</div>
+        </div>
+        <div className="st-stat">
+          <div className="st-stat-label">Total quantity moved</div>
+          <div className="st-stat-value">{quantity(summary.quantity)}</div>
+          <div className="st-stat-note">Units transferred</div>
         </div>
       </div>
 
@@ -1497,14 +1485,24 @@ export default function StockTransfers() {
                           <td>KSh {Number(item.buying_price || 0).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</td>
                           <td>KSh {Number(item.selling_price || 0).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</td>
                           <td>{item.source_batch_number || "—"}</td>
-                          <td            <div className="st-modal-footer">
+                          <td>{item.destination_batch_number || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="st-muted">No transfer line details were returned.</p>
+              )}
+            </div>
+
+            <div className="st-modal-footer">
               <button
                 className="st-button"
                 onClick={() => setSelectedTransfer(null)}
               >
                 Close
               </button>
-            </div>
             </div>
           </div>
         </div>
