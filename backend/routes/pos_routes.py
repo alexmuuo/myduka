@@ -702,12 +702,17 @@ def create_pos_sale(business_id):
     except Exception as exc:
         db.session.rollback()
         logger.exception("POS sale failed for business %s.", business_id)
-        message = str(exc)
+        message = str(exc).lower()
         if any(
-            marker in message.lower()
+            marker in message
             for marker in ("insufficient", "batch stock", "no stock record", "branch stock")
         ):
-            return _error(message, 409)
+            # Do not echo raw database error text to the client.
+            return _error(
+                "Stock changed while completing this sale. Refresh the POS "
+                "and try again. No stock was deducted.",
+                409
+            )
         return _error("Unable to complete the sale. No stock was deducted.", 500)
     finally:
         db.session.remove()
