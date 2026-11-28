@@ -37,8 +37,6 @@ const quantity = (value) =>
     maximumFractionDigits: 3,
   });
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 const initialReceiptForm = {
   product: "",
   branch: "",
@@ -322,62 +320,70 @@ export default function Inventory() {
     }));
   };
 
-  const submitReceipt = (event) => {
+  const submitReceipt = async (event) => {
     event.preventDefault();
     setReceiptError("");
 
-    const product = receiptForm.product.trim();
-    const branch = receiptForm.branch.trim();
-
+    const productId = receiptForm.product;
+    const branchId = receiptForm.branch;
     const qty = Number(receiptForm.quantity);
     const bp = Number(receiptForm.buyingPrice);
     const sp = Number(receiptForm.sellingPrice);
 
-    if (!product || !branch) {
-      setReceiptError("Enter both the product and receiving branch.");
+    if (!productId || !branchId) {
+      setReceiptError("Select both a product and receiving branch.");
       return;
     }
-
     if (!Number.isFinite(qty) || qty <= 0) {
       setReceiptError("Enter a valid quantity greater than zero.");
       return;
     }
-
     if (!Number.isFinite(bp) || bp < 0) {
       setReceiptError("Enter a valid buying price.");
       return;
     }
-
     if (!Number.isFinite(sp) || sp < 0) {
       setReceiptError("Enter a valid selling price.");
       return;
     }
-
-    if (!receiptForm.receivedDate) {
-      setReceiptError("Select the date stock was received.");
+    if (!businessId) {
+      setReceiptError("Select a business before receiving stock.");
       return;
     }
 
-    const newReceipt = {
-      id: `REC-${Date.now()}`,
-      product,
-      branch,
-      quantity: qty,
-      buyingPrice: bp,
-      sellingPrice: sp,
-      supplier: receiptForm.supplier.trim(),
-      receivedDate: receiptForm.receivedDate,
-      reference: receiptForm.reference.trim(),
-      notes: receiptForm.notes.trim(),
-      createdAt: new Date().toISOString(),
-    };
+    setSavingReceipt(true);
+    try {
+      const payload = {
+        branch_id: branchId,
+        reference: receiptForm.reference.trim() || null,
+        notes: receiptForm.notes.trim() || null,
+        items: [{
+          product_id: productId,
+          quantity: qty,
+          buying_price: bp,
+          selling_price: sp,
+          batch_number: receiptForm.batchNumber.trim() || null,
+          expiry_date: receiptForm.expiryDate || null,
+        }],
+      };
 
-    setReceipts((previous) => [...previous, newReceipt]);
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/inventory/receipts",
+        payload
+      );
 
-    setReceiptForm(initialReceiptForm);
-    setShowReceiptModal(false);
-
-    showSuccess("Stock received and receipt recorded successfully.");
+      await loadInventory();
+      setReceiptForm(initialReceiptForm);
+      setShowReceiptModal(false);
+      showSuccess(data?.message || "Stock received and batch recorded successfully.");
+    } catch (requestError) {
+      setReceiptError(
+        requestError?.response?.data?.message ||
+        "Unable to record this stock receipt. Please try again."
+      );
+    } finally {
+      setSavingReceipt(false);
+    }
   };
 
   const submitAdjustment = (event) => {
