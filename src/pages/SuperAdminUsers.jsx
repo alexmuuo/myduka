@@ -279,7 +279,7 @@ function SuperAdminUsers() {
           display: flex;
           flex-direction: column;
           background: var(--sidebar-bg, #111827);
-          color: #f8fafc;
+          color: var(--sidebar-text);
         }
 
         .super-users-brand {
@@ -288,7 +288,7 @@ function SuperAdminUsers() {
           gap: 11px;
           padding: 0 10px 30px;
           margin-bottom: 25px;
-          border-bottom: 1px solid rgba(255,255,255,.1);
+          border-bottom: 1px solid var(--sidebar-border);
         }
 
         .super-users-brand-icon {
@@ -297,7 +297,7 @@ function SuperAdminUsers() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          background: #2563eb;
+          background: var(--primary);
           font-size: 19px;
           font-weight: 800;
         }
@@ -310,7 +310,7 @@ function SuperAdminUsers() {
         .super-users-brand small {
           display: block;
           margin-top: 3px;
-          color: #94a3b8;
+          color: var(--sidebar-text);
           font-size: 10px;
           letter-spacing: 1.2px;
         }
@@ -318,7 +318,7 @@ function SuperAdminUsers() {
         .super-users-nav-label {
           padding: 0 12px;
           margin-bottom: 12px;
-          color: #64748b;
+          color: var(--sidebar-text);
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.4px;
@@ -337,7 +337,7 @@ function SuperAdminUsers() {
           gap: 13px;
           padding: 12px;
           border-radius: 9px;
-          color: #aebaca;
+          color: var(--sidebar-text);
           text-decoration: none;
           font-size: 13px;
           font-weight: 600;
@@ -346,12 +346,12 @@ function SuperAdminUsers() {
 
         .super-users-nav a:hover,
         .super-users-nav a.active {
-          color: #fff;
-          background: rgba(59,130,246,.19);
+          color: var(--sidebar-text-active);
+          background: var(--sidebar-hover);
         }
 
         .super-users-nav a.active {
-          box-shadow: inset 3px 0 #60a5fa;
+          box-shadow: inset 3px 0 var(--sidebar-text-active);
         }
 
         .super-users-nav-icon {
@@ -363,8 +363,8 @@ function SuperAdminUsers() {
         .super-users-sidebar-bottom {
           margin-top: auto;
           padding: 18px 11px 0;
-          border-top: 1px solid rgba(255,255,255,.1);
-          color: #94a3b8;
+          border-top: 1px solid var(--sidebar-border);
+          color: var(--sidebar-text);
           font-size: 11px;
           line-height: 1.7;
         }
@@ -411,7 +411,7 @@ function SuperAdminUsers() {
           display: grid;
           place-items: center;
           border-radius: 50%;
-          background: #2563eb;
+          background: var(--primary);
           color: white;
           font-weight: 800;
         }
