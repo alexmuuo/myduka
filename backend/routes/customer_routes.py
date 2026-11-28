@@ -167,7 +167,7 @@ def list_customers(business_id):
     params = {"business_id": business_id, "limit": limit, "offset": offset}
 
     if status_filter in {"active", "inactive"}:
-        filters.append("c.is_active IS :is_active")
+        filters.append("c.is_active = :is_active")
         params["is_active"] = status_filter == "active"
     if type_filter in {"individual", "business"}:
         filters.append("c.customer_type = :customer_type")
