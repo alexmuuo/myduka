@@ -11,11 +11,17 @@ const REPORT_TYPES = [
 ];
 
 const INITIAL_DATA = {
+  summary: {},
   sales: [],
   orders: [],
   posSales: [],
   inventory: [],
   payments: [],
+  salesByChannel: [],
+  topProducts: [],
+  branchPerformance: [],
+  inventoryByCategory: [],
+  branches: [],
 };
 
 const styles = `
