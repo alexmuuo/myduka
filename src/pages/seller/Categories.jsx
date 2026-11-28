@@ -20,7 +20,7 @@ const EMPTY_FORM = {
 };
 
 export default function Categories() {
-  const businessId = localStorage.getItem("myDukaBusinessId");
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
