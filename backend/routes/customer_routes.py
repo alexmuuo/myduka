@@ -401,7 +401,7 @@ def update_customer_status(business_id, customer_id):
     "/api/businesses/<uuid:business_id>/customers/<uuid:customer_id>",
     methods=["DELETE"]
 )
-@business_permission_required("customers.delete")
+@business_permission_required("customers.update")
 def deactivate_customer(business_id, customer_id):
     denied = _check_business(business_id)
     if denied:
