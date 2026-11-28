@@ -276,7 +276,7 @@ function SuperAdminProfile() {
           display: grid;
           place-items: center;
           border-radius: 20px;
-          background: linear-gradient(135deg, #2563eb, #7c3aed);
+          background: linear-gradient(135deg, var(--primary), var(--primary-hover));
           color: white;
           font-size: 25px;
           font-weight: 850;
