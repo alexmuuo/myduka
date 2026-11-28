@@ -49,20 +49,9 @@ const initialReceiptForm = {
   notes: "",
 };
 
-const initialAdjustmentForm = {
-  product: "",
-  branch: "",
-  type: "increase",
-  quantity: "",
-  reason: "",
-  reference: "",
-  notes: "",
-};
-
 export default function Inventory() {
   const businessId = localStorage.getItem("mydukaBusinessId");
   const [receipts, setReceipts] = useState([]);
-  const [adjustments, setAdjustments] = useState([]);
   const [products, setProducts] = useState([]);
   const [branchOptions, setBranchOptions] = useState([]);
   const [stockLevels, setStockLevels] = useState([]);
@@ -78,17 +67,10 @@ export default function Inventory() {
   const [stockFilter, setStockFilter] = useState("all");
 
   const [showReceiptModal, setShowReceiptModal] = useState(false);
-  const [showAdjustmentModal, setShowAdjustmentModal] = useState(false);
   const [showReceiptDetails, setShowReceiptDetails] = useState(null);
 
   const [receiptForm, setReceiptForm] = useState(initialReceiptForm);
-  const [adjustmentForm, setAdjustmentForm] = useState(
-    initialAdjustmentForm
-  );
-
   const [receiptError, setReceiptError] = useState("");
-  const [adjustmentError, setAdjustmentError] = useState("");
-
   const [successMessage, setSuccessMessage] = useState("");
 
   const loadInventory = useCallback(async () => {
@@ -178,7 +160,6 @@ export default function Inventory() {
       );
       setBatchRows(rawBatches);
       setReceipts(normalizedBatches);
-      setAdjustments([]);
     } catch (requestError) {
       setLoadError(
         requestError?.response?.data?.message ||
@@ -267,7 +248,7 @@ export default function Inventory() {
 
   const totalReceipts = new Set(receipts.map((item) => item.receiptId)).size;
 
-  const totalAdjustments = adjustments.length;
+  const totalAdjustments = 0;
 
   const ledger = useMemo(() => {
     const receiptEntries = receipts.map((item) => ({
@@ -276,16 +257,10 @@ export default function Inventory() {
       sortDate: item.createdAt,
     }));
 
-    const adjustmentEntries = adjustments.map((item) => ({
-      ...item,
-      entryType: "adjustment",
-      sortDate: item.createdAt,
-    }));
-
-    return [...receiptEntries, ...adjustmentEntries].sort(
+    return receiptEntries.sort(
       (a, b) => new Date(b.sortDate) - new Date(a.sortDate)
     );
-  }, [receipts, adjustments]);
+  }, [receipts]);
 
   const filteredLedger = ledger.filter((item) => {
     const term = search.toLowerCase();
@@ -308,13 +283,6 @@ export default function Inventory() {
 
   const updateReceiptForm = (field, value) => {
     setReceiptForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
-
-  const updateAdjustmentForm = (field, value) => {
-    setAdjustmentForm((previous) => ({
       ...previous,
       [field]: value,
     }));
@@ -386,75 +354,10 @@ export default function Inventory() {
     }
   };
 
-  const submitAdjustment = (event) => {
-    event.preventDefault();
-    setAdjustmentError("");
-
-    const product = adjustmentForm.product.trim();
-    const branch = adjustmentForm.branch.trim();
-    const qty = Number(adjustmentForm.quantity);
-
-    if (!product || !branch) {
-      setAdjustmentError("Enter the product and branch.");
-      return;
-    }
-
-    if (!Number.isFinite(qty) || qty <= 0) {
-      setAdjustmentError("Enter a valid adjustment quantity.");
-      return;
-    }
-
-    if (!adjustmentForm.reason.trim()) {
-      setAdjustmentError("Please provide a reason for this adjustment.");
-      return;
-    }
-
-    const existingStock = stockRecords.find(
-      (item) =>
-        item.product.toLowerCase() === product.toLowerCase() &&
-        item.branch.toLowerCase() === branch.toLowerCase()
-    );
-
-    if (
-      adjustmentForm.type === "decrease" &&
-      (!existingStock || existingStock.stock < qty)
-    ) {
-      setAdjustmentError(
-        "The adjustment quantity cannot exceed available stock."
-      );
-      return;
-    }
-
-    const newAdjustment = {
-      id: `ADJ-${Date.now()}`,
-      product,
-      branch,
-      type: adjustmentForm.type,
-      quantity: qty,
-      reason: adjustmentForm.reason.trim(),
-      reference: adjustmentForm.reference.trim(),
-      notes: adjustmentForm.notes.trim(),
-      createdAt: new Date().toISOString(),
-    };
-
-    setAdjustments((previous) => [...previous, newAdjustment]);
-
-    setAdjustmentForm(initialAdjustmentForm);
-    setShowAdjustmentModal(false);
-
-    showSuccess("Stock adjustment recorded successfully.");
-  };
-
   const openReceiptModal = () => {
     setReceiptError("");
     setReceiptForm(initialReceiptForm);
     setShowReceiptModal(true);
-  };
-
-  const openAdjustmentModal = () => {
-    setAdjustmentError("");
-    setAdjustmentForm(initialAdjustmentForm);
-    setShowAdjustmentModal(true);
   };
 
   const formatDate = (date) => {
@@ -1053,11 +956,10 @@ export default function Inventory() {
         <div className="inv-actions">
           <button
             className="inv-btn"
-            onClick={openAdjustmentModal}
             disabled
             title="A batch-safe adjustment endpoint has not been implemented yet."
           >
-            ± Adjustments unavailable
+            ± Stock adjustments coming soon
           </button>
 
           <button
@@ -1659,181 +1561,6 @@ export default function Inventory() {
                 disabled={savingReceipt}
               >
                 {savingReceipt ? "Saving receipt…" : "Save Stock Receipt"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* STOCK ADJUSTMENT MODAL */}
-
-      {showAdjustmentModal && (
-        <div
-          className="inv-modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowAdjustmentModal(false);
-            }
-          }}
-        >
-          <form className="inv-modal" onSubmit={submitAdjustment}>
-            <div className="inv-modal-header">
-              <div>
-                <h2>Adjust stock</h2>
-                <p>
-                  Record a stock correction with a reason. Every adjustment
-                  is added to the stock movement history.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className="inv-close"
-                onClick={() => setShowAdjustmentModal(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="inv-modal-body">
-              {adjustmentError && (
-                <div className="inv-error">{adjustmentError}</div>
-              )}
-
-              <div className="inv-form-grid">
-                <div className="inv-field">
-                  <label>
-                    Product name <span>*</span>
-                  </label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.product}
-                    onChange={(event) =>
-                      updateAdjustmentForm("product", event.target.value)
-                    }
-                    placeholder="Product name"
-                    required
-                  />
-                </div>
-
-                <div className="inv-field">
-                  <label>
-                    Branch <span>*</span>
-                  </label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.branch}
-                    onChange={(event) =>
-                      updateAdjustmentForm("branch", event.target.value)
-                    }
-                    placeholder="Branch name"
-                    required
-                  />
-                </div>
-
-                <div className="inv-field">
-                  <label>
-                    Adjustment type <span>*</span>
-                  </label>
-                  <select
-                    className="inv-select"
-                    value={adjustmentForm.type}
-                    onChange={(event) =>
-                      updateAdjustmentForm("type", event.target.value)
-                    }
-                  >
-                    <option value="increase">Increase stock</option>
-                    <option value="decrease">Decrease stock</option>
-                  </select>
-                </div>
-
-                <div className="inv-field">
-                  <label>
-                    Quantity <span>*</span>
-                  </label>
-                  <input
-                    className="inv-input"
-                    type="number"
-                    min="0.001"
-                    step="0.001"
-                    value={adjustmentForm.quantity}
-                    onChange={(event) =>
-                      updateAdjustmentForm("quantity", event.target.value)
-                    }
-                    placeholder="0.000"
-                    required
-                  />
-                </div>
-
-                <div className="inv-field full">
-                  <label>
-                    Reason for adjustment <span>*</span>
-                  </label>
-                  <select
-                    className="inv-select"
-                    value={adjustmentForm.reason}
-                    onChange={(event) =>
-                      updateAdjustmentForm("reason", event.target.value)
-                    }
-                    required
-                  >
-                    <option value="">Select a reason</option>
-                    <option value="Physical stock count correction">
-                      Physical stock count correction
-                    </option>
-                    <option value="Damaged goods">Damaged goods</option>
-                    <option value="Expired goods">Expired goods</option>
-                    <option value="Lost or missing stock">
-                      Lost or missing stock
-                    </option>
-                    <option value="Found stock">Found stock</option>
-                    <option value="Data entry correction">
-                      Data entry correction
-                    </option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div className="inv-field">
-                  <label>Reference number</label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.reference}
-                    onChange={(event) =>
-                      updateAdjustmentForm("reference", event.target.value)
-                    }
-                    placeholder="Optional reference"
-                  />
-                </div>
-
-                <div className="inv-field">
-                  <label>Additional notes</label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.notes}
-                    onChange={(event) =>
-                      updateAdjustmentForm("notes", event.target.value)
-                    }
-                    placeholder="Optional notes"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="inv-modal-footer">
-              <button
-                type="button"
-                className="inv-btn"
-                onClick={() => setShowAdjustmentModal(false)}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="inv-btn inv-btn-primary"
-              >
-                Save Adjustment
               </button>
             </div>
           </form>
