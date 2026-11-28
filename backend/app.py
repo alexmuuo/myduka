@@ -13,6 +13,7 @@ from routes.business_routes import business_bp
 from routes.branch_routes import branch_bp
 from routes.superadmin_routes import superadmin_bp
 from routes.profile_routes import profile_bp
+from routes.customer_routes import customer_bp
 from routes.category_routes import category_bp
 from routes.inventory_routes import inventory_bp
 from routes.staff_routes import staff_bp
@@ -201,6 +202,7 @@ app.register_blueprint(business_bp)
 app.register_blueprint(branch_bp)
 app.register_blueprint(superadmin_bp)
 app.register_blueprint(profile_bp)
+app.register_blueprint(customer_bp)
 app.register_blueprint(category_bp)
 app.register_blueprint(inventory_bp)
 app.register_blueprint(staff_bp)
