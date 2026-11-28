@@ -229,6 +229,59 @@ def _sale_summary_rows(business_id, branch_id=None, cashier_id=None,
 
 
 @pos_bp.route(
+    "/api/businesses/<uuid:business_id>/pos/stock",
+    methods=["GET"]
+)
+@business_permission_required("inventory.view")
+def list_cashier_branch_stock(business_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    branch_id = _uuid(request.args.get("branch_id"))
+    if not branch_id:
+        return _error("A valid branch_id is required.")
+
+    denied = _check_branch(branch_id)
+    if denied:
+        return denied
+
+    branch = _branch_exists(business_id, branch_id)
+    if not branch or not branch["is_active"]:
+        return _error("Branch not found or inactive.", 404)
+
+    rows = db.session.execute(
+        text("""
+            SELECT
+                s.product_id,
+                p.name AS product_name,
+                s.branch_id,
+                b.name AS branch_name,
+                s.quantity,
+                s.reorder_level,
+                s.updated_at
+            FROM public.branch_product_stock s
+            JOIN public.products p
+              ON p.id = s.product_id AND p.business_id = s.business_id
+            JOIN public.branches b
+              ON b.id = s.branch_id AND b.business_id = s.business_id
+            WHERE s.business_id = :business_id
+              AND s.branch_id = :branch_id
+              AND p.is_active IS TRUE
+            ORDER BY p.name ASC
+        """),
+        {"business_id": business_id, "branch_id": branch_id},
+    ).mappings().all()
+
+    return jsonify({
+        "status": "success",
+        "stock": _json_safe([dict(row) for row in rows]),
+        "branch": {"id": str(branch_id), "name": branch["name"]},
+        "total": len(rows),
+    }), 200
+
+
+@pos_bp.route(
     "/api/businesses/<uuid:business_id>/pos/products",
     methods=["GET"]
 )
