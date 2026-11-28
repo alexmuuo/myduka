@@ -948,8 +948,7 @@ export default function Inventory() {
         <div>
           <h1 className="inv-title">Inventory</h1>
           <p className="inv-subtitle">
-            Manage stock across your branches, receive new stock and track
-            every stock movement.
+            Manage stock across your branches and preserve the exact prices recorded for every received batch.
           </p>
         </div>
 
@@ -1004,12 +1003,12 @@ export default function Inventory() {
         </div>
 
         <div className="inv-stat">
-          <div className="inv-stat-label">Stock transactions</div>
+          <div className="inv-stat-label">Stock receipts</div>
           <div className="inv-stat-value">
-            {totalReceipts + totalAdjustments}
+            {totalReceipts}
           </div>
           <div className="inv-stat-note">
-            {totalReceipts} receipts · {totalAdjustments} adjustments
+            {totalReceipts} recorded receipts
           </div>
         </div>
       </div>
@@ -1242,7 +1241,7 @@ export default function Inventory() {
             <div>
               <h3>Stock movement history</h3>
               <p>
-                A chronological record of receipts and manual adjustments.
+                A chronological record of stock receipts and their batch-level prices.
               </p>
             </div>
           </div>
@@ -1261,8 +1260,7 @@ export default function Inventory() {
               <div className="inv-empty-icon">◷</div>
               <h3>No stock movements recorded</h3>
               <p>
-                Stock receipts and adjustments will appear here as you
-                record inventory transactions.
+                Each received batch will appear here with its original buying and selling prices.
               </p>
             </div>
           ) : (
