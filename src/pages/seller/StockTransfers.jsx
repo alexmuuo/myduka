@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const quantity = (value) =>
   Number(value || 0).toLocaleString("en-KE", {
@@ -53,12 +54,17 @@ const emptyForm = {
   destinationBranch: "",
   quantity: "",
   reference: "",
-  transferDate: new Date().toISOString().slice(0, 10),
   notes: "",
 };
 
 export default function StockTransfers() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [transfers, setTransfers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [branchOptions, setBranchOptions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
 
   const [showModal, setShowModal] = useState(false);
   const [selectedTransfer, setSelectedTransfer] = useState(null);
@@ -73,16 +79,60 @@ export default function StockTransfers() {
 
   const [activeTab, setActiveTab] = useState("all");
 
-  const branches = useMemo(() => {
-    return [
-      ...new Set(
-        transfers.flatMap((item) => [
-          item.sourceBranch,
-          item.destinationBranch,
-        ])
-      ),
-    ].sort();
-  }, [transfers]);
+  const loadTransfers = useCallback(async () => {
+    if (!businessId) {
+      setPageError("Select a business before managing stock transfers.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setPageError("");
+    try {
+      const base = "/businesses/" + businessId;
+      const [transferResponse, productResponse, branchResponse] = await Promise.all([
+        api.get(base + "/inventory/transfers", { params: { limit: 200 } }),
+        api.get(base + "/products"),
+        api.get(base + "/branches"),
+      ]);
+      const rows = Array.isArray(transferResponse.data?.transfers)
+        ? transferResponse.data.transfers
+        : [];
+      setTransfers(rows.map((row) => ({
+        id: row.id,
+        reference: row.reference,
+        product: row.product_names || (Number(row.product_count) === 1 ? "1 product" : Number(row.product_count || 0) + " products"),
+        productCount: Number(row.product_count || 0),
+        sourceBranch: row.from_branch_name,
+        sourceBranchId: row.from_branch_id,
+        destinationBranch: row.to_branch_name,
+        destinationBranchId: row.to_branch_id,
+        quantity: Number(row.total_quantity || 0),
+        transferDate: row.completed_at || row.initiated_at,
+        status: row.status,
+        createdAt: row.initiated_at,
+        completedAt: row.completed_at,
+        notes: row.notes || "",
+      })));
+      setProducts(Array.isArray(productResponse.data?.products) ? productResponse.data.products : []);
+      setBranchOptions(Array.isArray(branchResponse.data?.branches) ? branchResponse.data.branches : []);
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load stock transfers. Check your branch permissions and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadTransfers();
+  }, [loadTransfers]);
+
+  const branches = useMemo(
+    () => branchOptions.map((branch) => branch.name),
+    [branchOptions]
+  );
 
   const summary = useMemo(() => {
     return {
@@ -181,123 +231,83 @@ export default function StockTransfers() {
     setFormError("");
   };
 
-  const createTransfer = (event) => {
+  const createTransfer = async (event) => {
     event.preventDefault();
     setFormError("");
 
-    const product = form.product.trim();
-    const sourceBranch = form.sourceBranch.trim();
-    const destinationBranch = form.destinationBranch.trim();
+    const productId = form.product;
+    const sourceBranchId = form.sourceBranch;
+    const destinationBranchId = form.destinationBranch;
     const transferQuantity = Number(form.quantity);
 
-    if (!product) {
-      setFormError("Enter the product name.");
+    if (!productId) {
+      setFormError("Select a product from the catalogue.");
       return;
     }
-
-    if (!sourceBranch || !destinationBranch) {
+    if (!sourceBranchId || !destinationBranchId) {
       setFormError("Select both source and destination branches.");
       return;
     }
-
-    if (
-      sourceBranch.toLowerCase() ===
-      destinationBranch.toLowerCase()
-    ) {
-      setFormError(
-        "The source and destination branches must be different."
-      );
+    if (sourceBranchId === destinationBranchId) {
+      setFormError("The source and destination branches must be different.");
       return;
     }
-
-    if (
-      !Number.isFinite(transferQuantity) ||
-      transferQuantity <= 0
-    ) {
+    if (!Number.isFinite(transferQuantity) || transferQuantity <= 0) {
       setFormError("Enter a valid transfer quantity.");
       return;
     }
-
-    if (!form.transferDate) {
-      setFormError("Select the transfer date.");
+    if (!businessId) {
+      setFormError("Select a business before creating a transfer.");
       return;
     }
 
-    const timestamp = Date.now();
-
-    const newTransfer = {
-      id: `TRF-${timestamp}`,
-      reference:
-        form.reference.trim() || `TRF-${timestamp}`,
-      product,
-      sourceBranch,
-      destinationBranch,
-      quantity: transferQuantity,
-      transferDate: form.transferDate,
-      notes: form.notes.trim(),
-      status: "pending",
-      createdAt: new Date().toISOString(),
-      dispatchedAt: null,
-      completedAt: null,
-      cancelledAt: null,
-      dispatchNotes: "",
-      receivingNotes: "",
-    };
-
-    setTransfers((previous) => [
-      newTransfer,
-      ...previous,
-    ]);
-
-    setForm(emptyForm);
-    setShowModal(false);
-
-    showSuccess("Stock transfer created successfully.");
+    setSaving(true);
+    try {
+      const payload = {
+        from_branch_id: sourceBranchId,
+        to_branch_id: destinationBranchId,
+        reference: form.reference.trim() || null,
+        notes: form.notes.trim() || null,
+        items: [{ product_id: productId, quantity: transferQuantity }],
+      };
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/inventory/transfers",
+        payload
+      );
+      await loadTransfers();
+      setForm(emptyForm);
+      setShowModal(false);
+      showSuccess(data?.message || "Stock transferred successfully.");
+    } catch (requestError) {
+      setFormError(
+        requestError?.response?.data?.message ||
+        "Unable to complete this stock transfer."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const updateTransferStatus = (
-    transferId,
-    newStatus,
-    notes = ""
-  ) => {
-    const timestamp = new Date().toISOString();
-
-    setTransfers((previous) =>
-      previous.map((item) => {
-        if (item.id !== transferId) return item;
-
-        const updated = {
-          ...item,
-          status: newStatus,
-        };
-
-        if (newStatus === "dispatched") {
-          updated.dispatchedAt = timestamp;
-          updated.dispatchNotes = notes;
-        }
-
-        if (newStatus === "completed") {
-          updated.completedAt = timestamp;
-          updated.receivingNotes = notes;
-        }
-
-        if (newStatus === "cancelled") {
-          updated.cancelledAt = timestamp;
-        }
-
-        return updated;
-      })
-    );
-
-    setSelectedTransfer(null);
-
-    const messages = {
-      dispatched: "Transfer marked as dispatched.",
-      completed: "Transfer marked as received.",
-      cancelled: "Transfer cancelled.",
-    };
-
-    showSuccess(messages[newStatus] || "Transfer updated.");
+  const openTransferDetails = async (transfer) => {
+    setPageError("");
+    try {
+      const { data } = await api.get(
+        "/businesses/" + businessId + "/inventory/transfers/" + transfer.id
+      );
+      const detail = data.transfer || {};
+      setSelectedTransfer({
+        ...transfer,
+        items: Array.isArray(detail.items) ? detail.items : [],
+        notes: detail.notes || transfer.notes,
+        createdAt: detail.initiated_at || transfer.createdAt,
+        completedAt: detail.completed_at || transfer.completedAt,
+      });
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load transfer details."
+      );
+    }
   };
 
   const exportCSV = () => {
@@ -313,8 +323,6 @@ export default function StockTransfers() {
       "Transfer Date",
       "Status",
       "Created At",
-      "Dispatched At",
-      "Received At",
       "Notes",
     ];
 
@@ -325,10 +333,9 @@ export default function StockTransfers() {
       item.sourceBranch,
       item.destinationBranch,
       item.quantity,
-      item.transferDate,
+      formatDate(item.transferDate),
       statusDetails[item.status]?.label || item.status,
       formatDateTime(item.createdAt),
-      formatDateTime(item.dispatchedAt),
       formatDateTime(item.completedAt),
       item.notes,
     ]);
