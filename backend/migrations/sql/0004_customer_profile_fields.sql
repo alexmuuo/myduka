@@ -17,8 +17,8 @@ BEGIN
             ADD CONSTRAINT customers_customer_type_check
             CHECK (customer_type IN ('individual', 'business'));
     END IF;
-END
-$$;
+END;
+$;
 
 CREATE INDEX IF NOT EXISTS idx_customers_business_created_at
     ON public.customers (business_id, created_at DESC);
