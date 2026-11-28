@@ -2,18 +2,16 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from extensions import db
 
-
-ROLE_OWNER = "owner"
-ROLE_ADMIN = "admin"
-ROLE_MANAGER = "manager"
-ROLE_CASHIER = "cashier"
-
-VALID_ROLES = {
+# The role names live in permissions.py, the single source of truth for
+# the role and permission policy. They are re-exported here so existing
+# imports from this module keep working.
+from permissions import (  # noqa: F401
     ROLE_OWNER,
     ROLE_ADMIN,
     ROLE_MANAGER,
     ROLE_CASHIER,
-}
+    VALID_ROLES,
+)
 
 
 class BusinessMember(db.Model):

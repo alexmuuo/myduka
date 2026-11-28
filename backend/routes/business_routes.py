@@ -12,18 +12,35 @@ import requests
 from flask import Blueprint, request, jsonify, g
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import undefer_group
 
 from supabase import create_client
 from supabase.lib.client_options import ClientOptions
 
 from extensions import db
-from auth import supabase_auth_required, business_member_required
+from auth import supabase_auth_required, permission_required
 
-from models.business import Business
+import permissions
+
+from models.branch import Branch
+from models.business import Business, PROFILE_EXTRA_GROUP
 from models.business_member import BusinessMember
 from models.business_settings import (
     BusinessSettings,
     DEFAULT_BUSINESS_SETTINGS,
+)
+
+from responses import success, error
+
+from validators import (
+    ValidationError,
+    clean_email,
+    clean_number,
+    clean_phone,
+    clean_slug,
+    clean_text,
+    clean_url,
 )
 
 
@@ -39,163 +56,6 @@ business_bp = Blueprint(
 # ==================================================
 # HELPERS
 # ==================================================
-
-def get_admin_supabase():
-    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
-    secret_key = os.getenv("SUPABASE_SECRET_KEY", "")
-
-    if not supabase_url or not secret_key:
-        raise RuntimeError(
-            "Supabase server configuration is incomplete."
-        )
-
-    return create_client(
-        supabase_url,
-        secret_key,
-        options=ClientOptions(
-            auto_refresh_token=False,
-            persist_session=False
-        )
-    )
-
-
-def get_invited_user_id(response):
-    user = getattr(response, "user", None)
-
-    if user is None and isinstance(response, dict):
-        user = response.get("user")
-
-    user_id = (
-        user.get("id")
-        if isinstance(user, dict)
-        else getattr(user, "id", None)
-    )
-
-    if not user_id:
-        raise ValueError(
-            "Supabase invitation returned no user ID."
-        )
-
-    return UUID(str(user_id))
-
-
-def get_auth_user_email(admin_client, user_id):
-    try:
-        response = admin_client.auth.admin.get_user_by_id(
-            str(user_id)
-        )
-
-        user = getattr(response, "user", None)
-
-        if user is None and isinstance(response, dict):
-            user = response.get("user")
-
-        if isinstance(user, dict):
-            return user.get("email")
-
-        return getattr(user, "email", None)
-
-    except Exception:
-        logger.exception(
-            "Could not retrieve email for user %s.",
-            user_id
-        )
-        return None
-
-
-def serialize_branch(row):
-    return {
-        "id": str(row["id"]),
-        "business_id": str(row["business_id"]),
-        "name": row["name"],
-        "phone": row["phone"],
-        "address": row["address"],
-        "is_main": row["is_main"],
-        "is_active": row["is_active"],
-        "created_at": (
-            row["created_at"].isoformat()
-            if row["created_at"] else None
-        ),
-        "updated_at": (
-            row["updated_at"].isoformat()
-            if row["updated_at"] else None
-        )
-    }
-
-
-def validate_branch_ids(branch_ids, business_id):
-    if not isinstance(branch_ids, list) or not branch_ids:
-        raise ValueError(
-            "Assign the employee to at least one branch."
-        )
-
-    try:
-        branch_uuids = list(dict.fromkeys(
-            UUID(str(branch_id))
-            for branch_id in branch_ids
-        ))
-    except (ValueError, TypeError):
-        raise ValueError(
-            "One or more branch IDs are invalid."
-        )
-
-    valid_branches = []
-
-    for branch_id in branch_uuids:
-        branch = db.session.execute(
-            text("""
-                SELECT id, name
-                FROM public.branches
-                WHERE id = :branch_id
-                  AND business_id = :business_id
-                  AND is_active = TRUE
-                LIMIT 1
-            """),
-            {
-                "branch_id": branch_id,
-                "business_id": business_id
-            }
-        ).mappings().first()
-
-        if not branch:
-            raise ValueError(
-                "A selected branch is invalid or inactive."
-            )
-
-        valid_branches.append(branch)
-
-    return valid_branches
-
-
-def serialize_staff_member(member, branches, email=None):
-    return {
-        "membership_id": str(member["membership_id"]),
-        "user_id": str(member["user_id"]),
-        "email": email,
-        "role": member["role"],
-        "is_active": member["is_active"],
-        "created_at": (
-            member["created_at"].isoformat()
-            if member["created_at"] else None
-        ),
-        "branches": [
-            {
-                "id": str(branch["branch_id"]),
-                "name": branch["branch_name"]
-            }
-            for branch in branches
-        ]
-    }
-
-
-def check_business_access(business_id):
-    if str(business_id) != str(g.business_id):
-        return jsonify({
-            "status": "error",
-            "message": "Business access denied."
-        }), 403
-
-    return None
 
 
 def get_or_create_settings(business_id):
@@ -643,6 +503,219 @@ def create_business():
 
 
 # ==================================================
+# BUSINESS PROFILE AND ACCOUNT INFORMATION
+# ==================================================
+
+PROFILE_TEXT_LIMITS = {
+    "description": 2000,
+    "city": 100,
+    "region": 100,
+    "country": 100,
+}
+
+PROFILE_FIELDS = {
+    "name",
+    "slug",
+    "email",
+    "phone",
+    "address",
+    "logo_url",
+    "website",
+    "latitude",
+    "longitude",
+} | set(PROFILE_TEXT_LIMITS)
+
+
+def load_business_profile(business_id):
+    """The business with the Phase 2 profile columns loaded in one query."""
+
+    return (
+        db.session.query(Business)
+        .options(undefer_group(PROFILE_EXTRA_GROUP))
+        .filter(Business.id == business_id)
+        .first()
+    )
+
+
+def validate_profile_changes(data, business):
+    """
+    Validates the submitted profile fields.
+
+    Returns {field: cleaned value} for the fields that were submitted.
+    Raises ValidationError for the first problem found.
+    """
+
+    changes = {}
+
+    if "name" in data:
+        changes["name"] = clean_text(
+            data["name"],
+            "business name",
+            150,
+            required=True
+        )
+
+    if "slug" in data:
+        changes["slug"] = clean_slug(data["slug"], "business URL")
+
+    if "email" in data:
+        changes["email"] = clean_email(
+            data["email"],
+            "business email",
+            required=False
+        )
+
+    if "phone" in data:
+        changes["phone"] = clean_phone(data["phone"], "business phone")
+
+    if "address" in data:
+        changes["address"] = clean_text(
+            data["address"],
+            "address",
+            500
+        )
+
+    if "logo_url" in data:
+        changes["logo_url"] = clean_url(data["logo_url"], "logo URL")
+
+    if "website" in data:
+        changes["website"] = clean_url(data["website"], "website")
+
+    for field, limit in PROFILE_TEXT_LIMITS.items():
+        if field in data:
+            changes[field] = clean_text(data[field], field, limit)
+
+    if "latitude" in data:
+        changes["latitude"] = clean_number(
+            data["latitude"],
+            "latitude",
+            -90,
+            90
+        )
+
+    if "longitude" in data:
+        changes["longitude"] = clean_number(
+            data["longitude"],
+            "longitude",
+            -180,
+            180
+        )
+
+    # A map position needs both coordinates, or neither.
+    if "latitude" in changes or "longitude" in changes:
+        latitude = changes.get("latitude", business.latitude)
+        longitude = changes.get("longitude", business.longitude)
+
+        if (latitude is None) != (longitude is None):
+            raise ValidationError(
+                "Enter both latitude and longitude, or leave both empty."
+            )
+
+    return changes
+
+
+@business_bp.route(
+    "/<uuid:business_id>",
+    methods=["GET"]
+)
+@permission_required(permissions.BUSINESS_VIEW)
+def get_business_profile(business_id):
+    """
+    The business profile, its account status and what the signed-in
+    member may do in it.
+    """
+
+    try:
+        business = load_business_profile(g.business_id)
+
+        if business is None:
+            return error("Business not found.", 404)
+
+        membership = g.business_membership
+
+        response = {
+            "business": business.to_profile_dict(),
+            "account": {
+                "is_active": business.is_active,
+                "status": (
+                    "active" if business.is_active else "suspended"
+                ),
+                "created_at": (
+                    business.created_at.isoformat()
+                    if business.created_at else None
+                ),
+                "updated_at": (
+                    business.updated_at.isoformat()
+                    if business.updated_at else None
+                )
+            },
+            "membership": {
+                "id": str(membership.id),
+                **permissions.describe_role(membership.role)
+            }
+        }
+
+        # Totals across the whole business are for owners only.
+        if permissions.normalize_role(
+            membership.role
+        ) == permissions.ROLE_OWNER:
+
+            response["summary"] = {
+                "active_branches": Branch.query.filter_by(
+                    business_id=g.business_id,
+                    is_active=True
+                ).count(),
+                "active_staff": BusinessMember.query.filter_by(
+                    business_id=g.business_id,
+                    is_active=True
+                ).count()
+            }
+
+        return success(**response)
+
+    except Exception:
+        db.session.rollback()
+
+        logger.exception(
+            "Failed to retrieve business profile for %s.",
+            business_id
+        )
+
+        return error("Unable to retrieve the business profile.", 500)
+
+    finally:
+        db.session.remove()
+
+
+@business_bp.route(
+    "/<uuid:business_id>/roles",
+    methods=["GET"]
+)
+@permission_required(permissions.BUSINESS_VIEW)
+def get_roles(business_id):
+    """
+    The role and permission matrix, plus what the signed-in member may
+    assign. The policy itself lives in permissions.py.
+    """
+
+    can_assign = permissions.has_permission(
+        g.business_role,
+        permissions.STAFF_ROLE
+    )
+
+    return success(
+        roles=permissions.role_matrix(),
+        current=permissions.describe_role(g.business_role),
+        invitable_roles=list(
+            permissions.invitable_roles_for(g.business_role)
+        ),
+        assignable_roles=(
+            list(permissions.ASSIGNABLE_ROLES) if can_assign else []
+        )
+    )
+
+
+# ==================================================
 # UPDATE BUSINESS PROFILE
 # ==================================================
 
@@ -650,181 +723,66 @@ def create_business():
     "/<uuid:business_id>",
     methods=["PUT"]
 )
-@business_member_required("owner", "admin")
+@permission_required(permissions.BUSINESS_UPDATE)
 def update_business(business_id):
 
-    denied = check_business_access(business_id)
+    data = request.get_json(silent=True)
 
-    if denied:
-        return denied
+    if not isinstance(data, dict):
+        return error("A valid JSON request body is required.", 400)
+
+    unsupported = set(data.keys()) - PROFILE_FIELDS
+
+    if unsupported:
+        return error(
+            "Unsupported business profile fields: "
+            + ", ".join(sorted(unsupported)),
+            400
+        )
 
     try:
-        business = db.session.get(Business, business_id)
+        business = load_business_profile(g.business_id)
 
-        if not business:
-            return jsonify({
-                "status": "error",
-                "message": "Business not found."
-            }), 404
+        if business is None:
+            return error("Business not found.", 404)
 
-        data = request.get_json(silent=True)
+        changes = validate_profile_changes(data, business)
 
-        if not isinstance(data, dict):
-            return jsonify({
-                "status": "error",
-                "message": "A valid JSON request body is required."
-            }), 400
+        new_slug = changes.get("slug")
 
-        allowed_fields = {
-            "name",
-            "slug",
-            "email",
-            "phone",
-            "address",
-            "logo_url"
-        }
+        if new_slug and new_slug != business.slug:
+            taken = Business.query.filter(
+                Business.slug == new_slug,
+                Business.id != business.id
+            ).first()
 
-        unsupported_fields = set(data.keys()) - allowed_fields
-
-        if unsupported_fields:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "Unsupported business profile fields: "
-                    + ", ".join(sorted(unsupported_fields))
+            if taken:
+                return error(
+                    "That business URL is already in use.",
+                    409
                 )
-            }), 400
 
-        name = data.get("name", business.name)
-        slug = data.get("slug", business.slug)
-        email = data.get("email", business.email)
-        phone = data.get("phone", business.phone)
-        address = data.get("address", business.address)
-        logo_url = data.get("logo_url", business.logo_url)
+        for field, value in changes.items():
+            setattr(business, field, value)
 
-        if not isinstance(name, str) or not name.strip():
-            return jsonify({
-                "status": "error",
-                "message": "Business name is required."
-            }), 400
-
-        name = name.strip()
-
-        if len(name) > 150:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "Business name cannot exceed 150 characters."
-                )
-            }), 400
-
-        if not isinstance(slug, str):
-            return jsonify({
-                "status": "error",
-                "message": "Invalid business URL slug."
-            }), 400
-
-        slug = slug.strip().lower()
-
-        if len(slug) > 60 or not re.fullmatch(
-            r"[a-z0-9]+(?:-[a-z0-9]+)*",
-            slug
-        ):
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "Use a valid lowercase slug with letters, "
-                    "numbers and hyphens."
-                )
-            }), 400
-
-        existing_business = Business.query.filter(
-            Business.slug == slug,
-            Business.id != business_id
-        ).first()
-
-        if existing_business:
-            return jsonify({
-                "status": "error",
-                "message": "That business URL is already in use."
-            }), 409
-
-        if email is not None:
-            if not isinstance(email, str):
-                return jsonify({
-                    "status": "error",
-                    "message": "Invalid business email address."
-                }), 400
-
-            email = email.strip().lower() or None
-
-            if email and (
-                len(email) > 254
-                or not re.fullmatch(
-                    r"[^@\s]+@[^@\s]+\.[^@\s]+",
-                    email
-                )
-            ):
-                return jsonify({
-                    "status": "error",
-                    "message": "Enter a valid business email address."
-                }), 400
-
-        if phone is not None:
-            phone = str(phone).strip() or None
-
-            if phone and len(phone) > 30:
-                return jsonify({
-                    "status": "error",
-                    "message": (
-                        "Phone number cannot exceed 30 characters."
-                    )
-                }), 400
-
-        if address is not None:
-            address = str(address).strip() or None
-
-            if address and len(address) > 500:
-                return jsonify({
-                    "status": "error",
-                    "message": "Address cannot exceed 500 characters."
-                }), 400
-
-        if logo_url is not None:
-            logo_url = str(logo_url).strip() or None
-
-            if logo_url and not re.match(
-                r"^https?://",
-                logo_url,
-                flags=re.IGNORECASE
-            ):
-                return jsonify({
-                    "status": "error",
-                    "message": (
-                        "Logo URL must start with http:// or https://."
-                    )
-                }), 400
-
-            if logo_url and len(logo_url) > 2048:
-                return jsonify({
-                    "status": "error",
-                    "message": "Logo URL is too long."
-                }), 400
-
-        business.name = name
-        business.slug = slug
-        business.email = email
-        business.phone = phone
-        business.address = address
-        business.logo_url = logo_url
+        business.updated_at = db.func.now()
 
         db.session.commit()
 
-        return jsonify({
-            "status": "success",
-            "message": "Business profile updated successfully.",
-            "business": business.to_dict()
-        }), 200
+        return success(
+            "Business profile updated successfully.",
+            business=load_business_profile(g.business_id).to_profile_dict()
+        )
+
+    except ValidationError as problem:
+        db.session.rollback()
+        return error(str(problem), 400)
+
+    except IntegrityError:
+        # The unique slug constraint caught a request that raced past
+        # the check above.
+        db.session.rollback()
+        return error("That business URL is already in use.", 409)
 
     except Exception:
         db.session.rollback()
@@ -834,727 +792,7 @@ def update_business(business_id):
             business_id
         )
 
-        return jsonify({
-            "status": "error",
-            "message": "Unable to update business profile."
-        }), 500
-
-    finally:
-        db.session.remove()
-
-
-# ==================================================
-# LIST BUSINESS BRANCHES
-# ==================================================
-
-@business_bp.route(
-    "/<uuid:business_id>/branches",
-    methods=["GET"]
-)
-@business_member_required
-def list_branches(business_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
-
-    try:
-        result = db.session.execute(
-            text("""
-                SELECT
-                    id,
-                    business_id,
-                    name,
-                    phone,
-                    address,
-                    is_main,
-                    is_active,
-                    created_at,
-                    updated_at
-                FROM public.branches
-                WHERE business_id = :business_id
-                ORDER BY is_main DESC, created_at ASC
-            """),
-            {
-                "business_id": g.business_id
-            }
-        )
-
-        branches = [
-            serialize_branch(row)
-            for row in result.mappings()
-        ]
-
-        return jsonify({
-            "status": "success",
-            "branches": branches
-        }), 200
-
-    except Exception:
-        db.session.rollback()
-
-        logger.exception(
-            "Failed to retrieve business branches."
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to retrieve branches."
-        }), 500
-
-    finally:
-        db.session.remove()
-
-
-# ==================================================
-# CREATE BUSINESS BRANCH
-# ==================================================
-
-@business_bp.route(
-    "/<uuid:business_id>/branches",
-    methods=["POST"]
-)
-@business_member_required("owner", "admin", "manager")
-def create_branch(business_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
-
-    data = request.get_json(silent=True) or {}
-
-    name = str(data.get("name", "")).strip()
-    phone = data.get("phone")
-    address = data.get("address")
-
-    if not name:
-        return jsonify({
-            "status": "error",
-            "message": "Branch name is required."
-        }), 400
-
-    if len(name) > 150:
-        return jsonify({
-            "status": "error",
-            "message": "Branch name cannot exceed 150 characters."
-        }), 400
-
-    if phone is not None:
-        phone = str(phone).strip() or None
-
-        if len(phone or "") > 30:
-            return jsonify({
-                "status": "error",
-                "message": "Branch phone number is too long."
-            }), 400
-
-    if address is not None:
-        address = str(address).strip() or None
-
-    try:
-        existing_branch = db.session.execute(
-            text("""
-                SELECT id
-                FROM public.branches
-                WHERE business_id = :business_id
-                  AND LOWER(TRIM(name)) = LOWER(TRIM(:name))
-                LIMIT 1
-            """),
-            {
-                "business_id": g.business_id,
-                "name": name
-            }
-        ).first()
-
-        if existing_branch:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "A branch with this name already exists."
-                )
-            }), 409
-
-        result = db.session.execute(
-            text("""
-                INSERT INTO public.branches (
-                    business_id,
-                    name,
-                    phone,
-                    address,
-                    is_main,
-                    is_active
-                )
-                VALUES (
-                    :business_id,
-                    :name,
-                    :phone,
-                    :address,
-                    FALSE,
-                    TRUE
-                )
-                RETURNING
-                    id,
-                    business_id,
-                    name,
-                    phone,
-                    address,
-                    is_main,
-                    is_active,
-                    created_at,
-                    updated_at
-            """),
-            {
-                "business_id": g.business_id,
-                "name": name,
-                "phone": phone,
-                "address": address
-            }
-        )
-
-        row = result.mappings().one()
-
-        db.session.commit()
-
-        return jsonify({
-            "status": "success",
-            "message": "Branch created successfully.",
-            "branch": serialize_branch(row)
-        }), 201
-
-    except Exception:
-        db.session.rollback()
-
-        logger.exception(
-            "Failed to create branch for business %s.",
-            business_id
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to create branch."
-        }), 500
-
-    finally:
-        db.session.remove()
-
-
-# ==================================================
-# LIST BUSINESS STAFF
-# ==================================================
-
-@business_bp.route(
-    "/<uuid:business_id>/staff",
-    methods=["GET"]
-)
-@business_member_required("owner", "admin", "manager")
-def list_business_staff(business_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
-
-    try:
-        members = db.session.execute(
-            text("""
-                SELECT
-                    bm.id AS membership_id,
-                    bm.user_id,
-                    bm.role,
-                    bm.is_active,
-                    bm.created_at
-                FROM public.business_members bm
-                WHERE bm.business_id = :business_id
-                ORDER BY bm.created_at ASC
-            """),
-            {
-                "business_id": g.business_id
-            }
-        ).mappings().all()
-
-        admin_client = get_admin_supabase()
-        staff = []
-
-        for member in members:
-
-            assignments = db.session.execute(
-                text("""
-                    SELECT
-                        b.id AS branch_id,
-                        b.name AS branch_name
-                    FROM public.branch_staff bs
-                    JOIN public.branches b
-                      ON b.id = bs.branch_id
-                     AND b.business_id = bs.business_id
-                    WHERE bs.business_id = :business_id
-                      AND bs.user_id = :user_id
-                      AND bs.is_active = TRUE
-                    ORDER BY b.name ASC
-                """),
-                {
-                    "business_id": g.business_id,
-                    "user_id": member["user_id"]
-                }
-            ).mappings().all()
-
-            email = get_auth_user_email(
-                admin_client,
-                member["user_id"]
-            )
-
-            staff.append(
-                serialize_staff_member(
-                    member,
-                    assignments,
-                    email
-                )
-            )
-
-        return jsonify({
-            "status": "success",
-            "staff": staff
-        }), 200
-
-    except Exception:
-        db.session.rollback()
-
-        logger.exception(
-            "Failed to retrieve staff for business %s.",
-            business_id
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to retrieve business staff."
-        }), 500
-
-    finally:
-        db.session.remove()
-
-
-# ==================================================
-# INVITE BUSINESS STAFF
-# ==================================================
-
-@business_bp.route(
-    "/<uuid:business_id>/staff/invite",
-    methods=["POST"]
-)
-@business_member_required("owner", "admin")
-def invite_business_staff(business_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
-
-    data = request.get_json(silent=True) or {}
-
-    email = str(data.get("email", "")).strip().lower()
-    role = str(data.get("role", "")).strip().lower()
-    branch_ids = data.get("branch_ids")
-
-    if not email or len(email) > 254 or not re.fullmatch(
-        r"[^@\s]+@[^@\s]+\.[^@\s]+",
-        email
-    ):
-        return jsonify({
-            "status": "error",
-            "message": "Enter a valid email address."
-        }), 400
-
-    if role not in ("admin", "manager", "cashier"):
-        return jsonify({
-            "status": "error",
-            "message": "Role must be admin, manager or cashier."
-        }), 400
-
-    try:
-        valid_branches = validate_branch_ids(
-            branch_ids,
-            g.business_id
-        )
-
-    except ValueError as error:
-        return jsonify({
-            "status": "error",
-            "message": str(error)
-        }), 400
-
-    try:
-        admin_client = get_admin_supabase()
-
-        invitation = admin_client.auth.admin.invite_user_by_email(
-            email
-        )
-
-        invited_user_id = get_invited_user_id(invitation)
-
-        existing_membership = BusinessMember.query.filter_by(
-            business_id=g.business_id,
-            user_id=invited_user_id
-        ).first()
-
-        if existing_membership:
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "This user already belongs to the business."
-                )
-            }), 409
-
-        membership = BusinessMember(
-            business_id=g.business_id,
-            user_id=invited_user_id,
-            role=role,
-            is_active=True
-        )
-
-        db.session.add(membership)
-        db.session.flush()
-
-        for branch in valid_branches:
-            db.session.execute(
-                text("""
-                    INSERT INTO public.branch_staff (
-                        business_id,
-                        branch_id,
-                        user_id,
-                        is_active
-                    )
-                    VALUES (
-                        :business_id,
-                        :branch_id,
-                        :user_id,
-                        TRUE
-                    )
-                """),
-                {
-                    "business_id": g.business_id,
-                    "branch_id": branch["id"],
-                    "user_id": invited_user_id
-                }
-            )
-
-        db.session.commit()
-
-        return jsonify({
-            "status": "success",
-            "message": "Staff invitation sent successfully.",
-            "staff": {
-                "user_id": str(invited_user_id),
-                "email": email,
-                "role": role,
-                "is_active": True,
-                "branches": [
-                    {
-                        "id": str(branch["id"]),
-                        "name": branch["name"]
-                    }
-                    for branch in valid_branches
-                ]
-            }
-        }), 201
-
-    except Exception as error:
-        db.session.rollback()
-
-        logger.exception(
-            "Failed to invite staff member to business %s.",
-            business_id
-        )
-
-        error_message = str(error).lower()
-
-        if (
-            "already registered" in error_message
-            or "already been registered" in error_message
-            or "already exists" in error_message
-        ):
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "This email may already have a Supabase account. "
-                    "Existing-user staff assignment will be supported separately."
-                )
-            }), 409
-
-        return jsonify({
-            "status": "error",
-            "message": (
-                "Unable to invite this employee. Check the server logs."
-            )
-        }), 500
-
-    finally:
-        db.session.remove()
-
-
-# ==================================================
-# UPDATE STAFF ROLE AND BRANCH ASSIGNMENTS
-# ==================================================
-
-@business_bp.route(
-    "/<uuid:business_id>/staff/<uuid:user_id>",
-    methods=["PUT"]
-)
-@business_member_required("owner", "admin")
-def update_business_staff(business_id, user_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
-
-    data = request.get_json(silent=True) or {}
-
-    role = str(data.get("role", "")).strip().lower()
-    branch_ids = data.get("branch_ids")
-
-    if role not in ("admin", "manager", "cashier"):
-        return jsonify({
-            "status": "error",
-            "message": "Role must be admin, manager or cashier."
-        }), 400
-
-    try:
-        valid_branches = validate_branch_ids(
-            branch_ids,
-            g.business_id
-        )
-
-    except ValueError as error:
-        return jsonify({
-            "status": "error",
-            "message": str(error)
-        }), 400
-
-    try:
-        membership = BusinessMember.query.filter_by(
-            business_id=g.business_id,
-            user_id=user_id
-        ).first()
-
-        if not membership:
-            return jsonify({
-                "status": "error",
-                "message": "Staff member not found."
-            }), 404
-
-        if str(user_id) == str(g.current_user_id):
-            return jsonify({
-                "status": "error",
-                "message": (
-                    "You cannot change your own staff role "
-                    "or assignments."
-                )
-            }), 403
-
-        membership.role = role
-
-        selected_ids = {
-            str(branch["id"])
-            for branch in valid_branches
-        }
-
-        existing_assignments = db.session.execute(
-            text("""
-                SELECT id, branch_id
-                FROM public.branch_staff
-                WHERE business_id = :business_id
-                  AND user_id = :user_id
-            """),
-            {
-                "business_id": g.business_id,
-                "user_id": user_id
-            }
-        ).mappings().all()
-
-        existing_by_branch = {
-            str(row["branch_id"]): row
-            for row in existing_assignments
-        }
-
-        for branch in valid_branches:
-            branch_id = str(branch["id"])
-
-            existing = existing_by_branch.get(branch_id)
-
-            if existing:
-                db.session.execute(
-                    text("""
-                        UPDATE public.branch_staff
-                        SET is_active = TRUE
-                        WHERE id = :assignment_id
-                    """),
-                    {
-                        "assignment_id": existing["id"]
-                    }
-                )
-            else:
-                db.session.execute(
-                    text("""
-                        INSERT INTO public.branch_staff (
-                            business_id,
-                            branch_id,
-                            user_id,
-                            is_active
-                        )
-                        VALUES (
-                            :business_id,
-                            :branch_id,
-                            :user_id,
-                            TRUE
-                        )
-                    """),
-                    {
-                        "business_id": g.business_id,
-                        "branch_id": branch["id"],
-                        "user_id": user_id
-                    }
-                )
-
-        for branch_id, assignment in existing_by_branch.items():
-            if branch_id not in selected_ids:
-                db.session.execute(
-                    text("""
-                        UPDATE public.branch_staff
-                        SET is_active = FALSE
-                        WHERE id = :assignment_id
-                    """),
-                    {
-                        "assignment_id": assignment["id"]
-                    }
-                )
-
-        db.session.commit()
-
-        return jsonify({
-            "status": "success",
-            "message": "Staff details updated successfully.",
-            "staff": {
-                "user_id": str(user_id),
-                "role": role,
-                "branches": [
-                    {
-                        "id": str(branch["id"]),
-                        "name": branch["name"]
-                    }
-                    for branch in valid_branches
-                ]
-            }
-        }), 200
-
-    except Exception:
-        db.session.rollback()
-
-        logger.exception(
-            "Failed to update staff member %s.",
-            user_id
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to update staff details."
-        }), 500
-
-    finally:
-        db.session.remove()
-
-
-# ==================================================
-# ACTIVATE OR SUSPEND STAFF ACCOUNT
-# ==================================================
-
-@business_bp.route(
-    "/<uuid:business_id>/staff/<uuid:user_id>/status",
-    methods=["PATCH"]
-)
-@business_member_required("owner", "admin")
-def update_business_staff_status(business_id, user_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
-
-    data = request.get_json(silent=True) or {}
-
-    is_active = data.get("is_active")
-
-    if not isinstance(is_active, bool):
-        return jsonify({
-            "status": "error",
-            "message": "is_active must be true or false."
-        }), 400
-
-    if str(user_id) == str(g.current_user_id):
-        return jsonify({
-            "status": "error",
-            "message": (
-                "You cannot suspend or deactivate your own account."
-            )
-        }), 403
-
-    try:
-        membership = BusinessMember.query.filter_by(
-            business_id=g.business_id,
-            user_id=user_id
-        ).first()
-
-        if not membership:
-            return jsonify({
-                "status": "error",
-                "message": "Staff member not found."
-            }), 404
-
-        membership.is_active = is_active
-
-        db.session.execute(
-            text("""
-                UPDATE public.branch_staff
-                SET is_active = :is_active
-                WHERE business_id = :business_id
-                  AND user_id = :user_id
-            """),
-            {
-                "is_active": is_active,
-                "business_id": g.business_id,
-                "user_id": user_id
-            }
-        )
-
-        db.session.commit()
-
-        return jsonify({
-            "status": "success",
-            "message": (
-                "Staff account activated successfully."
-                if is_active
-                else "Staff account suspended successfully."
-            ),
-            "staff": {
-                "user_id": str(user_id),
-                "is_active": is_active
-            }
-        }), 200
-
-    except Exception:
-        db.session.rollback()
-
-        logger.exception(
-            "Failed to change staff status for user %s.",
-            user_id
-        )
-
-        return jsonify({
-            "status": "error",
-            "message": (
-                "Unable to update staff account status."
-            )
-        }), 500
+        return error("Unable to update business profile.", 500)
 
     finally:
         db.session.remove()
@@ -1568,13 +806,8 @@ def update_business_staff_status(business_id, user_id):
     "/<uuid:business_id>/settings",
     methods=["GET"]
 )
-@business_member_required("owner", "admin", "manager")
+@permission_required(permissions.SETTINGS_VIEW)
 def get_business_settings(business_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
 
     try:
         settings_record = get_or_create_settings(business_id)
@@ -1613,13 +846,8 @@ def get_business_settings(business_id):
     "/<uuid:business_id>/settings",
     methods=["PUT"]
 )
-@business_member_required("owner", "admin")
+@permission_required(permissions.SETTINGS_UPDATE)
 def update_business_settings(business_id):
-
-    denied = check_business_access(business_id)
-
-    if denied:
-        return denied
 
     data = request.get_json(silent=True)
 

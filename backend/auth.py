@@ -10,8 +10,12 @@ from flask import request, jsonify, g
 from sqlalchemy.exc import SQLAlchemyError
 
 from extensions import db
+from models.business import Business
 from models.business_member import BusinessMember
 from models.platform_admin import PlatformAdmin
+from models.branch_staff import BranchStaff
+
+import permissions
 
 
 logger = logging.getLogger("myduka.auth")
@@ -150,6 +154,16 @@ ROLE_PERMISSIONS = {
 
     },
 
+}
+
+
+# Phase 2 permissions (permissions.py is the source of truth for them).
+# Merged into the tables above so one decorator serves every route.
+BUSINESS_PERMISSIONS = frozenset(BUSINESS_PERMISSIONS) | permissions.ALL_PERMISSIONS
+
+ROLE_PERMISSIONS = {
+    role: frozenset(granted) | permissions.permissions_for(role)
+    for role, granted in ROLE_PERMISSIONS.items()
 }
 
 
@@ -618,3 +632,80 @@ def has_business_permission(permission):
         return False
 
     return permission in g.business_permissions
+
+
+# ============================================================
+# URL-SCOPED PERMISSION CHECK (Phase 2)
+# ============================================================
+
+def permission_required(permission):
+    """
+    business_permission_required for routes that carry the business in
+    the URL (<uuid:business_id>).
+
+    On top of the membership and permission check it requires that the
+    URL business is the business the caller was verified against, so a
+    member of business A can never act on business B by changing the
+    URL, and it loads g.business (suspended businesses are read-only).
+    """
+
+    def decorator(function):
+
+        @wraps(function)
+        @business_permission_required(permission)
+        def decorated(*args, **kwargs):
+
+            if str(kwargs.get("business_id")) != str(g.business_id):
+
+                return jsonify({
+                    "status": "error",
+                    "message": "Business access denied."
+                }), 403
+
+            business = db.session.get(Business, g.business_id)
+
+            if business is None:
+
+                return jsonify({
+                    "status": "error",
+                    "message": "Business not found."
+                }), 404
+
+            if (
+                not business.is_active
+                and permission != permissions.BUSINESS_VIEW
+            ):
+
+                return jsonify({
+                    "status": "error",
+                    "message": "This business is suspended."
+                }), 403
+
+            g.business = business
+
+            return function(*args, **kwargs)
+
+        return decorated
+
+    return decorator
+
+
+def accessible_branch_ids():
+    """
+    Branches the current member may work with.
+
+    None for roles that reach every branch (owner); otherwise the set of
+    branch UUIDs the member is actively assigned to. Call it only inside
+    a route protected by permission_required.
+    """
+
+    if not permissions.is_branch_scoped(g.business_role):
+        return None
+
+    rows = db.session.query(BranchStaff.branch_id).filter(
+        BranchStaff.business_id == g.business_id,
+        BranchStaff.user_id == g.current_user_id,
+        BranchStaff.is_active.is_(True)
+    ).all()
+
+    return {row[0] for row in rows}

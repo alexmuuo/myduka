@@ -1,11 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api/api";
 
-const ROLES = [
-  { value: "admin", label: "Admin" },
-  { value: "manager", label: "Manager" },
-  { value: "cashier", label: "Cashier" },
-];
+// The backend (permissions.py) is the source of truth for what each role
+// may do. This map only provides display names; the legacy "admin" role is
+// treated as a manager.
+const ROLE_LABELS = {
+  owner: "Owner",
+  manager: "Manager",
+  cashier: "Cashier",
+  admin: "Manager",
+};
+
+const ROLE_FILTERS = ["owner", "manager", "cashier"];
 
 const EMPTY_FORM = {
   email: "",
@@ -67,6 +73,11 @@ const styles = `
 .md-employees .me-branch-option input{width:16px;height:16px;accent-color:var(--primary-color,#2563eb)}
 .md-employees .me-modal-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;flex-wrap:wrap}
 .md-employees .me-notice{padding:11px;border-radius:8px;background:var(--surface-bg,#f8fafc);font-size:12px;line-height:1.5;margin-top:15px}
+.md-employees .me-section-title{font-size:17px;margin:30px 0 12px;font-weight:750}
+.md-employees .me-link-box{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.md-employees .me-link-box input{flex:1 1 260px}
+.md-employees .me-pending{background:#fef9c3;color:#854d0e}
+.md-employees .me-revoked,.md-employees .me-expired{background:#e2e8f0;color:#475569}
 @media(max-width:700px){.md-employees{padding:16px}.md-employees h1{font-size:22px}.md-employees .me-stats{grid-template-columns:1fr 1fr}.md-employees .me-modal{padding:17px}}
 @media(max-width:420px){.md-employees .me-stats{grid-template-columns:1fr}}
 `;
@@ -85,7 +96,7 @@ function getErrorMessage(error) {
 }
 
 function roleLabel(role) {
-  return ROLES.find((item) => item.value === role)?.label || role || "—";
+  return ROLE_LABELS[role] || role || "—";
 }
 
 function formatDate(value) {
@@ -155,6 +166,13 @@ export default function Cashiers() {
 
   const [employees, setEmployees] = useState([]);
   const [branches, setBranches] = useState([]);
+  const [invitations, setInvitations] = useState([]);
+  const [roleInfo, setRoleInfo] = useState({
+    invitable_roles: [],
+    assignable_roles: [],
+  });
+  const [revokingId, setRevokingId] = useState(null);
+  const [shareLink, setShareLink] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -182,10 +200,26 @@ export default function Cashiers() {
     setError("");
 
     try {
-      const [staffResponse, branchResponse] = await Promise.all([
-        api.get(`/businesses/${businessId}/staff`),
-        api.get(`/businesses/${businessId}/branches`),
-      ]);
+      const [staffResponse, branchResponse, inviteResponse, rolesResponse] =
+        await Promise.all([
+          api.get(`/businesses/${businessId}/staff`),
+          api.get(`/businesses/${businessId}/branches`),
+          api
+            .get(`/businesses/${businessId}/staff/invitations`)
+            .catch(() => null),
+          api.get(`/businesses/${businessId}/roles`).catch(() => null),
+        ]);
+
+      setInvitations(
+        Array.isArray(inviteResponse?.data?.invitations)
+          ? inviteResponse.data.invitations
+          : []
+      );
+
+      setRoleInfo({
+        invitable_roles: rolesResponse?.data?.invitable_roles || [],
+        assignable_roles: rolesResponse?.data?.assignable_roles || [],
+      });
 
       setEmployees(
         Array.isArray(staffResponse.data?.staff)
@@ -246,6 +280,9 @@ export default function Cashiers() {
     setEditingEmployee(null);
     setForm({
       ...EMPTY_FORM,
+      role: roleInfo.invitable_roles.includes("cashier")
+        ? "cashier"
+        : roleInfo.invitable_roles[0] || "cashier",
       branch_ids: [],
     });
     setError("");
@@ -286,14 +323,17 @@ export default function Cashiers() {
     event.preventDefault();
     setError("");
     setSuccess("");
-
-    if (!form.branch_ids.length) {
-      setError("Assign the staff member to at least one branch.");
-      return;
-    }
+    setShareLink(null);
 
     if (!businessId) {
       setError("No active business was found.");
+      return;
+    }
+
+    const isOwnerTarget = editingEmployee?.role === "owner" && form.role === "owner";
+
+    if (!form.branch_ids.length && !isOwnerTarget) {
+      setError("Assign the staff member to at least one branch.");
       return;
     }
 
@@ -301,15 +341,22 @@ export default function Cashiers() {
 
     try {
       if (editingEmployee) {
-        await api.put(
-          `/businesses/${businessId}/staff/${editingEmployee.user_id}`,
-          {
-            role: form.role,
-            branch_ids: form.branch_ids,
-          }
-        );
+        const actions = editingEmployee.actions || {};
+        const base = `/businesses/${businessId}/staff/${editingEmployee.membership_id}`;
 
-        setSuccess("Staff role and branch assignments updated.");
+        if (actions.can_change_role && form.role !== editingEmployee.role) {
+          // The role endpoint also applies the branch list when given.
+          await api.patch(`${base}/role`, {
+            role: form.role,
+            branch_ids: form.role === "owner" ? undefined : form.branch_ids,
+          });
+        } else if (actions.can_edit_branches) {
+          await api.put(`${base}/branches`, {
+            branch_ids: form.branch_ids,
+          });
+        }
+
+        setSuccess("Staff changes saved.");
       } else {
         const normalizedEmail = form.email.trim().toLowerCase();
 
@@ -319,8 +366,8 @@ export default function Cashiers() {
           return;
         }
 
-        await api.post(
-          `/businesses/${businessId}/staff/invite`,
+        const { data } = await api.post(
+          `/businesses/${businessId}/staff/invitations`,
           {
             email: normalizedEmail,
             role: form.role,
@@ -328,7 +375,23 @@ export default function Cashiers() {
           }
         );
 
-        setSuccess(`Invitation sent to ${normalizedEmail}.`);
+        if (data?.delivery?.email_sent) {
+          setSuccess(`Invitation emailed to ${normalizedEmail}.`);
+        } else {
+          // Email could not be sent. Never claim it was: show the link so
+          // the owner can pass it on themselves.
+          setSuccess(
+            data?.delivery?.message ||
+              "Invitation created, but no email was sent."
+          );
+
+          if (data?.delivery?.accept_url) {
+            setShareLink({
+              email: normalizedEmail,
+              url: data.delivery.accept_url,
+            });
+          }
+        }
       }
 
       setModalOpen(false);
@@ -352,13 +415,13 @@ export default function Cashiers() {
 
     if (!confirmed) return;
 
-    setProcessingUser(employee.user_id);
+    setProcessingUser(employee.membership_id);
     setError("");
     setSuccess("");
 
     try {
       await api.patch(
-        `/businesses/${businessId}/staff/${employee.user_id}/status`,
+        `/businesses/${businessId}/staff/${employee.membership_id}/status`,
         {
           is_active: !employee.is_active,
         }
@@ -378,6 +441,49 @@ export default function Cashiers() {
     }
   }
 
+  async function revokeInvitation(invitation) {
+    const confirmed = window.confirm(
+      `Revoke the invitation sent to ${invitation.email}?`
+    );
+
+    if (!confirmed) return;
+
+    setRevokingId(invitation.id);
+    setError("");
+    setSuccess("");
+    setShareLink(null);
+
+    try {
+      await api.post(
+        `/businesses/${businessId}/staff/invitations/${invitation.id}/revoke`
+      );
+
+      setSuccess("Invitation revoked.");
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setRevokingId(null);
+    }
+  }
+
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(shareLink.url);
+      setSuccess("Invitation link copied.");
+    } catch {
+      setError("Copy failed. Select the link and copy it manually.");
+    }
+  }
+
+  const canInvite = roleInfo.invitable_roles.length > 0;
+  const modalRoles = editingEmployee
+    ? roleInfo.assignable_roles
+    : roleInfo.invitable_roles;
+  const canPickRole =
+    modalRoles.length > 0 &&
+    (!editingEmployee || editingEmployee.actions?.can_change_role);
+
   return (
     <div className="md-employees">
       <style>{styles}</style>
@@ -393,7 +499,7 @@ export default function Cashiers() {
         <button
           className="me-btn me-primary"
           onClick={openInviteModal}
-          disabled={!businessId || branches.length === 0}
+          disabled={!businessId || branches.length === 0 || !canInvite}
         >
           + Invite Staff
         </button>
@@ -405,6 +511,25 @@ export default function Cashiers() {
 
       {success && (
         <div className="me-message me-success">{success}</div>
+      )}
+
+      {shareLink && (
+        <div className="me-message me-error">
+          No email was delivered. Send this one-time link to{" "}
+          <strong>{shareLink.email}</strong> yourself. It will not be shown
+          again.
+          <div className="me-link-box">
+            <input
+              className="me-input"
+              readOnly
+              value={shareLink.url}
+              onFocus={(event) => event.target.select()}
+            />
+            <button type="button" className="me-btn" onClick={copyShareLink}>
+              Copy link
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="me-stats">
@@ -438,9 +563,9 @@ export default function Cashiers() {
           onChange={(event) => setRoleFilter(event.target.value)}
         >
           <option value="all">All roles</option>
-          {ROLES.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
+          {ROLE_FILTERS.map((value) => (
+            <option key={value} value={value}>
+              {roleLabel(value)}
             </option>
           ))}
         </select>
@@ -518,7 +643,8 @@ export default function Cashiers() {
             <tbody>
               {filteredEmployees.map((employee) => {
                 const active = Boolean(employee.is_active);
-                const busy = processingUser === employee.user_id;
+                const busy = processingUser === employee.membership_id;
+                const actions = employee.actions || {};
 
                 return (
                   <tr key={employee.membership_id || employee.user_id}>
@@ -530,11 +656,12 @@ export default function Cashiers() {
 
                         <div>
                           <div className="me-person-name">
-                            {employee.email || "Staff member"}
+                            {employee.full_name || employee.email || "Staff member"}
+                            {employee.is_self ? " (you)" : ""}
                           </div>
 
                           <div className="me-muted">
-                            ID: {employee.user_id || "—"}
+                            {employee.full_name ? employee.email || "" : `ID: ${employee.user_id || "—"}`}
                           </div>
                         </div>
                       </div>
@@ -558,28 +685,37 @@ export default function Cashiers() {
 
                     <td>
                       <div className="me-actions">
-                        <button
-                          className="me-icon-btn"
-                          onClick={() => openEditModal(employee)}
-                          title="Edit staff member"
-                        >
-                          Edit
-                        </button>
+                        {(actions.can_change_role ||
+                          actions.can_edit_branches) && (
+                          <button
+                            className="me-icon-btn"
+                            onClick={() => openEditModal(employee)}
+                            title="Edit staff member"
+                          >
+                            Edit
+                          </button>
+                        )}
 
-                        <button
-                          className={`me-icon-btn ${
-                            active ? "me-danger" : ""
-                          }`}
-                          onClick={() => toggleStatus(employee)}
-                          disabled={busy}
-                          title={active ? "Suspend account" : "Activate account"}
-                        >
-                          {busy
-                            ? "..."
-                            : active
-                              ? "Suspend"
-                              : "Activate"}
-                        </button>
+                        {actions.can_change_status && (
+                          <button
+                            className={`me-icon-btn ${
+                              active ? "me-danger" : ""
+                            }`}
+                            onClick={() => toggleStatus(employee)}
+                            disabled={busy}
+                            title={
+                              active
+                                ? "Suspend account"
+                                : "Activate account"
+                            }
+                          >
+                            {busy
+                              ? "..."
+                              : active
+                                ? "Suspend"
+                                : "Activate"}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -589,6 +725,59 @@ export default function Cashiers() {
           </table>
         )}
       </div>
+
+      {invitations.length > 0 && (
+        <>
+          <h2 className="me-section-title">Invitations</h2>
+
+          <div className="me-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>EMAIL</th>
+                  <th>ROLE</th>
+                  <th>BRANCHES</th>
+                  <th>STATUS</th>
+                  <th>EXPIRES</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {invitations.map((invitation) => (
+                  <tr key={invitation.id}>
+                    <td>{invitation.email}</td>
+                    <td>{roleLabel(invitation.role)}</td>
+                    <td>
+                      {(invitation.branches || [])
+                        .map((branch) => branch.name || "Branch")
+                        .join(", ") || "—"}
+                    </td>
+                    <td>
+                      <span className={`me-badge me-${invitation.status}`}>
+                        {invitation.status.charAt(0).toUpperCase() +
+                          invitation.status.slice(1)}
+                      </span>
+                    </td>
+                    <td>{formatDate(invitation.expires_at)}</td>
+                    <td>
+                      {invitation.status === "pending" && (
+                        <button
+                          className="me-icon-btn me-danger"
+                          onClick={() => revokeInvitation(invitation)}
+                          disabled={revokingId === invitation.id}
+                        >
+                          {revokingId === invitation.id ? "..." : "Revoke"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       {modalOpen && (
         <div
@@ -657,22 +846,30 @@ export default function Cashiers() {
             <div className="me-field">
               <label>Staff role *</label>
 
-              <select
-                className="me-select"
-                value={form.role}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    role: event.target.value,
-                  }))
-                }
-              >
-                {ROLES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+              {canPickRole ? (
+                <select
+                  className="me-select"
+                  value={form.role}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      role: event.target.value,
+                    }))
+                  }
+                >
+                  {modalRoles.map((value) => (
+                    <option key={value} value={value}>
+                      {roleLabel(value)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="me-input"
+                  value={roleLabel(form.role)}
+                  disabled
+                />
+              )}
             </div>
 
             <div className="me-field">
@@ -712,7 +909,7 @@ export default function Cashiers() {
             <div className="me-notice">
               {editingEmployee
                 ? "Changes will update this employee's business role and branch access."
-                : "An invitation will be sent to the employee. They must accept it before accessing the business."}
+                : "An invitation will be sent to the employee. They must sign in with this email address and accept it before accessing the business."}
             </div>
 
             <div className="me-modal-footer">
