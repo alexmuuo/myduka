@@ -138,3 +138,21 @@ def test_internal_errors_are_hidden(monkeypatch):
     assert status == 500
     assert "secret" not in response.get_data(as_text=True)
     assert session.rolled_back
+
+
+def test_summary_route_is_registered_and_needs_sign_in():
+    assert any(
+        rule.rule == "/api/businesses/<uuid:business_id>/orders/summary"
+        and "GET" in rule.methods
+        for rule in app.url_map.iter_rules()
+    )
+    response = app.test_client().get(f"/api/businesses/{BUSINESS}/orders/summary")
+    assert response.status_code == 401
+
+
+def test_summary_is_not_shadowed_by_the_order_detail_route():
+    adapter = app.url_map.bind("localhost")
+    endpoint, _ = adapter.match(
+        f"/api/businesses/{BUSINESS}/orders/summary", method="GET"
+    )
+    assert endpoint.endswith("business_order_summary")

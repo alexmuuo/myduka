@@ -54,6 +54,7 @@ const NAV_GROUPS = [
         label: "Website Orders",
         path: "/admin/orders",
         icon: "bi-cart3",
+        pendingOrders: true,
       },
       {
         label: "Website Sales",
@@ -126,6 +127,7 @@ function AdminNavbar() {
   const location = useLocation();
 
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+  const [pendingOrderCount, setPendingOrderCount] = useState(0);
 
   const [admin, setAdmin] = useState(() => {
     try {
@@ -238,6 +240,48 @@ function AdminNavbar() {
       clearInterval(interval);
     };
   }, []);
+
+  // ---------------------------------------------------------
+  // PENDING ONLINE ORDERS (awaiting the owner's confirmation)
+  // ---------------------------------------------------------
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadPendingOrders = async () => {
+      const businessId = localStorage.getItem("mydukaBusinessId");
+
+      if (!businessId) {
+        setPendingOrderCount(0);
+        return;
+      }
+
+      try {
+        const response = await api.get(
+          `/businesses/${businessId}/orders/summary`
+        );
+
+        if (!cancelled) {
+          setPendingOrderCount(
+            Number(response.data?.summary?.pending) || 0
+          );
+        }
+      } catch {
+        // The badge is a convenience: stay quiet if the user may not see
+        // orders or the request fails, and try again on the next poll.
+        if (!cancelled) setPendingOrderCount(0);
+      }
+    };
+
+    loadPendingOrders();
+
+    const interval = setInterval(loadPendingOrders, 30000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [location.pathname]);
 
   // ---------------------------------------------------------
   // CLOSE MOBILE NAVIGATION AFTER ROUTE CHANGE
@@ -366,6 +410,17 @@ function AdminNavbar() {
 
                     <span>{group.label}</span>
 
+                    {group.items.some((item) => item.pendingOrders) &&
+                      pendingOrderCount > 0 && (
+                        <span
+                          className="md-admin-unread-badge"
+                          style={{ marginLeft: 6 }}
+                          aria-hidden="true"
+                        >
+                          {pendingOrderCount > 99 ? "99+" : pendingOrderCount}
+                        </span>
+                      )}
+
                     <i className="bi bi-chevron-down md-admin-chevron" />
                   </button>
 
@@ -393,6 +448,18 @@ function AdminNavbar() {
                             {item.badge && (
                               <span className="md-admin-pos-badge">
                                 {item.badge}
+                              </span>
+                            )}
+
+                            {item.pendingOrders && pendingOrderCount > 0 && (
+                              <span
+                                className="md-admin-unread-badge"
+                                title="Online orders waiting for confirmation"
+                                aria-label={`${pendingOrderCount} online orders waiting for confirmation`}
+                              >
+                                {pendingOrderCount > 99
+                                  ? "99+"
+                                  : pendingOrderCount}
                               </span>
                             )}
 

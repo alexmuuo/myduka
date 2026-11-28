@@ -61,4 +61,40 @@ echo "succeeded=$ok reserved=$reserved"
 echo "== order fulfilment tests (confirm, advance, cancel, payment)"
 psql -v ON_ERROR_STOP=1 -q -f "$here/test_fulfilment.sql" 2>&1 | grep -v NOTICE
 
+echo "== order summary query (the real ORDER_SUMMARY_SQL from business_order_routes.py)"
+python3 - "$here" <<'PY' > "$here/.summary.sql"
+import re, sys
+src = open(sys.argv[1] + "/../../routes/business_order_routes.py").read()
+query = re.search(r'ORDER_SUMMARY_SQL = """(.*?)"""', src, re.S).group(1)
+query = query.replace(":business_id", "'00000000-0000-0000-0000-000000000b01'")
+all_branches = query.replace(":branch_ids", "NULL")
+one_branch = query.replace(":branch_ids", "'{00000000-0000-0000-0000-00000000b0b1}'")
+other_branch = query.replace(":branch_ids", "'{00000000-0000-0000-0000-00000000b0b2}'")
+for q in (all_branches, one_branch, other_branch):
+    print(q.rstrip().rstrip(";") + ";")
+PY
+summary="$(psql -At -F '|' -v ON_ERROR_STOP=1 -f "$here/.summary.sql" | cut -d'|' -f1,2)"
+rm -f "$here/.summary.sql"
+echo "$summary"
+# After the fulfilment tests: ON-000001 is delivered, 2 and 3 cancelled, the
+# race winner was cancelled too, so nothing is pending or in progress; the
+# other branch has no orders at all.
+[ "$(sed -n 1p <<<"$summary")" = "0|0" ] && [ "$(sed -n 2p <<<"$summary")" = "0|0" ] \
+  && [ "$(sed -n 3p <<<"$summary")" = "0|0" ] || { echo "FAIL: summary counts"; exit 1; }
+# Counts must reflect real states: open a new order and look again.
+psql -At -q -c "select public.place_online_order('00000000-0000-0000-0000-000000000b01','00000000-0000-0000-0000-00000000b0b1','Late','254799000001',null,'pickup',null,null,null,null,'[{\"product_id\":\"00000000-0000-0000-0000-000000000a01\",\"quantity\":1}]'::jsonb)" >/dev/null
+python3 - "$here" <<'PY' > "$here/.summary.sql"
+import re, sys
+src = open(sys.argv[1] + "/../../routes/business_order_routes.py").read()
+query = re.search(r'ORDER_SUMMARY_SQL = """(.*?)"""', src, re.S).group(1)
+query = query.replace(":business_id", "'00000000-0000-0000-0000-000000000b01'")
+print(query.replace(":branch_ids", "NULL").rstrip().rstrip(";") + ";")
+print(query.replace(":branch_ids", "'{00000000-0000-0000-0000-00000000b0b2}'").rstrip().rstrip(";") + ";")
+PY
+after="$(psql -At -F '|' -v ON_ERROR_STOP=1 -f "$here/.summary.sql" | cut -d'|' -f1,2)"
+rm -f "$here/.summary.sql"
+[ "$(sed -n 1p <<<"$after")" = "1|0" ] && [ "$(sed -n 2p <<<"$after")" = "0|0" ] \
+  || { echo "FAIL: summary after a new order: $after"; exit 1; }
+echo "summary: OK"
+
 echo "ALL DATABASE TESTS PASSED"

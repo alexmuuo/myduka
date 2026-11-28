@@ -251,6 +251,53 @@ def list_business_orders(business_id):
     }), 200
 
 
+# Counts for the Orders badge. :branch_ids is NULL for owners (all branches)
+# and the list of branches a manager or cashier may see otherwise.
+ORDER_SUMMARY_SQL = """
+    SELECT
+        COUNT(*) FILTER (WHERE o.order_status = 'pending') AS pending,
+        COUNT(*) FILTER (
+            WHERE o.order_status IN ('confirmed', 'processing', 'ready', 'dispatched')
+        ) AS in_progress,
+        MIN(o.placed_at) FILTER (WHERE o.order_status = 'pending') AS oldest_pending
+    FROM public.online_orders o
+    WHERE o.business_id = :business_id
+      AND (
+          CAST(:branch_ids AS uuid[]) IS NULL
+          OR o.branch_id = ANY(CAST(:branch_ids AS uuid[]))
+      )
+"""
+
+
+@business_order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/summary",
+    methods=["GET"]
+)
+@business_permission_required("orders.view")
+def business_order_summary(business_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    scope = accessible_branch_ids()
+    row = db.session.execute(
+        text(ORDER_SUMMARY_SQL),
+        {
+            "business_id": business_id,
+            "branch_ids": None if scope is None else list(scope),
+        },
+    ).mappings().first()
+
+    return jsonify(_json_safe({
+        "status": "success",
+        "summary": {
+            "pending": row["pending"] or 0,
+            "in_progress": row["in_progress"] or 0,
+            "oldest_pending": row["oldest_pending"],
+        },
+    })), 200
+
+
 @business_order_bp.route(
     "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>",
     methods=["GET"]
