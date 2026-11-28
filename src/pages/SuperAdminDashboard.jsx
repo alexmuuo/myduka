@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTheme } from "../context/ThemeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 
@@ -135,8 +136,8 @@ const activities = [
 
 const subscriptionData = [
   { name: "Starter", percentage: 38, color: "#64748b", count: 420 },
-  { name: "Professional", percentage: 43, color: "#6366f1", count: 475 },
-  { name: "Enterprise", percentage: 19, color: "#10b981", count: 211 },
+  { name: "Professional", percentage: 43, color: "var(--primary)", count: 475 },
+  { name: "Enterprise", percentage: 19, color: "var(--success)", count: 211 },
 ];
 
 function formatCurrency(value) {
@@ -155,9 +156,8 @@ function SuperAdminDashboard() {
   const [search, setSearch] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem("myduka_superadmin_theme") === "dark";
-  });
+  const { resolvedTheme, setTheme } = useTheme();
+  const darkMode = resolvedTheme === "dark";
 
   const [showWelcome, setShowWelcome] = useState(true);
 
@@ -182,19 +182,7 @@ function SuperAdminDashboard() {
   }, [period]);
 
   function toggleTheme() {
-    const nextTheme = !darkMode;
-
-    setDarkMode(nextTheme);
-
-    localStorage.setItem(
-      "myduka_superadmin_theme",
-      nextTheme ? "dark" : "light"
-    );
-
-    document.documentElement.setAttribute(
-      "data-theme",
-      nextTheme ? "dark" : "light"
-    );
+    setTheme(darkMode ? "light" : "dark");
   }
 
   async function handleLogout() {
@@ -218,20 +206,20 @@ function SuperAdminDashboard() {
   );
 
   return (
-    <div className={`sa-dashboard ${darkMode ? "dark" : ""}`}>
+    <div className="sa-dashboard">
       <style>{`
         .sa-dashboard {
-          --sa-bg: #f5f7fb;
-          --sa-card: #ffffff;
-          --sa-sidebar: #ffffff;
-          --sa-text: #172033;
-          --sa-muted: #788397;
-          --sa-border: #e9edf3;
-          --sa-primary: #635bdb;
-          --sa-primary-light: #efedff;
-          --sa-green: #159b69;
-          --sa-red: #e05252;
-          --sa-shadow: 0 3px 15px rgba(30, 41, 59, .035);
+          --sa-bg: var(--background);
+          --sa-card: var(--surface);
+          --sa-sidebar: var(--sidebar-background);
+          --sa-text: var(--text-primary);
+          --sa-muted: var(--text-secondary);
+          --sa-border: var(--border);
+          --sa-primary: var(--primary);
+          --sa-primary-light: var(--primary-light);
+          --sa-green: var(--success);
+          --sa-red: var(--danger);
+          --sa-shadow: var(--shadow-sm);
 
           display: flex;
           min-height: 100vh;
@@ -239,18 +227,6 @@ function SuperAdminDashboard() {
           color: var(--sa-text);
           font-family: Inter, "Segoe UI", sans-serif;
           font-size: 14px;
-        }
-
-        .sa-dashboard.dark {
-          --sa-bg: #101522;
-          --sa-card: #192131;
-          --sa-sidebar: #151d2c;
-          --sa-text: #edf1f8;
-          --sa-muted: #9ba8ba;
-          --sa-border: #293448;
-          --sa-primary: #9991ff;
-          --sa-primary-light: #302c52;
-          --sa-shadow: 0 3px 15px rgba(0, 0, 0, .15);
         }
 
         .sa-dashboard * {
@@ -283,7 +259,7 @@ function SuperAdminDashboard() {
           width: 40px;
           height: 40px;
           border-radius: 12px;
-          background: linear-gradient(135deg, #7769f6, #5045c8);
+          background: linear-gradient(135deg, var(--primary), var(--primary-hover));
           color: white;
           display: grid;
           place-items: center;
@@ -372,7 +348,7 @@ function SuperAdminDashboard() {
           height: 38px;
           min-width: 38px;
           border-radius: 50%;
-          background: linear-gradient(135deg, #786af4, #4d43ba);
+          background: linear-gradient(135deg, var(--primary), var(--primary-hover));
           color: white;
           display: grid;
           place-items: center;
@@ -447,7 +423,7 @@ function SuperAdminDashboard() {
           width: 7px;
           height: 7px;
           border-radius: 50%;
-          background: #ed5757;
+          background: var(--danger);
           top: 7px;
           right: 7px;
         }
@@ -513,7 +489,7 @@ function SuperAdminDashboard() {
         }
 
         .sa-welcome {
-          background: linear-gradient(110deg, #655be0, #8178f7);
+          background: linear-gradient(110deg, var(--primary), var(--primary-hover));
           color: white;
           border-radius: 13px;
           padding: 23px 25px;
@@ -687,7 +663,7 @@ function SuperAdminDashboard() {
 
         .sa-chart-line {
           fill: none;
-          stroke: #6d63e9;
+          stroke: var(--primary);
           stroke-width: 3;
           stroke-linecap: round;
           stroke-linejoin: round;
@@ -695,7 +671,7 @@ function SuperAdminDashboard() {
 
         .sa-chart-line-users {
           fill: none;
-          stroke: #16a57b;
+          stroke: var(--success);
           stroke-width: 3;
           stroke-linecap: round;
           stroke-linejoin: round;
@@ -721,8 +697,8 @@ function SuperAdminDashboard() {
           border-radius: 50%;
           background: conic-gradient(
             #64748b 0% 38%,
-            #6366f1 38% 81%,
-            #10b981 81% 100%
+            var(--primary) 38% 81%,
+            var(--success) 81% 100%
           );
           display: grid;
           place-items: center;
@@ -859,18 +835,18 @@ function SuperAdminDashboard() {
         }
 
         .sa-status-active {
-          background: #e4f7ee;
-          color: #138354;
+          background: var(--success-bg);
+          color: var(--success);
         }
 
         .sa-status-pending {
-          background: #fff3db;
-          color: #a36b13;
+          background: var(--warning-bg);
+          color: var(--warning);
         }
 
         .sa-status-suspended {
-          background: #fee9e9;
-          color: #c43c3c;
+          background: var(--danger-bg);
+          color: var(--danger);
         }
 
         .sa-view-link {
@@ -902,23 +878,23 @@ function SuperAdminDashboard() {
         }
 
         .sa-activity-icon.blue {
-          background: #e9efff;
-          color: #4665d5;
+          background: var(--primary-light);
+          color: var(--primary);
         }
 
         .sa-activity-icon.green {
-          background: #e1f6ed;
-          color: #169568;
+          background: var(--success-bg);
+          color: var(--success);
         }
 
         .sa-activity-icon.orange {
-          background: #fff0df;
-          color: #d78328;
+          background: var(--warning-bg);
+          color: var(--warning);
         }
 
         .sa-activity-icon.purple {
-          background: #f0eaff;
-          color: #8658d5;
+          background: var(--primary-light);
+          color: var(--primary);
         }
 
         .sa-activity-title {
@@ -1360,7 +1336,7 @@ function SuperAdminDashboard() {
                 <div className="sa-legend-item">
                   <span
                     className="sa-legend-dot"
-                    style={{ background: "#6d63e9" }}
+                    style={{ background: "var(--primary)" }}
                   />
                   Businesses
                 </div>
@@ -1368,7 +1344,7 @@ function SuperAdminDashboard() {
                 <div className="sa-legend-item">
                   <span
                     className="sa-legend-dot"
-                    style={{ background: "#16a57b" }}
+                    style={{ background: "var(--success)" }}
                   />
                   Users
                 </div>
@@ -1464,7 +1440,7 @@ function SuperAdminDashboard() {
                         cy={businessY}
                         r="4"
                         className="sa-chart-point"
-                        stroke="#6d63e9"
+                        stroke="var(--primary)"
                       />
 
                       <circle
@@ -1472,7 +1448,7 @@ function SuperAdminDashboard() {
                         cy={userY}
                         r="4"
                         className="sa-chart-point"
-                        stroke="#16a57b"
+                        stroke="var(--success)"
                       />
                     </g>
                   );
