@@ -29,6 +29,7 @@ from sqlalchemy import text
 
 from auth import business_permission_required
 from extensions import db
+from order_notifications import notify_new_order
 
 storefront_bp = Blueprint("storefront_bp", __name__)
 logger = logging.getLogger("myduka.storefront")
@@ -581,6 +582,8 @@ def place_storefront_order(slug):
         return _error("We could not place your order. Please try again.", 500)
     finally:
         db.session.remove()
+
+    notify_new_order(shop, summary)
 
     response = jsonify(_json_safe({"status": "success", "order": summary}))
     response.status_code = 201
