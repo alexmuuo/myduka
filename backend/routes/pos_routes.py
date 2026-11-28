@@ -346,7 +346,14 @@ def create_pos_sale(business_id):
     seen_products = set()
     subtotal = Decimal("0.00")
 
-    for index, item in enumerate(items, start=1):
+    indexed_items = list(enumerate(items, start=1))
+    indexed_items.sort(
+        key=lambda pair: str(_uuid(pair[1].get("product_id")) or "")
+        if isinstance(pair[1], dict)
+        else ""
+    )
+
+    for index, item in indexed_items:
         if not isinstance(item, dict):
             return _error(f"Sale item {index} is invalid.")
 
