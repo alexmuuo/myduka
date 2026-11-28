@@ -17,6 +17,7 @@ from routes.profile_routes import profile_bp
 from routes.category_routes import category_bp
 from routes.inventory_routes import inventory_bp
 from routes.staff_routes import staff_bp
+from routes.product_routes import product_bp
 
 # ============================================================
 # ENVIRONMENT CONFIGURATION
@@ -205,6 +206,7 @@ app.register_blueprint(profile_bp)
 app.register_blueprint(category_bp)
 app.register_blueprint(inventory_bp)
 app.register_blueprint(staff_bp)
+app.register_blueprint(product_bp)
 
 
 # ============================================================

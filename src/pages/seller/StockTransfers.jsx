@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const quantity = (value) =>
   Number(value || 0).toLocaleString("en-KE", {
@@ -53,12 +54,17 @@ const emptyForm = {
   destinationBranch: "",
   quantity: "",
   reference: "",
-  transferDate: new Date().toISOString().slice(0, 10),
   notes: "",
 };
 
 export default function StockTransfers() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [transfers, setTransfers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [branchOptions, setBranchOptions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
 
   const [showModal, setShowModal] = useState(false);
   const [selectedTransfer, setSelectedTransfer] = useState(null);
@@ -73,32 +79,67 @@ export default function StockTransfers() {
 
   const [activeTab, setActiveTab] = useState("all");
 
-  const branches = useMemo(() => {
-    return [
-      ...new Set(
-        transfers.flatMap((item) => [
-          item.sourceBranch,
-          item.destinationBranch,
-        ])
-      ),
-    ].sort();
-  }, [transfers]);
+  const loadTransfers = useCallback(async () => {
+    if (!businessId) {
+      setPageError("Select a business before managing stock transfers.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setPageError("");
+    try {
+      const base = "/businesses/" + businessId;
+      const [transferResponse, productResponse, branchResponse] = await Promise.all([
+        api.get(base + "/inventory/transfers", { params: { limit: 200 } }),
+        api.get(base + "/products"),
+        api.get(base + "/branches"),
+      ]);
+      const rows = Array.isArray(transferResponse.data?.transfers)
+        ? transferResponse.data.transfers
+        : [];
+      setTransfers(rows.map((row) => ({
+        id: row.id,
+        reference: row.reference,
+        product: row.product_names || (Number(row.product_count) === 1 ? "1 product" : Number(row.product_count || 0) + " products"),
+        productCount: Number(row.product_count || 0),
+        sourceBranch: row.from_branch_name,
+        sourceBranchId: row.from_branch_id,
+        destinationBranch: row.to_branch_name,
+        destinationBranchId: row.to_branch_id,
+        quantity: Number(row.total_quantity || 0),
+        transferDate: row.completed_at || row.initiated_at,
+        status: row.status,
+        createdAt: row.initiated_at,
+        completedAt: row.completed_at,
+        notes: row.notes || "",
+      })));
+      setProducts(Array.isArray(productResponse.data?.products) ? productResponse.data.products : []);
+      setBranchOptions(Array.isArray(branchResponse.data?.branches) ? branchResponse.data.branches : []);
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load stock transfers. Check your branch permissions and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadTransfers();
+  }, [loadTransfers]);
+
+  const branches = useMemo(
+    () => branchOptions.map((branch) => branch.name),
+    [branchOptions]
+  );
 
   const summary = useMemo(() => {
     return {
       total: transfers.length,
-
-      pending: transfers.filter(
-        (item) => item.status === "pending"
-      ).length,
-
-      dispatched: transfers.filter(
-        (item) => item.status === "dispatched"
-      ).length,
-
-      completed: transfers.filter(
-        (item) => item.status === "completed"
-      ).length,
+      completed: transfers.filter((item) => item.status === "completed").length,
+      products: transfers.reduce((sum, item) => sum + Number(item.productCount || 0), 0),
+      quantity: transfers.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
     };
   }, [transfers]);
 
@@ -181,123 +222,83 @@ export default function StockTransfers() {
     setFormError("");
   };
 
-  const createTransfer = (event) => {
+  const createTransfer = async (event) => {
     event.preventDefault();
     setFormError("");
 
-    const product = form.product.trim();
-    const sourceBranch = form.sourceBranch.trim();
-    const destinationBranch = form.destinationBranch.trim();
+    const productId = form.product;
+    const sourceBranchId = form.sourceBranch;
+    const destinationBranchId = form.destinationBranch;
     const transferQuantity = Number(form.quantity);
 
-    if (!product) {
-      setFormError("Enter the product name.");
+    if (!productId) {
+      setFormError("Select a product from the catalogue.");
       return;
     }
-
-    if (!sourceBranch || !destinationBranch) {
+    if (!sourceBranchId || !destinationBranchId) {
       setFormError("Select both source and destination branches.");
       return;
     }
-
-    if (
-      sourceBranch.toLowerCase() ===
-      destinationBranch.toLowerCase()
-    ) {
-      setFormError(
-        "The source and destination branches must be different."
-      );
+    if (sourceBranchId === destinationBranchId) {
+      setFormError("The source and destination branches must be different.");
       return;
     }
-
-    if (
-      !Number.isFinite(transferQuantity) ||
-      transferQuantity <= 0
-    ) {
+    if (!Number.isFinite(transferQuantity) || transferQuantity <= 0) {
       setFormError("Enter a valid transfer quantity.");
       return;
     }
-
-    if (!form.transferDate) {
-      setFormError("Select the transfer date.");
+    if (!businessId) {
+      setFormError("Select a business before creating a transfer.");
       return;
     }
 
-    const timestamp = Date.now();
-
-    const newTransfer = {
-      id: `TRF-${timestamp}`,
-      reference:
-        form.reference.trim() || `TRF-${timestamp}`,
-      product,
-      sourceBranch,
-      destinationBranch,
-      quantity: transferQuantity,
-      transferDate: form.transferDate,
-      notes: form.notes.trim(),
-      status: "pending",
-      createdAt: new Date().toISOString(),
-      dispatchedAt: null,
-      completedAt: null,
-      cancelledAt: null,
-      dispatchNotes: "",
-      receivingNotes: "",
-    };
-
-    setTransfers((previous) => [
-      newTransfer,
-      ...previous,
-    ]);
-
-    setForm(emptyForm);
-    setShowModal(false);
-
-    showSuccess("Stock transfer created successfully.");
+    setSaving(true);
+    try {
+      const payload = {
+        from_branch_id: sourceBranchId,
+        to_branch_id: destinationBranchId,
+        reference: form.reference.trim() || null,
+        notes: form.notes.trim() || null,
+        items: [{ product_id: productId, quantity: transferQuantity }],
+      };
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/inventory/transfers",
+        payload
+      );
+      await loadTransfers();
+      setForm(emptyForm);
+      setShowModal(false);
+      showSuccess(data?.message || "Stock transferred successfully.");
+    } catch (requestError) {
+      setFormError(
+        requestError?.response?.data?.message ||
+        "Unable to complete this stock transfer."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const updateTransferStatus = (
-    transferId,
-    newStatus,
-    notes = ""
-  ) => {
-    const timestamp = new Date().toISOString();
-
-    setTransfers((previous) =>
-      previous.map((item) => {
-        if (item.id !== transferId) return item;
-
-        const updated = {
-          ...item,
-          status: newStatus,
-        };
-
-        if (newStatus === "dispatched") {
-          updated.dispatchedAt = timestamp;
-          updated.dispatchNotes = notes;
-        }
-
-        if (newStatus === "completed") {
-          updated.completedAt = timestamp;
-          updated.receivingNotes = notes;
-        }
-
-        if (newStatus === "cancelled") {
-          updated.cancelledAt = timestamp;
-        }
-
-        return updated;
-      })
-    );
-
-    setSelectedTransfer(null);
-
-    const messages = {
-      dispatched: "Transfer marked as dispatched.",
-      completed: "Transfer marked as received.",
-      cancelled: "Transfer cancelled.",
-    };
-
-    showSuccess(messages[newStatus] || "Transfer updated.");
+  const openTransferDetails = async (transfer) => {
+    setPageError("");
+    try {
+      const { data } = await api.get(
+        "/businesses/" + businessId + "/inventory/transfers/" + transfer.id
+      );
+      const detail = data.transfer || {};
+      setSelectedTransfer({
+        ...transfer,
+        items: Array.isArray(detail.items) ? detail.items : [],
+        notes: detail.notes || transfer.notes,
+        createdAt: detail.initiated_at || transfer.createdAt,
+        completedAt: detail.completed_at || transfer.completedAt,
+      });
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load transfer details."
+      );
+    }
   };
 
   const exportCSV = () => {
@@ -313,8 +314,7 @@ export default function StockTransfers() {
       "Transfer Date",
       "Status",
       "Created At",
-      "Dispatched At",
-      "Received At",
+      "Completed At",
       "Notes",
     ];
 
@@ -325,10 +325,9 @@ export default function StockTransfers() {
       item.sourceBranch,
       item.destinationBranch,
       item.quantity,
-      item.transferDate,
+      formatDate(item.transferDate),
       statusDetails[item.status]?.label || item.status,
       formatDateTime(item.createdAt),
-      formatDateTime(item.dispatchedAt),
       formatDateTime(item.completedAt),
       item.notes,
     ]);
@@ -983,8 +982,7 @@ export default function StockTransfers() {
         <div>
           <h1 className="st-title">Stock Transfers</h1>
           <p className="st-subtitle">
-            Move inventory between branches and track every transfer
-            from dispatch to receipt.
+            Move inventory between authorised branches while preserving each source batch's original cost, selling price and expiry.
           </p>
         </div>
 
@@ -996,16 +994,16 @@ export default function StockTransfers() {
         </button>
       </div>
 
-      <div className="st-preview">
-        <span>ⓘ</span>
-        <div>
-          <strong>Stock transfer preview mode</strong>
-          This page currently uses temporary frontend data. Branches and
-          products will be connected to your business catalogue during
-          backend integration. Creating a preview transfer does not
-          physically deduct or add stock.
+      {pageError && (
+        <div className="st-preview" role="alert">
+          <span>!</span><div>{pageError}</div>
         </div>
-      </div>
+      )}
+      {loading && (
+        <div className="st-preview" role="status">
+          <span>…</span><div>Loading business stock transfers…</div>
+        </div>
+      )}
 
       <div className="st-stats">
         <div className="st-stat">
@@ -1013,23 +1011,20 @@ export default function StockTransfers() {
           <div className="st-stat-value">{summary.total}</div>
           <div className="st-stat-note">All recorded transfers</div>
         </div>
-
-        <div className="st-stat">
-          <div className="st-stat-label">Pending</div>
-          <div className="st-stat-value">{summary.pending}</div>
-          <div className="st-stat-note">Awaiting dispatch</div>
-        </div>
-
-        <div className="st-stat">
-          <div className="st-stat-label">In transit</div>
-          <div className="st-stat-value">{summary.dispatched}</div>
-          <div className="st-stat-note">Dispatched to destination</div>
-        </div>
-
         <div className="st-stat">
           <div className="st-stat-label">Completed</div>
           <div className="st-stat-value">{summary.completed}</div>
-          <div className="st-stat-note">Received by destination</div>
+          <div className="st-stat-note">Stock moved successfully</div>
+        </div>
+        <div className="st-stat">
+          <div className="st-stat-label">Products moved</div>
+          <div className="st-stat-value">{summary.products}</div>
+          <div className="st-stat-note">Across completed transfers</div>
+        </div>
+        <div className="st-stat">
+          <div className="st-stat-label">Total quantity moved</div>
+          <div className="st-stat-value">{quantity(summary.quantity)}</div>
+          <div className="st-stat-note">Units transferred</div>
         </div>
       </div>
 
@@ -1054,10 +1049,7 @@ export default function StockTransfers() {
         <div className="st-tabs">
           {[
             { id: "all", label: "All transfers" },
-            { id: "pending", label: "Pending" },
-            { id: "dispatched", label: "In transit" },
             { id: "completed", label: "Completed" },
-            { id: "cancelled", label: "Cancelled" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1085,10 +1077,7 @@ export default function StockTransfers() {
             onChange={(event) => setStatusFilter(event.target.value)}
           >
             <option value="all">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="dispatched">In transit</option>
             <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
           </select>
 
           <select
@@ -1117,7 +1106,7 @@ export default function StockTransfers() {
 
             <p>
               {transfers.length === 0
-                ? "Create your first transfer to move products between branches. Every transfer will have its own reference and status history."
+                ? "Create your first transfer to move products between branches. Transfers execute immediately and preserve the original batch prices."
                 : "Try changing your search or filters."}
             </p>
 
@@ -1166,7 +1155,7 @@ export default function StockTransfers() {
                     <td>
                       <button
                         className="st-link"
-                        onClick={() => setSelectedTransfer(item)}
+                        onClick={() => openTransferDetails(item)}
                       >
                         View details
                       </button>
@@ -1219,49 +1208,54 @@ export default function StockTransfers() {
                   <label>
                     Product <span>*</span>
                   </label>
-                  <input
-                    className="st-input"
+                  <select
+                    className="st-select"
                     value={form.product}
-                    onChange={(event) =>
-                      updateForm("product", event.target.value)
-                    }
-                    placeholder="Enter product name"
+                    onChange={(event) => updateForm("product", event.target.value)}
                     required
-                  />
-                  <small>
-                    In the connected system, select an existing product
-                    from your Products catalogue.
-                  </small>
+                  >
+                    <option value="">Select a product</option>
+                    {products.filter((product) => product.is_active).map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name}{product.sku ? " · " + product.sku : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Select an existing product from your catalogue.</small>
                 </div>
 
                 <div className="st-field">
                   <label>
                     Source branch <span>*</span>
                   </label>
-                  <input
-                    className="st-input"
+                  <select
+                    className="st-select"
                     value={form.sourceBranch}
-                    onChange={(event) =>
-                      updateForm("sourceBranch", event.target.value)
-                    }
-                    placeholder="Branch sending stock"
+                    onChange={(event) => updateForm("sourceBranch", event.target.value)}
                     required
-                  />
+                  >
+                    <option value="">Select source branch</option>
+                    {branchOptions.filter((branch) => branch.is_active).map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="st-field">
                   <label>
                     Destination branch <span>*</span>
                   </label>
-                  <input
-                    className="st-input"
+                  <select
+                    className="st-select"
                     value={form.destinationBranch}
-                    onChange={(event) =>
-                      updateForm("destinationBranch", event.target.value)
-                    }
-                    placeholder="Branch receiving stock"
+                    onChange={(event) => updateForm("destinationBranch", event.target.value)}
                     required
-                  />
+                  >
+                    <option value="">Select destination branch</option>
+                    {branchOptions.filter((branch) => branch.is_active).map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="st-field">
@@ -1283,18 +1277,8 @@ export default function StockTransfers() {
                 </div>
 
                 <div className="st-field">
-                  <label>
-                    Transfer date <span>*</span>
-                  </label>
-                  <input
-                    className="st-input"
-                    type="date"
-                    value={form.transferDate}
-                    onChange={(event) =>
-                      updateForm("transferDate", event.target.value)
-                    }
-                    required
-                  />
+                  <label>Transfer processing</label>
+                  <input className="st-input" value="Executed immediately when saved" disabled />
                 </div>
 
                 <div className="st-field full">
@@ -1326,12 +1310,9 @@ export default function StockTransfers() {
                 </div>
 
                 <div className="st-info">
-                  <strong>Transfer workflow</strong>
+                  <strong>Immediate, batch-preserving transfer</strong>
                   <br />
-                  A newly created transfer starts as Pending. It must
-                  be dispatched and then confirmed as received by the
-                  destination branch. Actual stock movements will be
-                  handled by the backend.
+                  Saving executes the transfer immediately. Source stock is reduced and destination batches inherit the original buying price, selling price and expiry details. Completed transfers cannot be cancelled from this screen.
                 </div>
               </div>
             </div>
@@ -1348,8 +1329,9 @@ export default function StockTransfers() {
               <button
                 type="submit"
                 className="st-button st-primary"
+                disabled={saving}
               >
-                Create Transfer
+                {saving ? "Transferring…" : "Transfer Stock"}
               </button>
             </div>
           </form>
@@ -1372,7 +1354,7 @@ export default function StockTransfers() {
               <div>
                 <h2>Transfer details</h2>
                 <p>
-                  Review this transfer and update its progress.
+                  Review the completed stock movement and original batch lineage.
                 </p>
               </div>
 
@@ -1407,9 +1389,9 @@ export default function StockTransfers() {
                 </div>
 
                 <div className="st-detail">
-                  <div className="st-detail-label">Product</div>
+                  <div className="st-detail-label">Products transferred</div>
                   <div className="st-detail-value">
-                    {selectedTransfer.product}
+                    {selectedTransfer.product || "—"}
                   </div>
                 </div>
 
@@ -1440,7 +1422,7 @@ export default function StockTransfers() {
 
                 <div className="st-detail">
                   <div className="st-detail-label">
-                    Transfer date
+                    Completed date
                   </div>
                   <div className="st-detail-value">
                     {formatDate(selectedTransfer.transferDate)}
@@ -1470,96 +1452,51 @@ export default function StockTransfers() {
 
               <div className="st-timeline">
                 <div className="st-timeline-item">
-                  <strong>Transfer created</strong>
-                  <span>
-                    {formatDateTime(selectedTransfer.createdAt)}
-                  </span>
+                  <strong>Transfer initiated</strong>
+                  <span>{formatDateTime(selectedTransfer.createdAt)}</span>
                 </div>
-
-                {selectedTransfer.dispatchedAt && (
-                  <div className="st-timeline-item">
-                    <strong>Stock dispatched</strong>
-                    <span>
-                      {formatDateTime(selectedTransfer.dispatchedAt)}
-                    </span>
-
-                    {selectedTransfer.dispatchNotes && (
-                      <div className="st-muted">
-                        {selectedTransfer.dispatchNotes}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {selectedTransfer.completedAt && (
-                  <div className="st-timeline-item">
-                    <strong>Stock received</strong>
-                    <span>
-                      {formatDateTime(selectedTransfer.completedAt)}
-                    </span>
-
-                    {selectedTransfer.receivingNotes && (
-                      <div className="st-muted">
-                        {selectedTransfer.receivingNotes}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {selectedTransfer.cancelledAt && (
-                  <div className="st-timeline-item">
-                    <strong>Transfer cancelled</strong>
-                    <span>
-                      {formatDateTime(selectedTransfer.cancelledAt)}
-                    </span>
-                  </div>
-                )}
+                <div className="st-timeline-item">
+                  <strong>Stock moved and received</strong>
+                  <span>{formatDateTime(selectedTransfer.completedAt)}</span>
+                </div>
               </div>
+
+              <h3 style={{ fontSize: 13, margin: "22px 0 10px" }}>
+                Transferred batch lines
+              </h3>
+              {selectedTransfer.items?.length ? (
+                <div className="st-table-wrap">
+                  <table className="st-table" style={{ minWidth: 620 }}>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>BP</th>
+                        <th>SP</th>
+                        <th>Source batch</th>
+                        <th>Destination batch</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedTransfer.items.map((item) => (
+                        <tr key={item.id}>
+                          <td>{item.product_name}</td>
+                          <td>{quantity(item.quantity)}</td>
+                          <td>KSh {Number(item.buying_price || 0).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</td>
+                          <td>KSh {Number(item.selling_price || 0).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</td>
+                          <td>{item.source_batch_number || "—"}</td>
+                          <td>{item.destination_batch_number || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="st-muted">No transfer line details were returned.</p>
+              )}
             </div>
 
             <div className="st-modal-footer">
-              {selectedTransfer.status === "pending" && (
-                <>
-                  <button
-                    className="st-button st-danger"
-                    onClick={() =>
-                      updateTransferStatus(
-                        selectedTransfer.id,
-                        "cancelled"
-                      )
-                    }
-                  >
-                    Cancel Transfer
-                  </button>
-
-                  <button
-                    className="st-button st-primary"
-                    onClick={() =>
-                      updateTransferStatus(
-                        selectedTransfer.id,
-                        "dispatched"
-                      )
-                    }
-                  >
-                    Mark as Dispatched
-                  </button>
-                </>
-              )}
-
-              {selectedTransfer.status === "dispatched" && (
-                <button
-                  className="st-button st-primary"
-                  onClick={() =>
-                    updateTransferStatus(
-                      selectedTransfer.id,
-                      "completed"
-                    )
-                  }
-                >
-                  Confirm Stock Received
-                </button>
-              )}
-
               <button
                 className="st-button"
                 onClick={() => setSelectedTransfer(null)}

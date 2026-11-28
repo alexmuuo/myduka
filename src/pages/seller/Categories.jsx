@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const COLORS = [
   "#2563eb",
@@ -19,7 +20,11 @@ const EMPTY_FORM = {
 };
 
 export default function Categories() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -31,6 +36,36 @@ export default function Categories() {
   const [error, setError] = useState("");
 
   const [selectedCategory, setSelectedCategory] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      if (!businessId) {
+        setError("Select a business before managing categories.");
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError("");
+      try {
+        const { data } = await api.get(
+          "/businesses/" + businessId + "/categories",
+          { params: { include_inactive: true } }
+        );
+        if (!cancelled) {
+          setCategories(Array.isArray(data?.categories) ? data.categories : []);
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          setError(requestError?.response?.data?.message || "Unable to load categories. Please try again.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    loadCategories();
+    return () => { cancelled = true; };
+  }, [businessId]);
 
   const activeCount = categories.filter(
     (category) => category.is_active
@@ -73,11 +108,11 @@ export default function Categories() {
         break;
 
       case "oldest":
-        result.sort((a, b) => a.id - b.id);
+        result.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
         break;
 
       default:
-        result.sort((a, b) => b.id - a.id);
+        result.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     }
 
     return result;
@@ -117,92 +152,90 @@ export default function Categories() {
     }));
   };
 
-  const saveCategory = (event) => {
+  const saveCategory = async (event) => {
     event.preventDefault();
-
     const name = form.name.trim();
-
     if (!name) {
       setError("Category name is required.");
       return;
     }
-
     const duplicate = categories.some(
-      (category) =>
-        category.name.toLowerCase() === name.toLowerCase() &&
-        category.id !== editingId
+      (category) => category.name.toLowerCase() === name.toLowerCase() && category.id !== editingId
     );
-
     if (duplicate) {
       setError("A category with this name already exists.");
       return;
     }
-
-    if (editingId) {
-      setCategories((previous) =>
-        previous.map((category) =>
-          category.id === editingId
-            ? {
-                ...category,
-                name,
-                description: form.description.trim(),
-                color: form.color,
-                is_active: form.is_active,
-              }
-            : category
-        )
-      );
-    } else {
-      setCategories((previous) => [
-        {
-          id: Date.now(),
-          name,
-          description: form.description.trim(),
-          color: form.color,
-          is_active: form.is_active,
-          product_count: 0,
-          created_at: new Date().toISOString(),
-        },
-        ...previous,
-      ]);
-    }
-
-    closeModal();
-  };
-
-  const toggleStatus = (category) => {
-    setCategories((previous) =>
-      previous.map((item) =>
-        item.id === category.id
-          ? {
-              ...item,
-              is_active: !item.is_active,
-            }
-          : item
-      )
-    );
-  };
-
-  const deleteCategory = (category) => {
-    if (category.product_count > 0) {
-      alert(
-        "This category contains products. Reassign those products before deleting the category."
-      );
+    if (!businessId) {
+      setError("Select a business before saving categories.");
       return;
     }
+    setSaving(true);
+    setError("");
+    const payload = {
+      name,
+      description: form.description.trim(),
+      color: form.color,
+      is_active: Boolean(form.is_active),
+    };
+    try {
+      const response = editingId
+        ? await api.put("/businesses/" + businessId + "/categories/" + editingId, payload)
+        : await api.post("/businesses/" + businessId + "/categories", payload);
+      const savedCategory = {
+        ...response.data.category,
+        product_count:
+          response.data.category?.product_count ??
+          categories.find((item) => item.id === editingId)?.product_count ??
+          0,
+      };
+      setCategories((previous) =>
+        editingId
+          ? previous.map((item) => item.id === editingId ? savedCategory : item)
+          : [savedCategory, ...previous]
+      );
+      if (selectedCategory?.id === editingId) setSelectedCategory(savedCategory);
+      setNotice(response.data?.message || "Category saved successfully.");
+      closeModal();
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || "Unable to save this category. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    const confirmed = window.confirm(
-      `Delete the category "${category.name}"?`
-    );
+  const toggleStatus = async (category) => {
+    if (!businessId) return;
+    try {
+      const { data } = await api.patch(
+        "/businesses/" + businessId + "/categories/" + category.id + "/status",
+        { is_active: !category.is_active }
+      );
+      const updated = { ...data.category, product_count: category.product_count || 0 };
+      setCategories((previous) => previous.map((item) => item.id === category.id ? updated : item));
+      if (selectedCategory?.id === category.id) setSelectedCategory(updated);
+      setNotice(data?.message || "Category status updated.");
+      setError("");
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || "Unable to update category status.");
+    }
+  };
 
-    if (!confirmed) return;
-
-    setCategories((previous) =>
-      previous.filter((item) => item.id !== category.id)
-    );
-
-    if (selectedCategory?.id === category.id) {
-      setSelectedCategory(null);
+  const deleteCategory = async (category) => {
+    if (category.product_count > 0) {
+      setError("This category contains products. Reassign those products before deleting it.");
+      return;
+    }
+    const confirmed = window.confirm('Delete the category "' + category.name + '"?');
+    if (!confirmed || !businessId) return;
+    try {
+      await api.delete("/businesses/" + businessId + "/categories/" + category.id);
+      setCategories((previous) => previous.filter((item) => item.id !== category.id));
+      if (selectedCategory?.id === category.id) setSelectedCategory(null);
+      setNotice("Category deleted successfully.");
+      setError("");
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || "Unable to delete this category.");
     }
   };
 
@@ -498,13 +531,15 @@ export default function Categories() {
         </button>
       </div>
 
-      {/* PREVIEW NOTICE */}
-      <div className="md-preview-banner" style={{ marginBottom: 19 }}>
-        <strong>Frontend preview mode.</strong>{" "}
-        Categories created here are temporary. Business-specific
-        database storage and product relationships will be connected
-        during backend integration.
-      </div>
+      {error && !showModal && (
+        <div className="md-preview-banner" role="alert" style={{ marginBottom: 14 }}>{error}</div>
+      )}
+      {notice && !error && (
+        <div className="md-preview-banner" role="status" style={{ marginBottom: 14 }}>{notice}</div>
+      )}
+      {loading && (
+        <div className="md-card" style={{ padding: 22, marginBottom: 18 }}>Loading business categories…</div>
+      )}
 
       {/* STATISTICS */}
       <div
@@ -627,7 +662,7 @@ export default function Categories() {
       </div>
 
       {/* CATEGORY GRID */}
-      {filteredCategories.length === 0 ? (
+      {!loading && filteredCategories.length === 0 ? (
         <div className="md-card md-empty">
           <div
             style={{
