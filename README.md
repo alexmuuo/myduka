@@ -329,7 +329,7 @@ To apply: back up the database, review the file, then run it in the Supabase SQL
 
 ## 11b. Phase 6 step A: Online shop catalogue
 
-The public shop lives at `/s/<shop-address>` (old `/store/<slug>` links redirect). It reads products from the fulfilment branch chosen by the owner under **Settings, Online shop**, priced from the next batch in stock. See `docs/STOREFRONT_DESIGN.md` for the decisions and remaining steps. Apply `backend/migrations/sql/0005_storefront_foundation.sql` before deploying. Not yet tested against a live database; cart and checkout are still browser-only until the order-placement step.
+The public shop lives at `/s/<shop-address>` (old `/store/<slug>` links redirect). It reads products from the fulfilment branch chosen by the owner under **Settings, Online shop**, priced from the next batch in stock. See `docs/STOREFRONT_DESIGN.md` for the decisions and remaining steps. Apply `backend/migrations/sql/0005_storefront_foundation.sql` before deploying. Guest checkout (pay on delivery or pickup) places orders through `place_online_order` (`0006_place_online_order.sql`), which reserves stock. Apply 0005 and 0006 before deploying. Owner confirm/cancel (step C) is not built yet, so do not open a shop to real customers first. SQL tests run in CI: `bash backend/tests/sql/run.sh` against an empty scratch PostgreSQL.
 
 ---
 
