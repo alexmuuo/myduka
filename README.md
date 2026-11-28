@@ -316,8 +316,8 @@ To apply: back up the database, review the file, then run it in the Supabase SQL
 `FRONTEND_URL` (invitation links), `INVITATION_TTL_DAYS` (1 to 30, default 7), `SUPABASE_SECRET_KEY` (resolve staff emails), and optional SMTP: `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER` (see `backend/mailer.py`).
 
 ### Verification status
-- Run: Python syntax/compile of all backend files, a static undefined-name check, JSX syntax check of the changed frontend files, and 28 unit tests (`python -m pytest backend/tests`) covering permissions, validators, invitation tokens and the mailer.
-- **Not run** (no packages or database in the build environment): Flask startup, route-level and tenant-isolation tests against a database, the invitation lifecycle end to end, the SQL migration, `npm run build` and ESLint. Treat those as untested until you run them.
+- Run: Python syntax/compile of all backend files, a static undefined-name check, JSX syntax check of the changed frontend files, and 39 tests (`python -m pytest backend/tests`): permissions, validators, invitation tokens, the mailer, and request-level tests of the authorization decorator (401/400/403, cross-business and URL-mismatch denial, suspended business) run against a real Flask app with the database and Supabase replaced by fakes.
+- **Not run** (no packages or database in the build environment): Flask startup, tests of real database queries (tenant scoping in the route handlers), the invitation lifecycle end to end, the SQL migration, `npm run build` and ESLint. Treat those as untested until you run them.
 
 ### Known limitations
 - The cashier workspace (`/cashier/*`) still uses the legacy cashier login; invited cashiers sign in through the Supabase staff login.
