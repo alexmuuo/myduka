@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 
 import { STORE_NAME } from "../config/store";
 import ThemeSwitcher from "./ThemeSwitcher";
+import { supabase } from "../supabaseClient";
 
 const links = [
   {
@@ -17,34 +18,9 @@ const links = [
     icon: "bi-receipt",
   },
   {
-    label: "Held Sales",
-    path: "/cashier/held-sales",
-    icon: "bi-pause-circle",
-  },
-  {
-    label: "Orders",
-    path: "/cashier/orders",
-    icon: "bi-box-seam",
-  },
-  {
-    label: "Deliveries",
-    path: "/cashier/deliveries",
-    icon: "bi-truck",
-  },
-  {
     label: "Stock",
     path: "/cashier/stock",
     icon: "bi-boxes",
-  },
-  {
-    label: "Stock History",
-    path: "/cashier/stock-history",
-    icon: "bi-clock-history",
-  },
-  {
-    label: "My Shift",
-    path: "/cashier/shift",
-    icon: "bi-clock",
   },
 ];
 
@@ -67,16 +43,24 @@ function CashierNavbar() {
     }
   }, [location.pathname]);
 
-  // Logout.
-  const handleLogout = () => {
-    const confirmed = window.confirm(
-      "Are you sure you want to log out?"
-    );
+  const cashier = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("cashier") || "null");
+    } catch {
+      return null;
+    }
+  })();
 
+  // Logout the shared Supabase session and clear the selected workspace.
+  const handleLogout = async () => {
+    const confirmed = window.confirm("Are you sure you want to log out?");
     if (!confirmed) return;
 
+    await supabase.auth.signOut();
     localStorage.removeItem("cashierToken");
     localStorage.removeItem("cashier");
+    localStorage.removeItem("mydukaBusinessId");
+    localStorage.removeItem("mydukaBranchId");
 
     navigate("/cashier-login", { replace: true });
   };
@@ -161,8 +145,8 @@ function CashierNavbar() {
                 </span>
 
                 <span className="md-cashier-profile-text">
-                  <strong>Cashier</strong>
-                  <small>Active Workspace</small>
+                  <strong>{cashier?.full_name || "Cashier"}</strong>
+                  <small>{cashier?.branch_name || "Active branch"}</small>
                 </span>
               </div>
 
@@ -213,7 +197,7 @@ function CashierNavbar() {
           align-items: center;
           justify-content: center;
           border-radius: 12px;
-          color: #fff;
+          color: var(--text-inverse);
           background: var(--primary);
           font-size: 18px;
         }
