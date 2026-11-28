@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 /*
   MYDUKA — INVENTORY MANAGEMENT
@@ -36,33 +37,29 @@ const quantity = (value) =>
     maximumFractionDigits: 3,
   });
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 const initialReceiptForm = {
   product: "",
   branch: "",
   quantity: "",
   buyingPrice: "",
   sellingPrice: "",
-  supplier: "",
-  receivedDate: today(),
-  reference: "",
-  notes: "",
-};
-
-const initialAdjustmentForm = {
-  product: "",
-  branch: "",
-  type: "increase",
-  quantity: "",
-  reason: "",
+  batchNumber: "",
+  expiryDate: "",
   reference: "",
   notes: "",
 };
 
 export default function Inventory() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [receipts, setReceipts] = useState([]);
-  const [adjustments, setAdjustments] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [branchOptions, setBranchOptions] = useState([]);
+  const [stockLevels, setStockLevels] = useState([]);
+  const [valuationRows, setValuationRows] = useState([]);
+  const [batchRows, setBatchRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [savingReceipt, setSavingReceipt] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const [activeTab, setActiveTab] = useState("overview");
   const [search, setSearch] = useState("");
@@ -70,91 +67,154 @@ export default function Inventory() {
   const [stockFilter, setStockFilter] = useState("all");
 
   const [showReceiptModal, setShowReceiptModal] = useState(false);
-  const [showAdjustmentModal, setShowAdjustmentModal] = useState(false);
   const [showReceiptDetails, setShowReceiptDetails] = useState(null);
 
   const [receiptForm, setReceiptForm] = useState(initialReceiptForm);
-  const [adjustmentForm, setAdjustmentForm] = useState(
-    initialAdjustmentForm
-  );
-
   const [receiptError, setReceiptError] = useState("");
-  const [adjustmentError, setAdjustmentError] = useState("");
-
   const [successMessage, setSuccessMessage] = useState("");
 
+  const loadInventory = useCallback(async () => {
+    if (!businessId) {
+      setLoadError("Select a business before managing inventory.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const base = "/businesses/" + businessId;
+      const [
+        productsResponse,
+        branchesResponse,
+        stockResponse,
+        valuationResponse,
+        batchesResponse,
+        receiptsResponse,
+      ] = await Promise.all([
+        api.get(base + "/products"),
+        api.get(base + "/branches"),
+        api.get(base + "/inventory/stock"),
+        api.get(base + "/inventory/valuation"),
+        api.get(base + "/inventory/batches", {
+          params: { include_empty: true, limit: 200 },
+        }),
+        api.get(base + "/inventory/receipts", {
+          params: { limit: 200 },
+        }),
+      ]);
+
+      const rawBatches = Array.isArray(batchesResponse.data?.batches)
+        ? batchesResponse.data.batches
+        : [];
+      const receiptHeaders = Array.isArray(receiptsResponse.data?.receipts)
+        ? receiptsResponse.data.receipts
+        : [];
+      const receiptMap = new Map(
+        receiptHeaders.map((receipt) => [receipt.id, receipt])
+      );
+
+      const normalizedBatches = rawBatches.map((batch) => {
+        const header = receiptMap.get(batch.receipt_id) || {};
+        return {
+          id: batch.id,
+          receiptId: batch.receipt_id,
+          product: batch.product_name || "Unknown product",
+          productId: batch.product_id,
+          branch: batch.branch_name || "Unknown branch",
+          branchId: batch.branch_id,
+          quantity: Number(batch.quantity_received || 0),
+          quantityRemaining: Number(batch.quantity_remaining || 0),
+          buyingPrice: Number(batch.buying_price || 0),
+          sellingPrice: Number(batch.selling_price || 0),
+          batchNumber: batch.batch_number || "",
+          expiryDate: batch.expiry_date || "",
+          receivedDate: batch.received_at,
+          createdAt: batch.received_at,
+          reference: header.reference || batch.batch_number || "",
+          supplier: header.supplier_name || "",
+          notes: header.notes || "",
+        };
+      });
+
+      setProducts(
+        Array.isArray(productsResponse.data?.products)
+          ? productsResponse.data.products
+          : []
+      );
+      setBranchOptions(
+        Array.isArray(branchesResponse.data?.branches)
+          ? branchesResponse.data.branches
+          : []
+      );
+      setStockLevels(
+        Array.isArray(stockResponse.data?.stock)
+          ? stockResponse.data.stock
+          : []
+      );
+      setValuationRows(
+        Array.isArray(valuationResponse.data?.valuation)
+          ? valuationResponse.data.valuation
+          : []
+      );
+      setBatchRows(rawBatches);
+      setReceipts(normalizedBatches);
+    } catch (requestError) {
+      setLoadError(
+        requestError?.response?.data?.message ||
+        "Unable to load inventory data. Check your business access and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadInventory();
+  }, [loadInventory]);
+
   const stockRecords = useMemo(() => {
-    const records = {};
+    return stockLevels.map((row) => {
+      const valuation = valuationRows.find(
+        (item) =>
+          item.product_id === row.product_id &&
+          item.branch_id === row.branch_id
+      );
+      const relatedBatches = batchRows.filter(
+        (item) =>
+          item.product_id === row.product_id &&
+          item.branch_id === row.branch_id
+      );
+      const latestBatch = relatedBatches.reduce((latest, item) => {
+        if (!latest) return item;
+        return new Date(item.received_at || 0) > new Date(latest.received_at || 0)
+          ? item
+          : latest;
+      }, null);
+      const currentQuantity = Number(row.quantity || 0);
+      const costValue = Number(valuation?.cost_value || 0);
 
-    const getKey = (product, branch) =>
-      `${product.trim().toLowerCase()}__${branch.trim().toLowerCase()}`;
-
-    receipts.forEach((receipt) => {
-      const key = getKey(receipt.product, receipt.branch);
-
-      if (!records[key]) {
-        records[key] = {
-          product: receipt.product,
-          branch: receipt.branch,
-          stock: 0,
-          totalBuyingValue: 0,
-          lastBuyingPrice: receipt.buyingPrice,
-          lastSellingPrice: receipt.sellingPrice,
-          lastReceived: receipt.receivedDate,
-          receipts: 0,
-        };
-      }
-
-      records[key].stock += receipt.quantity;
-      records[key].totalBuyingValue +=
-        receipt.quantity * receipt.buyingPrice;
-      records[key].lastBuyingPrice = receipt.buyingPrice;
-      records[key].lastSellingPrice = receipt.sellingPrice;
-      records[key].lastReceived = receipt.receivedDate;
-      records[key].receipts += 1;
+      return {
+        product: row.product_name || "Unknown product",
+        productId: row.product_id,
+        branch: row.branch_name || "Unknown branch",
+        branchId: row.branch_id,
+        stock: currentQuantity,
+        totalBuyingValue: costValue,
+        averageBuyingPrice: currentQuantity > 0 ? costValue / currentQuantity : 0,
+        lastBuyingPrice: Number(latestBatch?.buying_price || 0),
+        lastSellingPrice: Number(latestBatch?.selling_price || 0),
+        lastReceived: latestBatch?.received_at || "",
+        receipts: new Set(relatedBatches.map((item) => item.receipt_id)).size,
+      };
     });
+  }, [stockLevels, valuationRows, batchRows]);
 
-    adjustments.forEach((adjustment) => {
-      const key = getKey(adjustment.product, adjustment.branch);
-
-      if (!records[key]) {
-        records[key] = {
-          product: adjustment.product,
-          branch: adjustment.branch,
-          stock: 0,
-          totalBuyingValue: 0,
-          lastBuyingPrice: 0,
-          lastSellingPrice: 0,
-          lastReceived: "",
-          receipts: 0,
-        };
-      }
-
-      if (adjustment.type === "increase") {
-        records[key].stock += adjustment.quantity;
-      } else {
-        records[key].stock -= adjustment.quantity;
-      }
-    });
-
-    return Object.values(records).map((record) => ({
-      ...record,
-      stock: Math.max(0, record.stock),
-      averageBuyingPrice:
-        record.stock > 0
-          ? record.totalBuyingValue / record.stock
-          : 0,
-    }));
-  }, [receipts, adjustments]);
-
-  const branches = useMemo(() => {
-    return [
-      ...new Set([
-        ...receipts.map((item) => item.branch),
-        ...adjustments.map((item) => item.branch),
-      ]),
-    ].sort();
-  }, [receipts, adjustments]);
+  const branches = useMemo(
+    () => branchOptions.map((branch) => branch.name),
+    [branchOptions]
+  );
 
   const filteredStock = useMemo(() => {
     return stockRecords.filter((item) => {
@@ -186,9 +246,7 @@ export default function Inventory() {
     0
   );
 
-  const totalReceipts = receipts.length;
-
-  const totalAdjustments = adjustments.length;
+  const totalReceipts = new Set(receipts.map((item) => item.receiptId)).size;
 
   const ledger = useMemo(() => {
     const receiptEntries = receipts.map((item) => ({
@@ -197,16 +255,10 @@ export default function Inventory() {
       sortDate: item.createdAt,
     }));
 
-    const adjustmentEntries = adjustments.map((item) => ({
-      ...item,
-      entryType: "adjustment",
-      sortDate: item.createdAt,
-    }));
-
-    return [...receiptEntries, ...adjustmentEntries].sort(
+    return receiptEntries.sort(
       (a, b) => new Date(b.sortDate) - new Date(a.sortDate)
     );
-  }, [receipts, adjustments]);
+  }, [receipts]);
 
   const filteredLedger = ledger.filter((item) => {
     const term = search.toLowerCase();
@@ -234,140 +286,76 @@ export default function Inventory() {
     }));
   };
 
-  const updateAdjustmentForm = (field, value) => {
-    setAdjustmentForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
-
-  const submitReceipt = (event) => {
+  const submitReceipt = async (event) => {
     event.preventDefault();
     setReceiptError("");
 
-    const product = receiptForm.product.trim();
-    const branch = receiptForm.branch.trim();
-
+    const productId = receiptForm.product;
+    const branchId = receiptForm.branch;
     const qty = Number(receiptForm.quantity);
     const bp = Number(receiptForm.buyingPrice);
     const sp = Number(receiptForm.sellingPrice);
 
-    if (!product || !branch) {
-      setReceiptError("Enter both the product and receiving branch.");
+    if (!productId || !branchId) {
+      setReceiptError("Select both a product and receiving branch.");
       return;
     }
-
     if (!Number.isFinite(qty) || qty <= 0) {
       setReceiptError("Enter a valid quantity greater than zero.");
       return;
     }
-
     if (!Number.isFinite(bp) || bp < 0) {
       setReceiptError("Enter a valid buying price.");
       return;
     }
-
     if (!Number.isFinite(sp) || sp < 0) {
       setReceiptError("Enter a valid selling price.");
       return;
     }
-
-    if (!receiptForm.receivedDate) {
-      setReceiptError("Select the date stock was received.");
+    if (!businessId) {
+      setReceiptError("Select a business before receiving stock.");
       return;
     }
 
-    const newReceipt = {
-      id: `REC-${Date.now()}`,
-      product,
-      branch,
-      quantity: qty,
-      buyingPrice: bp,
-      sellingPrice: sp,
-      supplier: receiptForm.supplier.trim(),
-      receivedDate: receiptForm.receivedDate,
-      reference: receiptForm.reference.trim(),
-      notes: receiptForm.notes.trim(),
-      createdAt: new Date().toISOString(),
-    };
+    setSavingReceipt(true);
+    try {
+      const payload = {
+        branch_id: branchId,
+        reference: receiptForm.reference.trim() || null,
+        notes: receiptForm.notes.trim() || null,
+        items: [{
+          product_id: productId,
+          quantity: qty,
+          buying_price: bp,
+          selling_price: sp,
+          batch_number: receiptForm.batchNumber.trim() || null,
+          expiry_date: receiptForm.expiryDate || null,
+        }],
+      };
 
-    setReceipts((previous) => [...previous, newReceipt]);
-
-    setReceiptForm(initialReceiptForm);
-    setShowReceiptModal(false);
-
-    showSuccess("Stock received and receipt recorded successfully.");
-  };
-
-  const submitAdjustment = (event) => {
-    event.preventDefault();
-    setAdjustmentError("");
-
-    const product = adjustmentForm.product.trim();
-    const branch = adjustmentForm.branch.trim();
-    const qty = Number(adjustmentForm.quantity);
-
-    if (!product || !branch) {
-      setAdjustmentError("Enter the product and branch.");
-      return;
-    }
-
-    if (!Number.isFinite(qty) || qty <= 0) {
-      setAdjustmentError("Enter a valid adjustment quantity.");
-      return;
-    }
-
-    if (!adjustmentForm.reason.trim()) {
-      setAdjustmentError("Please provide a reason for this adjustment.");
-      return;
-    }
-
-    const existingStock = stockRecords.find(
-      (item) =>
-        item.product.toLowerCase() === product.toLowerCase() &&
-        item.branch.toLowerCase() === branch.toLowerCase()
-    );
-
-    if (
-      adjustmentForm.type === "decrease" &&
-      (!existingStock || existingStock.stock < qty)
-    ) {
-      setAdjustmentError(
-        "The adjustment quantity cannot exceed available stock."
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/inventory/receipts",
+        payload
       );
-      return;
+
+      await loadInventory();
+      setReceiptForm(initialReceiptForm);
+      setShowReceiptModal(false);
+      showSuccess(data?.message || "Stock received and batch recorded successfully.");
+    } catch (requestError) {
+      setReceiptError(
+        requestError?.response?.data?.message ||
+        "Unable to record this stock receipt. Please try again."
+      );
+    } finally {
+      setSavingReceipt(false);
     }
-
-    const newAdjustment = {
-      id: `ADJ-${Date.now()}`,
-      product,
-      branch,
-      type: adjustmentForm.type,
-      quantity: qty,
-      reason: adjustmentForm.reason.trim(),
-      reference: adjustmentForm.reference.trim(),
-      notes: adjustmentForm.notes.trim(),
-      createdAt: new Date().toISOString(),
-    };
-
-    setAdjustments((previous) => [...previous, newAdjustment]);
-
-    setAdjustmentForm(initialAdjustmentForm);
-    setShowAdjustmentModal(false);
-
-    showSuccess("Stock adjustment recorded successfully.");
   };
 
   const openReceiptModal = () => {
     setReceiptError("");
     setReceiptForm(initialReceiptForm);
     setShowReceiptModal(true);
-  };
-
-  const openAdjustmentModal = () => {
-    setAdjustmentError("");
-    setAdjustmentForm(initialAdjustmentForm);
-    setShowAdjustmentModal(true);
   };
 
   const formatDate = (date) => {
@@ -958,14 +946,17 @@ export default function Inventory() {
         <div>
           <h1 className="inv-title">Inventory</h1>
           <p className="inv-subtitle">
-            Manage stock across your branches, receive new stock and track
-            every stock movement.
+            Manage stock across your branches and preserve the exact prices recorded for every received batch.
           </p>
         </div>
 
         <div className="inv-actions">
-          <button className="inv-btn" onClick={openAdjustmentModal}>
-            ± Adjust Stock
+          <button
+            className="inv-btn"
+            disabled
+            title="A batch-safe adjustment endpoint has not been implemented yet."
+          >
+            ± Stock adjustments coming soon
           </button>
 
           <button
@@ -977,16 +968,18 @@ export default function Inventory() {
         </div>
       </div>
 
-      <div className="inv-preview">
-        <span>ⓘ</span>
-        <div>
-          <strong>Inventory preview mode</strong>
-          This page currently uses temporary frontend data. Products and
-          branches will be loaded from your business catalogue when backend
-          integration is implemented. Stock receipts and adjustments are
-          cleared when you refresh the page.
+      {loadError && (
+        <div className="inv-preview" role="alert">
+          <span>!</span>
+          <div>{loadError}</div>
         </div>
-      </div>
+      )}
+      {loading && (
+        <div className="inv-preview" role="status">
+          <span>…</span>
+          <div>Loading live stock levels, batches and valuation…</div>
+        </div>
+      )}
 
       <div className="inv-stats">
         <div className="inv-stat">
@@ -1008,12 +1001,12 @@ export default function Inventory() {
         </div>
 
         <div className="inv-stat">
-          <div className="inv-stat-label">Stock transactions</div>
+          <div className="inv-stat-label">Stock receipts</div>
           <div className="inv-stat-value">
-            {totalReceipts + totalAdjustments}
+            {totalReceipts}
           </div>
           <div className="inv-stat-note">
-            {totalReceipts} receipts · {totalAdjustments} adjustments
+            {totalReceipts} recorded receipts
           </div>
         </div>
       </div>
@@ -1185,7 +1178,7 @@ export default function Inventory() {
               <h3>No stock receipts yet</h3>
               <p>
                 Every new delivery will appear here with its own BP, SP,
-                quantity, supplier and reference details.
+                quantity, batch number, expiry date and reference details.
               </p>
               <button
                 className="inv-btn inv-btn-primary"
@@ -1205,7 +1198,7 @@ export default function Inventory() {
                     <th>Quantity</th>
                     <th>Buying price</th>
                     <th>Selling price</th>
-                    <th>Supplier</th>
+                    <th>Batch number</th>
                     <th>Date received</th>
                   </tr>
                 </thead>
@@ -1229,7 +1222,7 @@ export default function Inventory() {
                         <td>{quantity(item.quantity)}</td>
                         <td>KSh {money(item.buyingPrice)}</td>
                         <td>KSh {money(item.sellingPrice)}</td>
-                        <td>{item.supplier || "—"}</td>
+                        <td>{item.batchNumber || "—"}</td>
                         <td>{formatDate(item.receivedDate)}</td>
                       </tr>
                     ))}
@@ -1246,7 +1239,7 @@ export default function Inventory() {
             <div>
               <h3>Stock movement history</h3>
               <p>
-                A chronological record of receipts and manual adjustments.
+                A chronological record of stock receipts and their batch-level prices.
               </p>
             </div>
           </div>
@@ -1265,8 +1258,7 @@ export default function Inventory() {
               <div className="inv-empty-icon">◷</div>
               <h3>No stock movements recorded</h3>
               <p>
-                Stock receipts and adjustments will appear here as you
-                record inventory transactions.
+                Each received batch will appear here with its original buying and selling prices.
               </p>
             </div>
           ) : (
@@ -1337,7 +1329,7 @@ export default function Inventory() {
 
                         <td>
                           {isReceipt
-                            ? item.reference || item.supplier || "—"
+                            ? item.reference || item.batchNumber || "—"
                             : item.reason}
                         </td>
 
@@ -1396,36 +1388,42 @@ export default function Inventory() {
                   <label>
                     Product name <span>*</span>
                   </label>
-                  <input
-                    className="inv-input"
+                  <select
+                    className="inv-select"
                     value={receiptForm.product}
                     onChange={(event) =>
                       updateReceiptForm("product", event.target.value)
                     }
-                    placeholder="e.g. Tusker Lager"
                     required
-                  />
-                  <small>
-                    Will eventually be selected from your Products catalogue.
-                  </small>
+                  >
+                    <option value="">Select a product</option>
+                    {products.filter((product) => product.is_active).map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name}{product.sku ? " · " + product.sku : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Choose a product from this business catalogue.</small>
                 </div>
 
                 <div className="inv-field">
                   <label>
                     Receiving branch <span>*</span>
                   </label>
-                  <input
-                    className="inv-input"
+                  <select
+                    className="inv-select"
                     value={receiptForm.branch}
                     onChange={(event) =>
                       updateReceiptForm("branch", event.target.value)
                     }
-                    placeholder="e.g. Kisii Branch"
                     required
-                  />
-                  <small>
-                    Stock is recorded against the receiving branch.
-                  </small>
+                  >
+                    <option value="">Select receiving branch</option>
+                    {branchOptions.filter((branch) => branch.is_active).map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
+                  <small>Stock is recorded against the selected branch.</small>
                 </div>
 
                 <div className="inv-field">
@@ -1447,17 +1445,25 @@ export default function Inventory() {
                 </div>
 
                 <div className="inv-field">
-                  <label>
-                    Date received <span>*</span>
-                  </label>
+                  <label>Batch number</label>
+                  <input
+                    className="inv-input"
+                    value={receiptForm.batchNumber}
+                    onChange={(event) =>
+                      updateReceiptForm("batchNumber", event.target.value)
+                    }
+                    placeholder="Optional supplier batch number"
+                  />
+                </div>
+                <div className="inv-field">
+                  <label>Expiry date</label>
                   <input
                     className="inv-input"
                     type="date"
-                    value={receiptForm.receivedDate}
+                    value={receiptForm.expiryDate}
                     onChange={(event) =>
-                      updateReceiptForm("receivedDate", event.target.value)
+                      updateReceiptForm("expiryDate", event.target.value)
                     }
-                    required
                   />
                 </div>
 
@@ -1506,15 +1512,8 @@ export default function Inventory() {
                 </div>
 
                 <div className="inv-field">
-                  <label>Supplier</label>
-                  <input
-                    className="inv-input"
-                    value={receiptForm.supplier}
-                    onChange={(event) =>
-                      updateReceiptForm("supplier", event.target.value)
-                    }
-                    placeholder="Supplier name"
-                  />
+                  <label>Receipt date</label>
+                  <input className="inv-input" value="Recorded automatically when saved" disabled />
                 </div>
 
                 <div className="inv-field">
@@ -1555,183 +1554,9 @@ export default function Inventory() {
               <button
                 type="submit"
                 className="inv-btn inv-btn-primary"
+                disabled={savingReceipt}
               >
-                Save Stock Receipt
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* STOCK ADJUSTMENT MODAL */}
-
-      {showAdjustmentModal && (
-        <div
-          className="inv-modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowAdjustmentModal(false);
-            }
-          }}
-        >
-          <form className="inv-modal" onSubmit={submitAdjustment}>
-            <div className="inv-modal-header">
-              <div>
-                <h2>Adjust stock</h2>
-                <p>
-                  Record a stock correction with a reason. Every adjustment
-                  is added to the stock movement history.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className="inv-close"
-                onClick={() => setShowAdjustmentModal(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="inv-modal-body">
-              {adjustmentError && (
-                <div className="inv-error">{adjustmentError}</div>
-              )}
-
-              <div className="inv-form-grid">
-                <div className="inv-field">
-                  <label>
-                    Product name <span>*</span>
-                  </label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.product}
-                    onChange={(event) =>
-                      updateAdjustmentForm("product", event.target.value)
-                    }
-                    placeholder="Product name"
-                    required
-                  />
-                </div>
-
-                <div className="inv-field">
-                  <label>
-                    Branch <span>*</span>
-                  </label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.branch}
-                    onChange={(event) =>
-                      updateAdjustmentForm("branch", event.target.value)
-                    }
-                    placeholder="Branch name"
-                    required
-                  />
-                </div>
-
-                <div className="inv-field">
-                  <label>
-                    Adjustment type <span>*</span>
-                  </label>
-                  <select
-                    className="inv-select"
-                    value={adjustmentForm.type}
-                    onChange={(event) =>
-                      updateAdjustmentForm("type", event.target.value)
-                    }
-                  >
-                    <option value="increase">Increase stock</option>
-                    <option value="decrease">Decrease stock</option>
-                  </select>
-                </div>
-
-                <div className="inv-field">
-                  <label>
-                    Quantity <span>*</span>
-                  </label>
-                  <input
-                    className="inv-input"
-                    type="number"
-                    min="0.001"
-                    step="0.001"
-                    value={adjustmentForm.quantity}
-                    onChange={(event) =>
-                      updateAdjustmentForm("quantity", event.target.value)
-                    }
-                    placeholder="0.000"
-                    required
-                  />
-                </div>
-
-                <div className="inv-field full">
-                  <label>
-                    Reason for adjustment <span>*</span>
-                  </label>
-                  <select
-                    className="inv-select"
-                    value={adjustmentForm.reason}
-                    onChange={(event) =>
-                      updateAdjustmentForm("reason", event.target.value)
-                    }
-                    required
-                  >
-                    <option value="">Select a reason</option>
-                    <option value="Physical stock count correction">
-                      Physical stock count correction
-                    </option>
-                    <option value="Damaged goods">Damaged goods</option>
-                    <option value="Expired goods">Expired goods</option>
-                    <option value="Lost or missing stock">
-                      Lost or missing stock
-                    </option>
-                    <option value="Found stock">Found stock</option>
-                    <option value="Data entry correction">
-                      Data entry correction
-                    </option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div className="inv-field">
-                  <label>Reference number</label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.reference}
-                    onChange={(event) =>
-                      updateAdjustmentForm("reference", event.target.value)
-                    }
-                    placeholder="Optional reference"
-                  />
-                </div>
-
-                <div className="inv-field">
-                  <label>Additional notes</label>
-                  <input
-                    className="inv-input"
-                    value={adjustmentForm.notes}
-                    onChange={(event) =>
-                      updateAdjustmentForm("notes", event.target.value)
-                    }
-                    placeholder="Optional notes"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="inv-modal-footer">
-              <button
-                type="button"
-                className="inv-btn"
-                onClick={() => setShowAdjustmentModal(false)}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="inv-btn inv-btn-primary"
-              >
-                Save Adjustment
+                {savingReceipt ? "Saving receipt…" : "Save Stock Receipt"}
               </button>
             </div>
           </form>
@@ -1769,7 +1594,7 @@ export default function Inventory() {
             <div className="inv-modal-body">
               <div className="inv-detail-grid">
                 <div className="inv-detail">
-                  <div className="inv-detail-label">Receipt ID</div>
+                  <div className="inv-detail-label">Batch ID</div>
                   <div className="inv-detail-value">
                     {showReceiptDetails.id}
                   </div>
@@ -1840,9 +1665,21 @@ export default function Inventory() {
                 </div>
 
                 <div className="inv-detail">
-                  <div className="inv-detail-label">Supplier</div>
+                  <div className="inv-detail-label">Receipt ID</div>
                   <div className="inv-detail-value">
-                    {showReceiptDetails.supplier || "—"}
+                    {showReceiptDetails.receiptId || "—"}
+                  </div>
+                </div>
+                <div className="inv-detail">
+                  <div className="inv-detail-label">Batch number</div>
+                  <div className="inv-detail-value">
+                    {showReceiptDetails.batchNumber || "—"}
+                  </div>
+                </div>
+                <div className="inv-detail">
+                  <div className="inv-detail-label">Expiry date</div>
+                  <div className="inv-detail-value">
+                    {formatDate(showReceiptDetails.expiryDate)}
                   </div>
                 </div>
 
