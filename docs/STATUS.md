@@ -15,7 +15,8 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 | Reports: batch-costed POS profit, online order totals, inventory valuation | Merged (PR #9) |
 | Storefront catalogue: public shop API, owner "Online shop" settings, `/s/<slug>` | Merged (PR #10) |
 | Guest checkout: atomic order placement with stock reservation, pay on delivery or pickup | Merged (PR #11) |
-| Owner order fulfilment: confirm, progress, cancel, record payment, with batch-safe stock handling | In the order-fulfilment PR |
+| Owner order fulfilment: confirm, progress, cancel, record payment, with batch-safe stock handling | Merged (PR #12) |
+| In-app new-order alert: count of pending online orders on the admin navigation (refreshes every 30 s) | In the order-badge PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
 `0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`. Files are in `backend/migrations/sql/`.
@@ -35,14 +36,14 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 
 ## Known limits
 - M-Pesa and portion sales are disabled at the POS; online payment is recorded manually by the owner. There is no refund flow, so a paid order cannot be cancelled in the app.
-- Pending online orders hold stock until the owner confirms or cancels them; nobody is notified yet (no email or SMS), so the owner must check the Orders page.
+- Pending online orders hold stock until the owner confirms or cancels them. Owners and managers see a count badge on the admin navigation, but there is no email or SMS yet (that needs a provider choice), so someone has to have the admin open.
 - An owner who sells at the POS gets a `branch_staff` row created for that branch (the sales table requires one).
 - Storefront checkout is guest-only and pay on delivery or pickup; customer accounts are step B2.
 - Ten legacy route files are not registered and are not used: `admin_auth_routes`, `admin_pos_sales`, `admin_routes`, `cashier_routes`, `cashier_sales`, `customer_routes`, `message_routes`, `notification`, `order_routes`, `payment_routes`. They should be rewritten as business-scoped code or deleted.
 - ORM models for some tables are stale compared with the database (the database is the source of truth).
 
 ## Next
-1. Notifications for new orders (email or SMS) so owners do not have to watch the Orders page.
+1. Email or SMS alerts for new orders (needs a provider: for example Africa's Talking for SMS, or Resend/SMTP for email).
 2. Step B2: customer accounts per business, saved addresses, order history.
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.
