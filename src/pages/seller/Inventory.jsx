@@ -248,8 +248,6 @@ export default function Inventory() {
 
   const totalReceipts = new Set(receipts.map((item) => item.receiptId)).size;
 
-  const totalAdjustments = 0;
-
   const ledger = useMemo(() => {
     const receiptEntries = receipts.map((item) => ({
       ...item,
@@ -1180,7 +1178,7 @@ export default function Inventory() {
               <h3>No stock receipts yet</h3>
               <p>
                 Every new delivery will appear here with its own BP, SP,
-                quantity, supplier and reference details.
+                quantity, batch number, expiry date and reference details.
               </p>
               <button
                 className="inv-btn inv-btn-primary"
