@@ -1,7 +1,8 @@
 """Supabase-authenticated POS endpoints backed by immutable inventory batches."""
+import json
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request, g
@@ -9,10 +10,23 @@ from sqlalchemy import text
 
 from extensions import db
 from auth import business_permission_required, accessible_branch_ids
-from inventory_queries import NEXT_PRICE
 
 pos_bp = Blueprint("pos_bp", __name__)
 logger = logging.getLogger("myduka.pos")
+
+
+def _json_safe(value):
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, (Decimal,)):
+        return str(value)
+    if isinstance(value, (uuid.UUID,)):
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    return value
 
 
 def _error(message, status=400):
@@ -135,14 +149,16 @@ def _load_sale(business_id, sale_id):
         result["payments"][0]["payment_method"] if result["payments"] else None
     )
     result["payment_status"] = (
-        "paid" if Decimal(str(result["amount_paid"] or 0)) >= Decimal(str(result["total_amount"] or 0))
+        "voided" if result["status"] == "voided"
+        else "paid" if Decimal(str(result["amount_paid"] or 0)) >= Decimal(str(result["total_amount"] or 0))
         else "pending"
     )
     return result
 
 
 def _sale_summary_rows(business_id, branch_id=None, cashier_id=None,
-                       date_from=None, date_to=None, limit=50, offset=0):
+                       date_from=None, date_to=None, limit=50, offset=0,
+                       branch_ids=None):
     filters = ["s.business_id = :business_id"]
     params = {
         "business_id": business_id,
@@ -155,6 +171,9 @@ def _sale_summary_rows(business_id, branch_id=None, cashier_id=None,
     if cashier_id:
         filters.append("s.cashier_id = :cashier_id")
         params["cashier_id"] = cashier_id
+    if branch_ids is not None:
+        filters.append("s.branch_id = ANY(CAST(:branch_ids AS uuid[]))")
+        params["branch_ids"] = list(branch_ids)
     if date_from:
         filters.append("s.sold_at >= :date_from")
         params["date_from"] = date_from
@@ -256,7 +275,10 @@ def list_pos_products(business_id):
         next_price = item.get("next_batch_selling_price")
         item["price"] = next_price if next_price is not None else item["catalogue_price"]
         item["selling_price"] = item["price"]
-        item["stock"] = item["branch_stock"]
+        item["catalogue_stock_quantity"] = item["branch_stock"]
+        # Only the next-priced batch is sellable at the displayed price.
+        item["branch_stock"] = item["batch_quantity_remaining"]
+        item["stock"] = item["batch_quantity_remaining"]
         item["has_sellable_batch"] = item["batch_id"] is not None
         # Batch-level portion prices are not stored in stock_batches.
         # Hide portion selling until the batch schema supports it safely.
@@ -266,7 +288,7 @@ def list_pos_products(business_id):
 
     return jsonify({
         "status": "success",
-        "products": products,
+        "products": _json_safe(products),
         "branch": {"id": str(branch_id), "name": branch["name"]},
         "total": len(products),
     }), 200
@@ -340,15 +362,56 @@ def create_pos_sale(business_id):
 
         product = db.session.execute(
             text("""
-                SELECT p.id, p.name, p.sku, p.unit, p.is_active,
-                       nb.batch_id, nb.selling_price,
-                       nb.quantity_remaining
+                SELECT p.id, p.name, p.sku, p.unit, p.is_active
                 FROM public.products p
-                LEFT JOIN LATERAL public.next_batch_for_sale(
-                    p.business_id, :branch_id, p.id
-                ) nb ON TRUE
                 WHERE p.id = :product_id
                   AND p.business_id = :business_id
+            """),
+            {"business_id": business_id, "product_id": product_id},
+        ).mappings().first()
+
+        if not product or not product["is_active"]:
+            return _error(f"Sale item {index}: product not found or inactive.", 404)
+
+        # Serialize stock changes for this product/branch before selecting
+        # the price-bearing batch. Receipts, transfers and other sales all
+        # update this same branch_product_stock row.
+        stock_lock = db.session.execute(
+            text("""
+                SELECT quantity
+                FROM public.branch_product_stock
+                WHERE business_id = :business_id
+                  AND branch_id = :branch_id
+                  AND product_id = :product_id
+                FOR UPDATE
+            """),
+            {
+                "business_id": business_id,
+                "branch_id": branch_id,
+                "product_id": product_id,
+            },
+        ).first()
+        if not stock_lock:
+            return _error(
+                f"No branch stock record exists for {product['name']}.",
+                409
+            )
+
+        batch = db.session.execute(
+            text("""
+                SELECT b.id, b.selling_price, b.quantity_remaining
+                FROM public.stock_batches b
+                WHERE b.business_id = :business_id
+                  AND b.branch_id = :branch_id
+                  AND b.product_id = :product_id
+                  AND b.quantity_remaining > 0
+                ORDER BY
+                  (CASE WHEN public.inventory_policy(:business_id) = 'fefo'
+                        THEN b.expiry_date END) ASC NULLS LAST,
+                  b.received_at ASC,
+                  b.id ASC
+                LIMIT 1
+                FOR UPDATE
             """),
             {
                 "business_id": business_id,
@@ -357,16 +420,14 @@ def create_pos_sale(business_id):
             },
         ).mappings().first()
 
-        if not product or not product["is_active"]:
-            return _error(f"Sale item {index}: product not found or inactive.", 404)
-        if not product["batch_id"]:
+        if not batch:
             return _error(
                 f"No sellable batch is available for {product['name']}. "
                 "Receive stock before selling this product.",
                 409
             )
 
-        batch_available = Decimal(str(product["quantity_remaining"] or 0))
+        batch_available = Decimal(str(batch["quantity_remaining"] or 0))
         if quantity > batch_available:
             return _error(
                 f"{product['name']} has {batch_available} units remaining "
@@ -375,7 +436,7 @@ def create_pos_sale(business_id):
                 409
             )
 
-        unit_price = Decimal(str(product["selling_price"] or 0))
+        unit_price = Decimal(str(batch["selling_price"] or 0))
         if unit_price <= 0:
             return _error(
                 f"{product['name']} has no valid selling price on its next batch.",
@@ -399,7 +460,7 @@ def create_pos_sale(business_id):
 
     cash_received = data.get("cash_received", data.get("amount_paid", subtotal))
     try:
-        cash_received = Decimal(str(cash_received))
+        cash_received = Decimal(str(cash_received)).quantize(Decimal("0.01"))
         if not cash_received.is_finite() or cash_received < subtotal:
             return _error("Cash received must be at least the sale total.")
     except (InvalidOperation, ValueError, TypeError):
@@ -599,7 +660,7 @@ def list_my_pos_sales(business_id):
 
     return jsonify({
         "status": "success",
-        "sales": sales,
+        "sales": _json_safe(sales),
         "total": total,
         "limit": limit,
         "offset": offset,
@@ -627,9 +688,16 @@ def list_pos_sales(business_id):
     date_from = request.args.get("date_from")
     date_to = request.args.get("date_to")
 
-    rows, total = _sale_summary_rows(
-        business_id, branch_id, None, date_from, date_to, limit, offset
-    )
+    scope = accessible_branch_ids()
+    if scope is not None and branch_id is None:
+        rows, total = _sale_summary_rows(
+            business_id, None, None, date_from, date_to, limit, offset,
+            branch_ids=scope
+        )
+    else:
+        rows, total = _sale_summary_rows(
+            business_id, branch_id, None, date_from, date_to, limit, offset
+        )
     sales = [_load_sale(business_id, row["id"]) for row in rows]
 
     return jsonify({
@@ -762,7 +830,7 @@ def void_pos_sale(business_id, sale_id):
                 "user_id": g.current_user_id,
                 "sale_id": sale_id,
                 "old_values": '{"status":"completed"}',
-                "new_values": '{"status":"voided","reason":' + __import__("json").dumps(reason[:1000]) + '}',
+                "new_values": json.dumps({"status": "voided", "reason": reason[:1000]}),
             },
         )
 
