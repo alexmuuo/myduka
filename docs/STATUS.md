@@ -47,3 +47,6 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 2. Step B2: customer accounts per business, saved addresses, order history.
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.
+
+## New-order email alerts (29 Nov 2026)
+- `backend/order_notifications.py` emails the shop (storefront contact email, else the active owners' account emails) when an online order is placed. Best effort: it runs after the order commits, never fails the order, and does nothing until MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD are set on the backend. Unit-tested with fake mailers; no real SMTP delivery has been tested. SMS is not built yet.
