@@ -210,7 +210,7 @@ const styles = {
     marginTop: "24px",
     padding: "13px",
     background: "var(--primary)",
-    color: "var(--surface)",
+    color: "var(--text-inverse)",
     border: "none",
     borderRadius: "8px",
     fontSize: "16px",
