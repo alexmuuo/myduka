@@ -314,6 +314,7 @@ export default function StockTransfers() {
       "Transfer Date",
       "Status",
       "Created At",
+      "Completed At",
       "Notes",
     ];
 
@@ -981,8 +982,7 @@ export default function StockTransfers() {
         <div>
           <h1 className="st-title">Stock Transfers</h1>
           <p className="st-subtitle">
-            Move inventory between branches and track every transfer
-            from dispatch to receipt.
+            Move inventory between authorised branches while preserving each source batch's original cost, selling price and expiry.
           </p>
         </div>
 
@@ -1106,7 +1106,7 @@ export default function StockTransfers() {
 
             <p>
               {transfers.length === 0
-                ? "Create your first transfer to move products between branches. Every transfer will have its own reference and status history."
+                ? "Create your first transfer to move products between branches. Transfers execute immediately and preserve the original batch prices."
                 : "Try changing your search or filters."}
             </p>
 
