@@ -203,7 +203,7 @@ function SuperAdminNotifications() {
           display: flex;
           flex-direction: column;
           background: var(--sidebar-bg, #111827);
-          color: white;
+          color: var(--sidebar-text);
         }
 
         .sa-notifications-brand {
@@ -336,7 +336,7 @@ function SuperAdminNotifications() {
           place-items: center;
           border-radius: 50%;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
