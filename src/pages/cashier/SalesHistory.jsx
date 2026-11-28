@@ -29,6 +29,9 @@ setError("");
       throw new Error("Your cashier business or branch session has expired.");
     }
 
+    const startOfDay = filters.startDate
+      ? new Date(filters.startDate + "T00:00:00").toISOString()
+      : null;
     const nextDay = filters.endDate
       ? new Date(new Date(filters.endDate + "T00:00:00").getTime() + 86400000).toISOString()
       : null;
@@ -40,7 +43,7 @@ setError("");
           branch_id: branchId,
           limit: 20,
           offset: (requestedPage - 1) * 20,
-          ...(filters.startDate ? { date_from: filters.startDate + "T00:00:00" } : {}),
+          ...(startOfDay ? { date_from: startOfDay } : {}),
           ...(nextDay ? { date_to: nextDay } : {}),
         },
       }
