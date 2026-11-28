@@ -35,7 +35,7 @@ function getStockLimit(product) {
 export function CartProvider({ children }) {
   const location = useLocation();
 
-  const routeMatch = location.pathname.match(/^\/store\/([^/]+)/);
+  const routeMatch = location.pathname.match(/^\/(?:s|store)\/([^/]+)/);
   const routeStoreSlug = routeMatch
     ? decodeURIComponent(routeMatch[1])
     : null;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/api";
+import OnlineShopSettings from "./OnlineShopSettings";
 
 const styles = `
 .md-settings{width:100%;padding-bottom:30px;color:var(--text-primary,#172033)}
@@ -54,6 +55,7 @@ const styles = `
 const SECTIONS = [
   { id: "business", label: "Business information", icon: "▦" },
   { id: "store", label: "Store preferences", icon: "▣" },
+  { id: "shop", label: "Online shop", icon: "◈" },
   { id: "orders", label: "Orders & checkout", icon: "🛒" },
   { id: "notifications", label: "Notifications", icon: "♧" },
   { id: "security", label: "Security", icon: "♙" },
@@ -864,6 +866,14 @@ export default function Settings() {
         return renderBusinessInformation();
       case "store":
         return renderStorePreferences();
+      case "shop":
+        return (
+          <OnlineShopSettings
+            businessId={businessId}
+            onError={setError}
+            onSuccess={setSuccess}
+          />
+        );
       case "orders":
         return renderOrderPreferences();
       case "notifications":

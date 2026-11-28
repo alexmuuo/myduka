@@ -327,6 +327,12 @@ To apply: back up the database, review the file, then run it in the Supabase SQL
 
 ---
 
+## 11b. Phase 6 step A: Online shop catalogue
+
+The public shop lives at `/s/<shop-address>` (old `/store/<slug>` links redirect). It reads products from the fulfilment branch chosen by the owner under **Settings, Online shop**, priced from the next batch in stock. See `docs/STOREFRONT_DESIGN.md` for the decisions and remaining steps. Apply `backend/migrations/sql/0005_storefront_foundation.sql` before deploying. Not yet tested against a live database; cart and checkout are still browser-only until the order-placement step.
+
+---
+
 ## 12. Project Independence
 
 MyDuka is an independent SaaS project.

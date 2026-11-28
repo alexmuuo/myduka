@@ -1,6 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import {
+  fetchShop,
+  fetchShopProducts,
+  storeLoadError,
+  toStore,
+  toStoreProduct,
+} from "../../api/storefrontApi";
 
 const formatPrice = (amount, currency = "KES") => {
   return new Intl.NumberFormat("en-KE", {
@@ -587,22 +594,52 @@ export default function StorefrontHome() {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
 
-  /*
-   * Products and store branding will be loaded from the public
-   * business API during the backend integration phase.
-   *
-   * Keeping these arrays empty prevents displaying invented products.
-   */
-  const store = {
-    name: readableSlug(slug) || "Online Store",
-    description: "",
-    currency: "KES",
-    primaryColor: "#4f46e5",
-    secondaryColor: "#172033",
-    backgroundColor: "#f8fafc",
-  };
+  const [shop, setShop] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  const products = [];
+  // Shop branding and products come from the public storefront API. Nothing
+  // is invented: an unpublished or unknown shop shows an error instead.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setLoadError("");
+
+      try {
+        const [shopData, productData] = await Promise.all([
+          fetchShop(slug),
+          fetchShopProducts(slug, { limit: 100 }),
+        ]);
+
+        if (cancelled) return;
+        setShop(shopData);
+        setProducts((productData.products || []).map(toStoreProduct));
+      } catch (error) {
+        if (cancelled) return;
+        setShop(null);
+        setProducts([]);
+        setLoadError(storeLoadError(error));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const store = useMemo(
+    () => ({
+      ...toStore(shop, readableSlug(slug) || "Online Store"),
+    }),
+    [shop, slug]
+  );
 
   const activeProducts = useMemo(
     () => products.filter((product) => product.is_active !== false),
@@ -656,7 +693,7 @@ export default function StorefrontHome() {
       <header className="store-header">
         <div className="store-header-inner">
           <Link
-            to={`/store/${encodeURIComponent(slug)}`}
+            to={`/s/${encodeURIComponent(slug)}`}
             className="store-brand"
           >
             <span className="store-brand-icon">
@@ -780,7 +817,19 @@ export default function StorefrontHome() {
             ))}
           </div>
 
-          {filteredProducts.length > 0 ? (
+          {loading ? (
+            <div className="empty-products" role="status">
+              <h3>Loading products…</h3>
+            </div>
+          ) : loadError ? (
+            <div className="empty-products" role="alert">
+              <div className="empty-products-icon">
+                <i className="bi bi-shop-window" />
+              </div>
+              <h3>Shop unavailable</h3>
+              <p>{loadError}</p>
+            </div>
+          ) : filteredProducts.length > 0 ? (
             <div className="product-grid">
               {filteredProducts.map((product) => (
                 <article className="product-card" key={product.id}>
@@ -804,7 +853,7 @@ export default function StorefrontHome() {
                     <h3>
                       <Link
                         className="store-product-title-link"
-                        to={`/store/${encodeURIComponent(slug)}/products/${encodeURIComponent(product.id)}`}
+                        to={`/s/${encodeURIComponent(slug)}/products/${encodeURIComponent(product.id)}`}
                         state={{ product, store }}
                       >
                         {product.name}
@@ -816,7 +865,9 @@ export default function StorefrontHome() {
                     </p>
 
                     <div className="product-price">
-                      {formatPrice(product.price, store.currency)}
+                      {product.in_stock
+                        ? formatPrice(product.price, store.currency)
+                        : "Out of stock"}
                     </div>
 
                     {product.allow_portion_sales &&
@@ -834,7 +885,7 @@ export default function StorefrontHome() {
 
                     <Link
                       className="add-button"
-                      to={`/store/${encodeURIComponent(slug)}/products/${encodeURIComponent(product.id)}`}
+                      to={`/s/${encodeURIComponent(slug)}/products/${encodeURIComponent(product.id)}`}
                       state={{ product, store }}
                     >
                       View product
