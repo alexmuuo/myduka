@@ -135,7 +135,7 @@ const activities = [
 ];
 
 const subscriptionData = [
-  { name: "Starter", percentage: 38, color: "#64748b", count: 420 },
+  { name: "Starter", percentage: 38, color: "var(--text-secondary)", count: 420 },
   { name: "Professional", percentage: 43, color: "var(--primary)", count: 475 },
   { name: "Enterprise", percentage: 19, color: "var(--success)", count: 211 },
 ];
@@ -696,7 +696,7 @@ function SuperAdminDashboard() {
           min-width: 155px;
           border-radius: 50%;
           background: conic-gradient(
-            #64748b 0% 38%,
+            var(--text-secondary) 0% 38%,
             var(--primary) 38% 81%,
             var(--success) 81% 100%
           );
