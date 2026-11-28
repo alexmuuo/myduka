@@ -453,7 +453,7 @@ function SuperAdminBusinesses() {
           border-radius: 50%;
           display: grid;
           place-items: center;
-          color: white;
+          color: var(--text-inverse);
           background: var(--primary);
           font-weight: 800;
         }
