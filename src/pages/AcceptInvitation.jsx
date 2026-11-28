@@ -17,12 +17,14 @@ function readToken() {
 }
 
 const styles = {
-  page: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "var(--bg, #f5f6f8)" },
-  card: { width: "100%", maxWidth: 440, background: "var(--card, #fff)", color: "var(--text, #111)", borderRadius: 14, padding: 28, boxShadow: "0 10px 30px rgba(0,0,0,.08)" },
-  input: { width: "100%", padding: "10px 12px", margin: "6px 0 14px", borderRadius: 8, border: "1px solid #c9ced6", fontSize: 15, boxSizing: "border-box" },
-  btn: { width: "100%", padding: "11px 14px", borderRadius: 8, border: 0, background: "#1d4ed8", color: "#fff", fontSize: 15, cursor: "pointer" },
-  link: { background: "none", border: 0, color: "#1d4ed8", cursor: "pointer", padding: 0, fontSize: 14 },
-  alert: { padding: "10px 12px", borderRadius: 8, marginBottom: 14, fontSize: 14 },
+  page: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "var(--background, #f5f6f8)" },
+  card: { width: "100%", maxWidth: 440, background: "var(--surface, #fff)", color: "var(--text-primary, #172033)", border: "1px solid var(--border, #e2e8f0)", borderRadius: "var(--radius-lg, 14px)", padding: 28, boxShadow: "var(--shadow-md, 0 10px 30px rgba(0,0,0,.08))" },
+  input: { width: "100%", padding: "10px 12px", margin: "6px 0 14px", borderRadius: "var(--radius-md, 8px)", border: "1px solid var(--input-border, #c9ced6)", background: "var(--input-background, #fff)", color: "var(--input-text, #172033)", fontSize: 15, boxSizing: "border-box" },
+  btn: { width: "100%", padding: "11px 14px", borderRadius: "var(--radius-md, 8px)", border: 0, background: "var(--primary, #2563eb)", color: "var(--text-inverse, #fff)", fontSize: 15, cursor: "pointer" },
+  link: { background: "none", border: 0, color: "var(--primary, #2563eb)", cursor: "pointer", padding: 0, fontSize: 14 },
+  alert: { padding: "10px 12px", borderRadius: "var(--radius-md, 8px)", marginBottom: 14, fontSize: 14 },
+  error: { background: "var(--danger-bg, #fde8e8)", color: "var(--danger, #9b1c1c)" },
+  success: { background: "var(--success-bg, #e6f4ea)", color: "var(--success, #14532d)" },
 };
 
 export default function AcceptInvitation() {
@@ -169,8 +171,8 @@ export default function AcceptInvitation() {
             </p>
             <p style={{ fontSize: 14 }}>Invitation for: <strong>{invitation.email}</strong></p>
 
-            {error && <div role="alert" style={{ ...styles.alert, background: "#fde8e8", color: "#9b1c1c" }}>{error}</div>}
-            {notice && <div role="status" style={{ ...styles.alert, background: "#e6f4ea", color: "#14532d" }}>{notice}</div>}
+            {error && <div role="alert" style={{ ...styles.alert, ...styles.error }}>{error}</div>}
+            {notice && <div role="status" style={{ ...styles.alert, ...styles.success }}>{notice}</div>}
 
             {session && !wrongAccount && (
               <button style={styles.btn} onClick={accept} disabled={busy}>
