@@ -1028,12 +1028,15 @@ function CashierPOS() {
   // LOG OUT
   // ============================================================
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     pollingRef.current = false;
     pollingSaleRef.current = null;
 
+    await supabase.auth.signOut();
     localStorage.removeItem("cashierToken");
     localStorage.removeItem("cashier");
+    localStorage.removeItem("mydukaBusinessId");
+    localStorage.removeItem("mydukaBranchId");
 
     navigate("/cashier-login", { replace: true });
   };
