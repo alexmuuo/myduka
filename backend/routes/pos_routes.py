@@ -530,7 +530,7 @@ def create_pos_sale(business_id):
 
         settings = db.session.execute(
             text("""
-                SELECT receipt_prefix
+                SELECT settings #>> '{pos,receiptPrefix}' AS receipt_prefix
                 FROM public.business_settings
                 WHERE business_id = :business_id
             """),
