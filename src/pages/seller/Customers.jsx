@@ -189,7 +189,7 @@ export default function Customers() {
       return;
     }
 
-    if (email && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setFormError("Enter a valid email address.");
       return;
     }
