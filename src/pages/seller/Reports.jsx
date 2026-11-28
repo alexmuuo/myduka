@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const REPORT_TYPES = [
   { value: "overview", label: "Business Overview" },
@@ -312,6 +313,42 @@ function EmptyChart({ title, description }) {
   );
 }
 
+function BarList({ items = [], labelKey, valueKey, formatter = money }) {
+  if (!items.length) {
+    return (
+      <EmptyChart
+        title="No records in this period"
+        description="Results will appear here when the selected period contains business activity."
+      />
+    );
+  }
+
+  const max = Math.max(
+    1,
+    ...items.map((item) => Number(item[valueKey] || 0))
+  );
+
+  return (
+    <div className="mr-bars">
+      {items.slice(0, 10).map((item, index) => {
+        const value = Number(item[valueKey] || 0);
+        const width = Math.max(1, (value / max) * 100);
+        return (
+          <div className="mr-bar-row" key={item[labelKey] || index}>
+            <div className="mr-bar-label">
+              <span>{item[labelKey] || "Other"}</span>
+              <strong>{formatter(value)}</strong>
+            </div>
+            <div className="mr-bar-track">
+              <div className="mr-bar-fill" style={{ width: width + "%" }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function exportReport(reportType, data, filters) {
   const report = {
     report: REPORT_TYPES.find((item) => item.value === reportType)?.label,
@@ -334,7 +371,10 @@ function exportReport(reportType, data, filters) {
 }
 
 export default function Reports() {
-  const [data] = useState(INITIAL_DATA);
+  const businessId = localStorage.getItem("mydukaBusinessId");
+  const [data, setData] = useState(INITIAL_DATA);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [reportType, setReportType] = useState("overview");
   const [activeTab, setActiveTab] = useState("summary");
@@ -342,45 +382,121 @@ export default function Reports() {
   const [endDate, setEndDate] = useState("");
   const [branch, setBranch] = useState("all");
 
-  const totalSales = useMemo(
-    () => data.sales.reduce((sum, item) => sum + Number(item.total || 0), 0),
-    [data.sales]
-  );
+  const loadReports = useCallback(async () => {
+    if (!businessId) {
+      setError("Select a business before viewing reports.");
+      setLoading(false);
+      return;
+    }
 
-  const totalPOS = useMemo(
-    () => data.posSales.reduce((sum, item) => sum + Number(item.total || 0), 0),
-    [data.posSales]
-  );
+    setLoading(true);
+    setError("");
+    try {
+      const params = {};
+      if (branch !== "all") params.branch_id = branch;
+      if (startDate) {
+        params.date_from = new Date(startDate + "T00:00:00").toISOString();
+      }
+      if (endDate) {
+        const exclusiveEnd = new Date(
+          new Date(endDate + "T00:00:00").getTime() + 86400000
+        );
+        params.date_to = exclusiveEnd.toISOString();
+      }
 
-  const totalOrders = data.orders.length;
-  const totalPayments = data.payments.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0
-  );
+      const { data: response } = await api.get(
+        "/businesses/" + businessId + "/reports/overview",
+        { params }
+      );
 
-  const totalInventory = data.inventory.reduce(
-    (sum, item) => sum + Number(item.quantity || 0),
-    0
-  );
+      setData({
+        summary: response?.summary || {},
+        sales: Array.isArray(response?.sales) ? response.sales : [],
+        orders: Array.isArray(response?.orders) ? response.orders : [],
+        posSales: Array.isArray(response?.posSales) ? response.posSales : [],
+        inventory: Array.isArray(response?.inventory) ? response.inventory : [],
+        payments: Array.isArray(response?.payments) ? response.payments : [],
+        salesByChannel: Array.isArray(response?.salesByChannel) ? response.salesByChannel : [],
+        topProducts: Array.isArray(response?.topProducts) ? response.topProducts : [],
+        branchPerformance: Array.isArray(response?.branchPerformance) ? response.branchPerformance : [],
+        inventoryByCategory: Array.isArray(response?.inventoryByCategory) ? response.inventoryByCategory : [],
+        branches: Array.isArray(response?.branches) ? response.branches : [],
+      });
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+        "Unable to load reports. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId, branch, startDate, endDate]);
 
-  const combinedSales = totalSales + totalPOS;
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  const summary = data.summary || {};
+  const totalSales = Number(summary.online_revenue || 0);
+  const totalPOS = Number(summary.pos_revenue || 0);
+  const totalOrders = Number(summary.online_order_count || 0);
+  const totalPayments = Number(summary.total_collected || 0);
+  const totalInventory = Number(summary.inventory_units || 0);
+  const combinedSales = Number(summary.total_revenue || 0);
+  const grossProfit = Number(summary.pos_gross_profit || 0);
+  const inventoryValue = Number(summary.inventory_value || 0);
+  const lowStockCount = Number(summary.low_stock_count || 0);
 
   const reportRecords = useMemo(() => {
-    const source = {
-      overview: [
-        ...data.sales,
-        ...data.posSales,
-        ...data.orders,
-        ...data.inventory,
-        ...data.payments,
-      ],
-      sales: data.sales,
-      pos: data.posSales,
-      orders: data.orders,
-      inventory: data.inventory,
-      payments: data.payments,
-    };
+    const sales = data.sales.map((record) => ({
+      reference: record.date,
+      date: record.date,
+      description: `${record.pos_count || 0} POS / ${record.online_count || 0} online transactions`,
+      amount: record.total_revenue,
+      quantity: record.transaction_count,
+      status: "Daily total",
+    }));
+    const pos = data.posSales.map((record) => ({
+      reference: record.sale_number,
+      date: record.date,
+      description: [record.branch_name, record.cashier_name].filter(Boolean).join(" · "),
+      amount: record.amount,
+      quantity: record.item_count,
+      status: record.status,
+    }));
+    const orders = data.orders.map((record) => ({
+      reference: record.order_number,
+      date: record.date,
+      description: [record.customer_name, record.branch_name].filter(Boolean).join(" · "),
+      amount: record.amount,
+      quantity: record.item_count,
+      status: record.status,
+    }));
+    const inventory = data.inventory.map((record) => ({
+      reference: record.product_name,
+      date: record.updated_at,
+      description: [record.category, record.branch_name].filter(Boolean).join(" · "),
+      amount: record.inventory_value,
+      quantity: record.quantity,
+      status: record.is_low_stock ? "Low stock" : "Available",
+    }));
+    const payments = data.payments.map((record) => ({
+      reference: record.payment_method,
+      date: "—",
+      description: "Recorded payment method",
+      amount: record.amount,
+      quantity: record.transaction_count,
+      status: "Recorded",
+    }));
 
+    const source = {
+      overview: [...sales, ...pos, ...orders, ...inventory, ...payments],
+      sales,
+      pos,
+      orders,
+      inventory,
+      payments,
+    };
     return source[reportType] || [];
   }, [data, reportType]);
 
@@ -397,6 +513,19 @@ export default function Reports() {
     setEndDate("");
     setBranch("all");
   }
+
+  const selectedBranchName =
+    branch === "all"
+      ? "All branches"
+      : data.branches.find((item) => item.id === branch)?.name || "Selected branch";
+
+  const reportSummaryText = {
+    sales: `Online revenue: ${money(totalSales)}. Combined POS and online revenue: ${money(combinedSales)}.`,
+    pos: `POS revenue: ${money(totalPOS)}. Batch-costed POS gross profit: ${money(grossProfit)}.`,
+    orders: `${totalOrders} online orders recorded. Online order revenue: ${money(totalSales)}.`,
+    inventory: `Inventory valuation: ${money(inventoryValue)} across ${totalInventory.toLocaleString("en-KE")} units, with ${lowStockCount} low-stock products.`,
+    payments: `${money(totalPayments)} collected across recorded POS and online payment transactions.`,
+  };
 
   const reportHeading =
     REPORT_TYPES.find((item) => item.value === reportType)?.label ||
