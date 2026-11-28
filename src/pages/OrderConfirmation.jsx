@@ -9,7 +9,7 @@ function OrderConfirmation() {
     order?.store_slug ||
     "";
 
-  const storePath = storeSlug ? `/store/${storeSlug}` : "/";
+  const storePath = storeSlug ? `/s/${storeSlug}` : "/";
 
   const styles = `
     .md-confirmation {

@@ -9,6 +9,7 @@ import {
   Navigate,
   Outlet,
   useLocation,
+  useParams,
   Link,
 } from "react-router-dom";
 
@@ -93,6 +94,19 @@ function getLazyPage(file) {
   lazyPageCache.set(matchedPath, LazyPage);
 
   return LazyPage;
+}
+
+// Old shop links (/store/<slug>) keep working and land on /s/<slug>.
+function StoreRedirect({ withProduct = false }) {
+  const { slug, productId } = useParams();
+  const base = `/s/${encodeURIComponent(slug)}`;
+
+  return (
+    <Navigate
+      to={withProduct ? `${base}/products/${encodeURIComponent(productId)}` : base}
+      replace
+    />
+  );
 }
 
 function AutoPage({ file, title }) {
@@ -239,8 +253,15 @@ function App() {
             CUSTOMER STOREFRONT
         ================================================= */}
 
+        <Route path="/store/:slug" element={<StoreRedirect />} />
+
         <Route
-          path="/store/:slug"
+          path="/store/:slug/products/:productId"
+          element={<StoreRedirect withProduct />}
+        />
+
+        <Route
+          path="/s/:slug"
           element={
             <AutoPage
               file="./pages/storefront/StorefrontHome.jsx"
@@ -250,7 +271,7 @@ function App() {
         />
 
         <Route
-          path="/store/:slug/products/:productId"
+          path="/s/:slug/products/:productId"
           element={
             <AutoPage
               file="./pages/storefront/StorefrontProductDetails.jsx"

@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import {
+  fetchShop,
+  fetchShopProduct,
+  toStore,
+  toStoreProduct,
+} from "../../api/storefrontApi";
 
 const styles = `
 .md-store-product { min-height: 75vh; padding: 34px 20px 70px; background: #f8fafc; color: #172033; }
@@ -32,6 +38,7 @@ const styles = `
 .md-store-product-quantity input { width:100%; min-width:0; border:0; outline:0; color:#172033; text-align:center; font-weight:750; appearance:textfield; }
 .md-store-product-quantity input::-webkit-inner-spin-button,.md-store-product-quantity input::-webkit-outer-spin-button { appearance:none; margin:0; }
 .md-store-product-add { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:54px; margin-top:18px; border:0; border-radius:11px; background:var(--product-primary); color:#fff; cursor:pointer; font-size:14px; font-weight:800; transition:transform .2s,opacity .2s; }
+.md-store-product-add:disabled { background:#b8c0cc; cursor:not-allowed; transform:none; }
 .md-store-product-add:hover { transform:translateY(-1px); opacity:.93; }
 .md-store-product-success { margin-top:13px; padding:14px; border:1px solid #b7e4c7; border-radius:10px; background:#effbf3; color:#176b38; font-size:13px; }
 .md-store-product-success a { display:inline-block; margin-left:7px; color:#176b38; font-weight:800; }
@@ -57,8 +64,38 @@ export default function StorefrontProductDetails() {
   const { slug, productId } = useParams();
   const location = useLocation();
   const { addToCart } = useCart();
-  const product = location.state?.product || null;
-  const store = location.state?.store || {};
+  const [product, setProduct] = useState(location.state?.product || null);
+  const [store, setStore] = useState(location.state?.store || {});
+  const [loading, setLoading] = useState(false);
+
+  // Opening a product link directly (no state from the shop page) loads it
+  // from the public storefront API.
+  useEffect(() => {
+    if (product && String(product.id) === String(productId)) return undefined;
+
+    let cancelled = false;
+    setLoading(true);
+
+    Promise.all([fetchShopProduct(slug, productId), fetchShop(slug)])
+      .then(([productData, shopData]) => {
+        if (cancelled) return;
+        setProduct(toStoreProduct(productData));
+        setStore(toStore(shopData, slug));
+      })
+      .catch(() => {
+        if (!cancelled) setProduct(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, productId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const inStock = product ? product.in_stock !== false : false;
+  const stockLimit = Number(product?.available_quantity ?? Infinity);
   const [purchaseType, setPurchaseType] = useState("unit");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
@@ -75,7 +112,7 @@ export default function StorefrontProductDetails() {
   const image = typeof product?.image === "string" ? product.image : "";
 
   const addProduct = () => {
-    if (!product || quantity < 1) return;
+    if (!product || !inStock || quantity < 1 || quantity > stockLimit) return;
     const cartLine = {
       ...product,
       id: `${product.id}::${purchaseType}`,
@@ -95,7 +132,7 @@ export default function StorefrontProductDetails() {
       <style>{styles}</style>
       <div className="md-store-product-inner">
         <nav className="md-store-product-crumbs" aria-label="Breadcrumb">
-          <Link to={`/store/${encodeURIComponent(slug)}`}>Store</Link>
+          <Link to={`/s/${encodeURIComponent(slug)}`}>Store</Link>
           <span>/</span>
           <span>{product?.name || "Product details"}</span>
         </nav>
@@ -103,9 +140,9 @@ export default function StorefrontProductDetails() {
         {!product || String(product.id) !== String(productId) ? (
           <section className="md-store-product-empty">
             <i className="bi bi-box-seam" aria-hidden="true" />
-            <h1>Product details aren't available</h1>
-            <p>Return to this store and open the product from its listing. Product information will also load directly from the store catalogue when backend integration is completed.</p>
-            <Link className="md-store-product-back" to={`/store/${encodeURIComponent(slug)}`}>
+            <h1>{loading ? "Loading product…" : "Product details aren't available"}</h1>
+            <p>This product could not be found in the store catalogue. Return to the store to browse available products.</p>
+            <Link className="md-store-product-back" to={`/s/${encodeURIComponent(slug)}`}>
               <i className="bi bi-arrow-left" /> Back to store
             </Link>
           </section>
@@ -119,8 +156,8 @@ export default function StorefrontProductDetails() {
               {product.category && <span className="md-store-product-category">{product.category}</span>}
               <h1>{product.name}</h1>
               <div className="md-store-product-price">
-                {formatPrice(selectedPrice, store.currency || "KES")}
-                <span className="md-store-product-unit"> / {selectedUnit}</span>
+                {inStock ? formatPrice(selectedPrice, store.currency || "KES") : "Out of stock"}
+                {inStock && <span className="md-store-product-unit"> / {selectedUnit}</span>}
               </div>
 
               <div className="md-store-product-description">
@@ -149,8 +186,13 @@ export default function StorefrontProductDetails() {
                 <button type="button" aria-label="Increase quantity" onClick={() => { setQuantity((value) => value + 1); setAdded(false); }}>+</button>
               </div>
 
-              <button type="button" className="md-store-product-add" onClick={addProduct}>
-                <i className="bi bi-bag-plus" /> Add to cart · {formatPrice(total, store.currency || "KES")}
+              <button type="button" className="md-store-product-add" onClick={addProduct} disabled={!inStock || quantity > stockLimit}>
+                <i className="bi bi-bag-plus" />{" "}
+                {!inStock
+                  ? "Out of stock"
+                  : quantity > stockLimit
+                    ? `Only ${stockLimit} available`
+                    : `Add to cart · ${formatPrice(total, store.currency || "KES")}`}
               </button>
 
               {added && (

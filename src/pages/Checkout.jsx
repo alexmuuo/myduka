@@ -637,7 +637,7 @@ export default function Checkout() {
     cartItems.find((item) => item.currency)?.currency || "KES";
 
   const storePath = activeStoreSlug
-    ? `/store/${encodeURIComponent(activeStoreSlug)}`
+    ? `/s/${encodeURIComponent(activeStoreSlug)}`
     : "/";
 
   const storeName =

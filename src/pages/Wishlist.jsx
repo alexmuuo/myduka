@@ -305,7 +305,7 @@ export default function Wishlist() {
             <Link
               to={
                 storeSlug && storeSlug !== "default"
-                  ? `/store/${encodeURIComponent(storeSlug)}`
+                  ? `/s/${encodeURIComponent(storeSlug)}`
                   : "/"
               }
               className="md-wishlist-shop"
@@ -357,7 +357,7 @@ export default function Wishlist() {
 
                   <Link
                     className="md-wishlist-view"
-                    to={`/store/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(product.id)}`}
+                    to={`/s/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(product.id)}`}
                     state={{ product }}
                   >
                     View product

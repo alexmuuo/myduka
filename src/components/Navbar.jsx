@@ -435,7 +435,7 @@ function Navbar() {
 
   const storeSlug = activeStoreSlug || "";
   const storeHome = storeSlug
-    ? `/store/${encodeURIComponent(storeSlug)}`
+    ? `/s/${encodeURIComponent(storeSlug)}`
     : "/";
 
   const storeName = storeSlug

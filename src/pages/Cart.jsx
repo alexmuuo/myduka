@@ -330,7 +330,7 @@ function Cart() {
   const [cartError, setCartError] = useState("");
 
   const storePath = activeStoreSlug
-    ? `/store/${encodeURIComponent(activeStoreSlug)}`
+    ? `/s/${encodeURIComponent(activeStoreSlug)}`
     : "/";
 
   const formatPrice = (amount) =>

@@ -251,17 +251,17 @@ Supabase provides the PostgreSQL database and authentication services.
 
 ## 10. Development Roadmap
 
-MyDuka development follows this order (see `docs/AUDIT.md` for the current repository status):
+MyDuka development follows this order (see `docs/STATUS.md` for the current state and `docs/AUDIT.md` for the original audit):
 
 1. Repository and backend audit (done, `docs/AUDIT.md`).
-2. Authentication and business registration, with reproducible migrations.
-3. Core business backend: business profile, branches, staff and roles (**Phase 2, implemented, see section 11**), then products, categories, inventory.
-4. Batch-based inventory: receipts, batches, deductions, transfers, historical costing.
-5. Sales and POS.
-6. Customer commerce: storefront, orders, per-business customer accounts.
-7. Reports and Super Admin analytics.
+2. Authentication and business registration, with reproducible migrations (done).
+3. Core business backend: business profile, branches, staff and roles (done, section 11), products and categories (done).
+4. Batch-based inventory: receipts, batches, deductions, transfers, historical costing (done).
+5. Sales and POS: cash sales and voids against batches (done; M-Pesa and portion sales disabled for now).
+6. Customer commerce: storefront catalogue (step A built, `docs/STOREFRONT_DESIGN.md`), then customer accounts, checkout and order placement.
+7. Reports and Super Admin analytics (business reports done; Super Admin analytics pending).
 8. External integrations (M-Pesa, email, notifications).
-9. Frontend-backend integration.
+9. Frontend-backend integration (ongoing, module by module).
 10. End-to-end testing.
 11. Production readiness.
 12. MyDuka Academy.
@@ -272,7 +272,7 @@ MyDuka development follows this order (see `docs/AUDIT.md` for the current repos
 
 ## 11. Phase 2: Business Foundation
 
-**Status.** Phase 1 (authentication and business registration) is complete. Phase 2 code is written and merged, but it has **not** been run against a database or a running server (see *Verification status* below).
+**Status.** Phase 1 (authentication and business registration) is complete. Phase 2 is merged and its tests and builds run in CI, but it has **not** been exercised against a live database (see *Verification status* below).
 
 ### What it adds
 - **Business profile**: `GET/PUT /api/businesses/<business_id>` (name, slug, contact details, description, website, city, region, country, map position). Owner-only update, with slug uniqueness.
@@ -316,14 +316,20 @@ To apply: back up the database, review the file, then run it in the Supabase SQL
 `FRONTEND_URL` (invitation links), `INVITATION_TTL_DAYS` (1 to 30, default 7), `SUPABASE_SECRET_KEY` (resolve staff emails), and optional SMTP: `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER` (see `backend/mailer.py`).
 
 ### Verification status
-- Run: Python syntax/compile of all backend files, a static undefined-name check, JSX syntax check of the changed frontend files, and 39 tests (`python -m pytest backend/tests`): permissions, validators, invitation tokens, the mailer, and request-level tests of the authorization decorator (401/400/403, cross-business and URL-mismatch denial, suspended business) run against a real Flask app with the database and Supabase replaced by fakes.
-- **Not run** (no packages or database in the build environment): Flask startup, tests of real database queries (tenant scoping in the route handlers), the invitation lifecycle end to end, the SQL migration, `npm run build` and ESLint. Treat those as untested until you run them.
+- Run (and now repeated by GitHub Actions on every push and pull request, together with the production frontend build): Python compile of all backend files and the backend tests (`python -m pytest backend/tests`): permissions, validators, invitation tokens, the mailer, and request-level tests of the authorization decorator (401/400/403, cross-business and URL-mismatch denial, suspended business) run against a real Flask app with the database and Supabase replaced by fakes.
+- **Not run:** tests of real database queries (tenant scoping in the route handlers), the invitation lifecycle end to end, the SQL migrations, and ESLint. CI does not run a database. Treat those as untested until a live smoke test has been done.
 
 ### Known limitations
-- The cashier workspace (`/cashier/*`) still uses the legacy cashier login; invited cashiers sign in through the Supabase staff login.
+- The cashier workspace (`/cashier/*`) now signs in through the Supabase staff login.
 - Settings update is owner-only (Phase 1 also allowed legacy admins). Legacy `admin` members cannot change branch status.
 - Invited people must confirm their email before they can accept.
-- Eleven legacy route files remain unregistered (see `docs/AUDIT.md`).
+- Ten legacy route files remain unregistered (see `docs/STATUS.md`); the new business-scoped modules replace them.
+
+---
+
+## 11b. Phase 6 step A: Online shop catalogue
+
+The public shop lives at `/s/<shop-address>` (old `/store/<slug>` links redirect). It reads products from the fulfilment branch chosen by the owner under **Settings, Online shop**, priced from the next batch in stock. See `docs/STOREFRONT_DESIGN.md` for the decisions and remaining steps. Apply `backend/migrations/sql/0005_storefront_foundation.sql` before deploying. Not yet tested against a live database; cart and checkout are still browser-only until the order-placement step.
 
 ---
 
