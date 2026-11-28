@@ -309,7 +309,7 @@ function SuperAdminBusinesses() {
           width: 250px;
           flex-shrink: 0;
           background: var(--sidebar-bg, #111827);
-          color: #f8fafc;
+          color: var(--sidebar-text);
           display: flex;
           flex-direction: column;
           padding: 25px 16px;
@@ -321,7 +321,7 @@ function SuperAdminBusinesses() {
           align-items: center;
           gap: 11px;
           padding: 0 10px 30px;
-          border-bottom: 1px solid rgba(255,255,255,0.10);
+          border-bottom: 1px solid var(--sidebar-border);
           margin-bottom: 25px;
         }
 
@@ -331,7 +331,7 @@ function SuperAdminBusinesses() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          background: #2563eb;
+          background: var(--primary);
           font-size: 19px;
           font-weight: 800;
         }
@@ -344,7 +344,7 @@ function SuperAdminBusinesses() {
 
         .super-business-brand small {
           display: block;
-          color: #94a3b8;
+          color: var(--sidebar-text);
           font-size: 10px;
           margin-top: 3px;
           letter-spacing: 1.2px;
@@ -353,7 +353,7 @@ function SuperAdminBusinesses() {
         .super-business-nav-label {
           padding: 0 12px;
           margin-bottom: 12px;
-          color: #64748b;
+          color: var(--sidebar-text);
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.4px;
@@ -373,7 +373,7 @@ function SuperAdminBusinesses() {
           padding: 12px;
           border-radius: 9px;
           text-decoration: none;
-          color: #aebaca;
+          color: var(--sidebar-text);
           font-size: 13px;
           font-weight: 600;
           transition: 0.2s ease;
@@ -381,12 +381,12 @@ function SuperAdminBusinesses() {
 
         .super-business-nav a:hover,
         .super-business-nav a.active {
-          color: #fff;
-          background: rgba(59,130,246,0.19);
+          color: var(--sidebar-text-active);
+          background: var(--sidebar-hover);
         }
 
         .super-business-nav a.active {
-          box-shadow: inset 3px 0 #60a5fa;
+          box-shadow: inset 3px 0 var(--sidebar-text-active);
         }
 
         .super-business-nav-icon {
@@ -398,8 +398,8 @@ function SuperAdminBusinesses() {
         .super-business-sidebar-bottom {
           margin-top: auto;
           padding: 18px 11px 0;
-          border-top: 1px solid rgba(255,255,255,0.10);
-          color: #94a3b8;
+          border-top: 1px solid var(--sidebar-border);
+          color: var(--sidebar-text);
           font-size: 11px;
           line-height: 1.7;
         }
@@ -454,7 +454,7 @@ function SuperAdminBusinesses() {
           display: grid;
           place-items: center;
           color: white;
-          background: #2563eb;
+          background: var(--primary);
           font-weight: 800;
         }
 
