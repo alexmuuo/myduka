@@ -1292,7 +1292,7 @@ export default function Customers() {
                 className="md-customers-btn danger"
                 onClick={() => deleteCustomer(selectedCustomer)}
               >
-                Delete
+                Archive customer
               </button>
             </div>
           </div>
