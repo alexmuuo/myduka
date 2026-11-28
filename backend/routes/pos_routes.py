@@ -617,7 +617,7 @@ def create_pos_sale(business_id):
         return jsonify({
             "status": "success",
             "message": "Sale completed successfully.",
-            "sale": sale,
+            "sale": _json_safe(sale),
         }), 201
 
     except Exception as exc:
@@ -652,9 +652,11 @@ def list_my_pos_sales(business_id):
     date_from = request.args.get("date_from")
     date_to = request.args.get("date_to")
 
+    scope = accessible_branch_ids()
     rows, total = _sale_summary_rows(
         business_id, branch_id, g.current_user_id,
-        date_from, date_to, limit, offset
+        date_from, date_to, limit, offset,
+        branch_ids=scope
     )
     sales = [_load_sale(business_id, row["id"]) for row in rows]
 
@@ -702,7 +704,7 @@ def list_pos_sales(business_id):
 
     return jsonify({
         "status": "success",
-        "sales": sales,
+        "sales": _json_safe(sales),
         "total": total,
         "limit": limit,
         "offset": offset,
@@ -727,7 +729,7 @@ def get_pos_sale(business_id, sale_id):
     if denied:
         return denied
 
-    return jsonify({"status": "success", "sale": sale}), 200
+    return jsonify({"status": "success", "sale": _json_safe(sale)}), 200
 
 
 @pos_bp.route(
@@ -839,7 +841,7 @@ def void_pos_sale(business_id, sale_id):
         return jsonify({
             "status": "success",
             "message": "Sale voided and original batch stock restored.",
-            "sale": updated,
+            "sale": _json_safe(updated),
         }), 200
 
     except Exception:
