@@ -205,7 +205,6 @@ app.register_blueprint(profile_bp)
 app.register_blueprint(category_bp)
 app.register_blueprint(inventory_bp)
 app.register_blueprint(staff_bp)
-app.register_blueprint(pos_bp)
 
 
 # ============================================================
