@@ -70,9 +70,7 @@ setError("");
     setLoading(false);
   }
 },
-[]
-
-
+[businessId, branchId]
 );
 
 useEffect(() => {
