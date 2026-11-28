@@ -116,7 +116,7 @@ const styles = `
 .md-reports .mr-primary {
   background: var(--primary-color, #2563eb);
   border-color: var(--primary-color, #2563eb);
-  color: #fff;
+  color: var(--text-inverse);
 }
 .md-reports .mr-btn:disabled {
   opacity: .5;
@@ -563,9 +563,9 @@ export default function Reports() {
       : data.branches.find((item) => item.id === branch)?.name || "Selected branch";
 
   const reportSummaryText = {
-    sales: `Online revenue: ${money(totalSales)}. Combined POS and online revenue: ${money(combinedSales)}.`,
+    sales: `Online order value: ${money(totalSales)}. POS revenue: ${money(totalPOS)}. Combined value: ${money(combinedSales)}.`,
     pos: `POS revenue: ${money(totalPOS)}. Batch-costed POS gross profit: ${money(grossProfit)}.`,
-    orders: `${totalOrders} online orders recorded. Online order revenue: ${money(totalSales)}.`,
+    orders: `${totalOrders} online orders recorded. Online order value: ${money(totalSales)}.`,
     inventory: `Inventory valuation: ${money(inventoryValue)} across ${totalInventory.toLocaleString("en-KE")} units, with ${lowStockCount} low-stock products.`,
     payments: `${money(totalPayments)} collected across recorded POS and online payment transactions.`,
   };
@@ -670,9 +670,9 @@ export default function Reports() {
         <>
           <div className="mr-stats">
             <div className="mr-stat">
-              <div className="mr-stat-label">Combined Sales</div>
+              <div className="mr-stat-label">POS + Online Order Value</div>
               <div className="mr-stat-value">{money(combinedSales)}</div>
-              <div className="mr-stat-note">Online and POS sales</div>
+              <div className="mr-stat-note">POS revenue: {money(totalPOS)} · Online order value: {money(totalSales)}</div>
             </div>
 
             <div className="mr-stat">
@@ -923,7 +923,7 @@ export default function Reports() {
       )}
 
       <div className="mr-note">
-        <strong>Reporting principles:</strong> POS revenue excludes voided sales. POS gross profit uses original batch allocations and receipt buying prices. Inventory valuation uses remaining batch quantities multiplied by their recorded buying prices. Online-order revenue and payments remain separate from POS figures.
+        <strong>Reporting principles:</strong> POS revenue excludes voided sales. POS gross profit uses original batch allocations and receipt buying prices. Inventory valuation uses remaining batch quantities multiplied by their recorded buying prices. Online figures represent non-cancelled order value; actual collections are shown separately. Online-order gross profit is not inferred from catalogue prices.
       </div>
     </div>
   );
