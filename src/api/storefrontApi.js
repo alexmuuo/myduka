@@ -28,6 +28,11 @@ export async function fetchShopProduct(slug, productId) {
   return data.product;
 }
 
+export async function placeStorefrontOrder(slug, order) {
+  const { data } = await publicApi.post(`${shopUrl(slug)}/orders`, order);
+  return data.order;
+}
+
 /** Map an API product to the shape the storefront pages and cart expect. */
 export function toStoreProduct(product) {
   return {

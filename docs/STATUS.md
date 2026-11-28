@@ -13,14 +13,16 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 | Customers (business-scoped CRUD) | Merged (PR #9) |
 | Online orders: list and detail, read-only | Merged (PR #9) |
 | Reports: batch-costed POS profit, online order totals, inventory valuation | Merged (PR #9) |
-| Storefront catalogue: public shop API, owner "Online shop" settings, `/s/<slug>` | Merged with PR #10 |
+| Storefront catalogue: public shop API, owner "Online shop" settings, `/s/<slug>` | Merged (PR #10) |
+| Guest checkout: atomic order placement with stock reservation, pay on delivery or pickup | In the storefront-orders PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`. Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`. Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
-- CI (GitHub Actions) runs the backend tests and the production frontend build on every push and pull request; both pass on `main`.
-- **Never run against a live database:** all SQL migrations, the POS sale and void, customers, orders, reports and the storefront queries. Nothing here has been smoke-tested with real data. Vercel previews were blocked by the account's build rate limit.
+- GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0006 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement, the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
+- That job uses small stand-ins for Supabase's `auth` schema and roles, so it proves the SQL and stock logic, not Supabase-specific behaviour (real RLS policies, real auth tokens).
+- **Not verified against your live Supabase:** the migrations on your actual project, the POS sale and void, customers, orders and reports queries (they pass fake-database tests only), and the storefront API through Flask with a real connection. Vercel previews were blocked by the account's build rate limit.
 
 ## Smoke tests still owed (owner, on a test business)
 1. POS: receive stock, cash sale, check history, void, confirm stock is restored to the same batch.
@@ -30,14 +32,14 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 5. Storefront: publish under Settings, Online shop; open `/s/<address>`; check prices match the next batch; unpublish and confirm it disappears.
 
 ## Known limits
-- M-Pesa and portion sales are disabled at the POS; online orders cannot yet be confirmed, fulfilled or cancelled.
+- M-Pesa and portion sales are disabled at the POS. Online orders can be placed but **not yet confirmed, fulfilled or cancelled by the owner** (step C): do not publish a shop to real customers before that.
 - An owner who sells at the POS gets a `branch_staff` row created for that branch (the sales table requires one).
-- Cart and checkout on the storefront are still browser-only.
+- Storefront checkout is guest-only and pay on delivery or pickup; customer accounts are step B2.
 - Ten legacy route files are not registered and are not used: `admin_auth_routes`, `admin_pos_sales`, `admin_routes`, `cashier_routes`, `cashier_sales`, `customer_routes`, `message_routes`, `notification`, `order_routes`, `payment_routes`. They should be rewritten as business-scoped code or deleted.
 - ORM models for some tables are stale compared with the database (the database is the source of truth).
 
 ## Next
-1. Storefront step B: customer accounts per business, addresses, checkout, order placement with stock reservation (`docs/STOREFRONT_DESIGN.md`).
-2. Step C: owner confirm / fulfil / cancel with batch deduction and restore.
+1. Step C: owner confirm / fulfil / cancel with batch deduction and restore (`docs/STOREFRONT_DESIGN.md`).
+2. Step B2: customer accounts per business, saved addresses, order history.
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.

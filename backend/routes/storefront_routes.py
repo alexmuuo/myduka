@@ -4,6 +4,10 @@ Public (no sign-in) read endpoints under /api/storefront/<slug> serve the
 customer shop. They only ever expose a *published* shop of an *active*
 business, and never return cost data (buying prices, batch costs).
 
+POST /api/storefront/<slug>/orders places a guest order (pay on delivery or
+pickup). Prices and stock are decided by the database function
+place_online_order; nothing price-related from the browser is trusted.
+
 Owner endpoints under /api/businesses/<id>/storefront manage the shop
 settings, including the single online fulfilment branch.
 
@@ -13,6 +17,7 @@ Pricing and availability rules:
   catalogue default price.
 - available_quantity = branch stock - active reservations, never below 0.
 """
+import json
 import logging
 import re
 import uuid
@@ -370,6 +375,217 @@ def get_storefront_product(slug, product_id):
     if not row:
         return _error("Product not found.", 404)
     return _public({"status": "success", "product": serialize_product(row)})
+
+
+# ---------------------------------------------------------------------------
+# Order placement
+# ---------------------------------------------------------------------------
+
+ORDER_ERROR_PATTERN = re.compile(r"ORDER: ([^\n]+)")
+MAX_ORDER_ITEMS = 50
+MAX_QUANTITY = Decimal("100000")
+
+
+def normalize_phone(value):
+    """Digits-only phone, Kenyan 07xx/01xx/+254 normalised to 254xxxxxxxxx.
+
+    Returns None when the number cannot be a phone number.
+    """
+    if not isinstance(value, str):
+        return None
+    cleaned = re.sub(r"[\s().-]", "", value.strip())
+    if cleaned.startswith("+"):
+        cleaned = cleaned[1:]
+    if not cleaned.isdigit():
+        return None
+    if cleaned.startswith("0") and len(cleaned) == 10:
+        cleaned = "254" + cleaned[1:]
+    return cleaned if 9 <= len(cleaned) <= 15 else None
+
+
+def parse_quantity(value):
+    if isinstance(value, bool) or value is None or value == "":
+        return None
+    try:
+        quantity = Decimal(str(value).strip())
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not quantity.is_finite() or quantity <= 0 or quantity > MAX_QUANTITY:
+        return None
+    if quantity.as_tuple().exponent < -3:
+        return None
+    return quantity
+
+
+def validate_order(data, shop):
+    """Return (order, error). Any price sent by the browser is ignored."""
+    if not isinstance(data, dict):
+        return None, "Send the order details."
+
+    customer = data.get("customer")
+    if not isinstance(customer, dict):
+        return None, "Please provide your name and phone number."
+
+    name = clean_text(customer.get("name"), 100)
+    if not name:
+        return None, "Please provide your name."
+
+    phone = normalize_phone(customer.get("phone"))
+    if not phone:
+        return None, "Please enter a valid phone number."
+
+    email = clean_text(customer.get("email"), 200)
+    if email is False or (email and "@" not in email):
+        return None, "Please enter a valid email address."
+
+    order_type = data.get("order_type")
+    if order_type not in ("pickup", "delivery"):
+        return None, "Choose pickup or delivery."
+    if order_type == "delivery" and not shop["delivery_enabled"]:
+        return None, "This shop does not offer delivery."
+    if order_type == "pickup" and not shop["pickup_enabled"]:
+        return None, "This shop does not offer pickup."
+
+    method = data.get("payment_method") or "cash"
+    if method != "cash":
+        return None, "Only pay on delivery or pickup is available right now."
+
+    location = clean_text(data.get("delivery_location"), 300)
+    city = clean_text(data.get("delivery_city"), 100)
+    instructions = clean_text(data.get("delivery_instructions"), 300)
+    notes = clean_text(data.get("notes"), 500)
+    if False in (location, city, instructions, notes):
+        return None, "One of the order details is too long."
+    if order_type == "delivery" and not location:
+        return None, "Please enter your delivery location."
+
+    raw_items = data.get("items")
+    if (
+        not isinstance(raw_items, list)
+        or not raw_items
+        or len(raw_items) > MAX_ORDER_ITEMS
+    ):
+        return None, f"An order needs between 1 and {MAX_ORDER_ITEMS} products."
+
+    items, seen = [], set()
+    for raw in raw_items:
+        if not isinstance(raw, dict):
+            return None, "Your cart contains an invalid item."
+        product_id = _uuid(raw.get("product_id"))
+        quantity = parse_quantity(raw.get("quantity"))
+        if not product_id or quantity is None:
+            return None, "Your cart contains an invalid item or quantity."
+        if product_id in seen:
+            return None, "Each product can only appear once in an order."
+        seen.add(product_id)
+        items.append({"product_id": str(product_id), "quantity": str(quantity)})
+
+    return {
+        "customer_name": name,
+        "customer_phone": phone,
+        "customer_email": email,
+        "fulfillment_type": order_type,
+        "delivery_address": location if order_type == "delivery" else None,
+        "delivery_city": city if order_type == "delivery" else None,
+        "delivery_instructions": instructions,
+        "customer_notes": notes,
+        "items": items,
+    }, None
+
+
+def order_error_message(exc):
+    """The customer-safe text of an 'ORDER: ...' database error, else None."""
+    match = ORDER_ERROR_PATTERN.search(str(getattr(exc, "orig", exc)))
+    return match.group(1).strip() if match else None
+
+
+def _order_summary(order_id, business_id):
+    header = db.session.execute(
+        text("""
+            SELECT id, order_number, order_status, payment_status,
+                   fulfillment_type, subtotal, total_amount, customer_name,
+                   customer_phone, customer_email, delivery_address, placed_at
+            FROM public.online_orders
+            WHERE id = :order_id AND business_id = :business_id
+        """),
+        {"order_id": order_id, "business_id": business_id},
+    ).mappings().first()
+    items = db.session.execute(
+        text("""
+            SELECT product_id, product_name, quantity, unit, unit_price, line_total
+            FROM public.online_order_items
+            WHERE order_id = :order_id AND business_id = :business_id
+            ORDER BY product_name
+        """),
+        {"order_id": order_id, "business_id": business_id},
+    ).mappings().all()
+
+    return {
+        "id": header["id"],
+        "order_number": header["order_number"],
+        "status": header["order_status"],
+        "payment_status": header["payment_status"],
+        "payment_method": "cash",
+        "order_type": header["fulfillment_type"],
+        "subtotal": header["subtotal"],
+        "total": header["total_amount"],
+        "customer_name": header["customer_name"],
+        "customer_phone": header["customer_phone"],
+        "customer_email": header["customer_email"],
+        "delivery_location": header["delivery_address"],
+        "placed_at": header["placed_at"],
+        "items": [dict(item) for item in items],
+    }
+
+
+@storefront_bp.route("/api/storefront/<slug>/orders", methods=["POST"])
+def place_storefront_order(slug):
+    slug = normalize_slug(slug)
+    shop, branch_id = _load_published_shop(slug) if slug else (None, None)
+    if not shop:
+        return _error("Shop not found.", 404)
+    if branch_id is None:
+        return _error("This shop is not taking orders right now.", 409)
+    if not shop["allow_guest_checkout"]:
+        return _error("This shop requires you to sign in before ordering.", 403)
+
+    order, problem = validate_order(request.get_json(silent=True), shop)
+    if problem:
+        return _error(problem)
+
+    try:
+        order_id = db.session.execute(
+            text("""
+                SELECT public.place_online_order(
+                    :business_id, :branch_id, :customer_name, :customer_phone,
+                    :customer_email, :fulfillment_type, :delivery_address,
+                    :delivery_city, :delivery_instructions, :customer_notes,
+                    CAST(:items AS jsonb)
+                )
+            """),
+            {
+                "business_id": shop["business_id"],
+                "branch_id": branch_id,
+                **{key: value for key, value in order.items() if key != "items"},
+                "items": json.dumps(order["items"]),
+            },
+        ).scalar()
+        summary = _order_summary(order_id, shop["business_id"])
+        db.session.commit()
+    except Exception as exc:
+        db.session.rollback()
+        message = order_error_message(exc)
+        if message:
+            return _error(message, 409)
+        logger.exception("Online order failed for shop %s.", slug)
+        return _error("We could not place your order. Please try again.", 500)
+    finally:
+        db.session.remove()
+
+    response = jsonify(_json_safe({"status": "success", "order": summary}))
+    response.status_code = 201
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # ---------------------------------------------------------------------------

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import api from "../api/api";
+import { placeStorefrontOrder } from "../api/storefrontApi";
 
 const POLL_INTERVAL = 3000;
 const MAX_POLL_ATTEMPTS = 60;
@@ -625,7 +626,7 @@ export default function Checkout() {
     orderType: "pickup",
     location: "",
     notes: "",
-    paymentMethod: "mpesa",
+    paymentMethod: "cash",
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -831,6 +832,11 @@ export default function Checkout() {
       return;
     }
 
+    if (!activeStoreSlug) {
+      setError("Open this shop's page again before placing your order.");
+      return;
+    }
+
     if (!formData.name.trim() || !formData.phone.trim()) {
       setError("Please provide your name and phone number.");
       return;
@@ -854,9 +860,7 @@ export default function Checkout() {
       setSubmitting(true);
 
       const orderData = {
-        business_slug: activeStoreSlug || null,
         customer: {
-          id: loggedInCustomer?.id || null,
           name: formData.name.trim(),
           phone: formData.phone.trim(),
           email: formData.email.trim() || null,
@@ -868,22 +872,15 @@ export default function Checkout() {
             : null,
         payment_method: formData.paymentMethod,
         notes: formData.notes.trim() || null,
+        // Prices are decided by the server from current stock; only the
+        // product and quantity are sent.
         items: cartItems.map((item) => ({
           product_id: item.product_id || item.id,
           quantity: Number(item.quantity || 1),
-          purchase_type: item.purchase_type || "whole",
-          unit_price: Number(item.price || 0),
-          product_name: item.name || "",
-          unit: item.unit || null,
-          portions_per_unit:
-            item.purchase_type === "portion"
-              ? Number(item.portions_per_unit || 1)
-              : null,
         })),
       };
 
-      const orderResponse = await api.post("/orders", orderData);
-      const order = orderResponse.data?.order;
+      const order = await placeStorefrontOrder(activeStoreSlug, orderData);
 
       if (!order?.id) {
         throw new Error(
@@ -904,6 +901,7 @@ export default function Checkout() {
         replace: true,
         state: {
           order,
+          storeSlug: activeStoreSlug,
           payment: {
             method: "cash",
             status: "pending",
@@ -1078,7 +1076,7 @@ export default function Checkout() {
 
                   <div className="md-checkout-field">
                     <label className="md-checkout-label" htmlFor="checkout-phone">
-                      Contact / M-Pesa phone number
+                      Phone number
                     </label>
                     <input
                       id="checkout-phone"
@@ -1093,8 +1091,8 @@ export default function Checkout() {
                       disabled={submitting}
                     />
                     <p className="md-checkout-help">
-                      Use the number that should receive the M-Pesa payment
-                      prompt.
+                      The shop will call or message this number about your
+                      order.
                     </p>
                   </div>
 
@@ -1214,36 +1212,13 @@ export default function Checkout() {
                       Payment method
                     </h2>
                     <p className="md-checkout-section-description">
-                      Choose how you want to pay.
+                      Online payment is coming soon. For now you pay when you collect or receive your order.
                     </p>
                   </div>
                 </div>
 
                 <div className="md-checkout-section-body">
                   <div className="md-checkout-options">
-                    <label
-                      className={`md-checkout-option ${
-                        formData.paymentMethod === "mpesa"
-                          ? "md-checkout-option-selected"
-                          : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="mpesa"
-                        checked={formData.paymentMethod === "mpesa"}
-                        onChange={handleChange}
-                        disabled={!!pendingOrder || submitting}
-                      />
-                      <span className="md-checkout-option-content">
-                        <span className="md-checkout-option-title">M-Pesa</span>
-                        <span className="md-checkout-option-description">
-                          Receive a payment prompt on your phone.
-                        </span>
-                      </span>
-                    </label>
-
                     <label
                       className={`md-checkout-option ${
                         formData.paymentMethod === "cash"
@@ -1420,9 +1395,8 @@ export default function Checkout() {
                 <div className="md-checkout-secure">
                   <i className="bi bi-shield-lock" />
                   <span>
-                    M-Pesa orders are only marked as paid after payment
-                    confirmation. Keep your order number if confirmation
-                    takes longer than expected.
+                    The shop confirms your order before it is prepared. Keep
+                    your order number in case you need to contact them.
                   </span>
                 </div>
               </div>

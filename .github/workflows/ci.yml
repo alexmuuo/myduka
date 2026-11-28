@@ -55,3 +55,35 @@ jobs:
 
       - name: Run backend tests
         run: pytest -q backend/tests
+
+  database:
+    name: Database migrations and SQL tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: myduka_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: myduka_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Applies every SQL migration twice to an empty PostgreSQL (with small
+      # stand-ins for Supabase's auth schema and roles), then runs the order
+      # placement tests, the real catalogue query and a concurrency race.
+      - name: Run migrations and database tests
+        run: bash backend/tests/sql/run.sh
