@@ -476,7 +476,7 @@ export default function Inventory() {
         }
 
         .inv-btn-danger {
-          color: #dc2626;
+          color: var(--danger);
         }
 
         .inv-preview {
@@ -485,9 +485,9 @@ export default function Inventory() {
           gap: 11px;
           padding: 13px 15px;
           border-radius: 10px;
-          border: 1px solid #bfdbfe;
-          background: #eff6ff;
-          color: #1e40af;
+          border: 1px solid var(--border-strong);
+          background: var(--info-bg);
+          color: var(--info);
           font-size: 12px;
           line-height: 1.6;
           margin-bottom: 21px;
@@ -689,7 +689,7 @@ export default function Inventory() {
 
         .inv-badge-blue {
           background: #dbeafe;
-          color: #1e40af;
+          color: var(--info);
         }
 
         .inv-empty {
@@ -802,7 +802,7 @@ export default function Inventory() {
         }
 
         .inv-field label span {
-          color: #dc2626;
+          color: var(--danger);
         }
 
         .inv-field small {
@@ -820,9 +820,9 @@ export default function Inventory() {
 
         .inv-price-note {
           grid-column: 1 / -1;
-          border: 1px solid #bfdbfe;
-          background: #eff6ff;
-          color: #1e40af;
+          border: 1px solid var(--border-strong);
+          background: var(--info-bg);
+          color: var(--info);
           border-radius: 9px;
           padding: 12px;
           font-size: 11px;
