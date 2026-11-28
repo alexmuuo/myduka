@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const INITIAL_ORDERS = [];
 
@@ -102,6 +103,36 @@ function Icon({ name, size = 18 }) {
   );
 }
 
+const mapOrder = (order) => {
+  const statusMap = {
+    ready_for_pickup: "ready",
+    out_for_delivery: "dispatched",
+  };
+  const status = String(order.order_status || order.status || "pending").toLowerCase();
+  const payments = Array.isArray(order.payments) ? order.payments : [];
+  return {
+    ...order,
+    id: order.id,
+    status: statusMap[status] || status,
+    payment_status: order.payment_status || "pending",
+    payment_method: order.payment_method || payments.map((item) => item.payment_method).filter(Boolean).join(", "),
+    created_at: order.placed_at || order.created_at,
+    discount: order.discount_amount ?? order.discount ?? 0,
+    tax: order.tax_amount ?? order.tax ?? 0,
+    delivery_method: order.fulfillment_type || order.delivery_method || "—",
+    notes: order.notes || [order.customer_notes, order.internal_notes].filter(Boolean).join("\n"),
+    items: Array.isArray(order.items)
+      ? order.items.map((item) => ({
+          ...item,
+          name: item.product_name,
+          total_price: item.line_total,
+        }))
+      : [],
+    payments,
+    status_history: Array.isArray(order.status_history) ? order.status_history : [],
+  };
+};
+
 const ORDER_STATUSES = [
   "pending",
   "confirmed",
@@ -144,7 +175,11 @@ function PaymentBadge({ status }) {
 }
 
 export default function Orders() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [pageError, setPageError] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -153,7 +188,56 @@ export default function Orders() {
   const [dateTo, setDateTo] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [notice, setNotice] = useState("");
+
+  const loadOrders = useCallback(async () => {
+    if (!businessId) {
+      setPageError("Select a business before viewing orders.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setPageError("");
+    try {
+      const { data } = await api.get(
+        "/businesses/" + businessId + "/orders",
+        { params: { limit: 500 } }
+      );
+      setOrders(
+        Array.isArray(data?.orders) ? data.orders.map(mapOrder) : []
+      );
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load business orders. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  const openOrderDetails = async (order) => {
+    setSelectedOrder(mapOrder(order));
+    setDetailLoading(true);
+    setPageError("");
+    try {
+      const { data } = await api.get(
+        "/businesses/" + businessId + "/orders/" + order.id
+      );
+      if (data?.order) setSelectedOrder(mapOrder(data.order));
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load complete order details."
+      );
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -221,34 +305,6 @@ export default function Orders() {
     setDateTo("");
   };
 
-  const updateOrderStatus = (orderId, newStatus) => {
-    setOrders((current) =>
-      current.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              status: newStatus,
-              updated_at: new Date().toISOString(),
-            }
-          : order
-      )
-    );
-
-    setSelectedOrder((current) =>
-      current?.id === orderId
-        ? {
-            ...current,
-            status: newStatus,
-            updated_at: new Date().toISOString(),
-          }
-        : current
-    );
-
-    setNotice(
-      `Order status changed to ${STATUS_LABELS[newStatus] || newStatus}. This preview change is temporary.`
-    );
-  };
-
   const exportCSV = () => {
     if (!filteredOrders.length) return;
 
@@ -301,14 +357,6 @@ export default function Orders() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-  };
-
-  const nextStatus = (status) => {
-    const index = ORDER_STATUSES.indexOf(status);
-
-    if (index < 0 || index >= ORDER_STATUSES.length - 2) return null;
-
-    return ORDER_STATUSES[index + 1];
   };
 
   return (
@@ -394,10 +442,10 @@ export default function Orders() {
           align-items: flex-start;
           gap: 11px;
           padding: 13px 15px;
-          border: 1px solid #bfdbfe;
+          border: 1px solid var(--border);
           border-radius: 11px;
-          background: #eff6ff;
-          color: #1e40af;
+          background: var(--info-bg);
+          color: var(--info);
           margin-bottom: 21px;
           font-size: 12px;
           line-height: 1.6;
@@ -926,37 +974,28 @@ export default function Orders() {
         </div>
       </div>
 
+      {pageError && (
+        <div className="md-orders-preview" role="alert">
+          <strong>Unable to load orders</strong>
+          <p>{pageError}</p>
+        </div>
+      )}
+      {loading && (
+        <div className="md-orders-preview" role="status">
+          <p>Loading business orders…</p>
+        </div>
+      )}
       <div className="md-orders-preview">
         <Icon name="package" size={19} />
         <div>
-          <strong>Frontend preview mode</strong>
+          <strong>Order records connected</strong>
           <p>
-            Customer orders will appear here after backend integration.
-            Order status changes currently exist only in temporary browser
-            state and are not saved to a database.
+            Order details and payment history are read-only for now. Fulfilment
+            status changes will be enabled after online orders have batch-safe
+            stock reservation and cancellation restoration.
           </p>
         </div>
       </div>
-
-      {notice && (
-        <div className="md-orders-notice">
-          {notice}
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            style={{
-              float: "right",
-              border: 0,
-              background: "transparent",
-              color: "inherit",
-              cursor: "pointer",
-              fontWeight: 700,
-            }}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       <div className="md-orders-stats">
         <div className="md-orders-stat">
@@ -1160,7 +1199,7 @@ export default function Orders() {
                         type="button"
                         className="md-orders-icon-btn"
                         title="View order"
-                        onClick={() => setSelectedOrder(order)}
+                        onClick={() => openOrderDetails(order)}
                       >
                         <Icon name="eye" size={16} />
                       </button>
@@ -1355,54 +1394,31 @@ export default function Orders() {
                 </div>
               )}
 
-              <div className="md-orders-modal-section">
-                <h4>Update order status</h4>
-
-                <div className="md-orders-status-actions">
-                  {selectedOrder.status !== "cancelled" &&
-                    selectedOrder.status !== "delivered" && (
-                      <>
-                        {nextStatus(selectedOrder.status) && (
-                          <button
-                            className="md-orders-btn md-orders-btn-primary"
-                            type="button"
-                            onClick={() =>
-                              updateOrderStatus(
-                                selectedOrder.id,
-                                nextStatus(selectedOrder.status)
-                              )
-                            }
-                          >
-                            <Icon name="check" size={15} />
-                            Mark as{" "}
-                            {STATUS_LABELS[
-                              nextStatus(selectedOrder.status)
-                            ]}
-                          </button>
-                        )}
-
-                        <button
-                          className="md-orders-btn"
-                          type="button"
-                          onClick={() =>
-                            updateOrderStatus(
-                              selectedOrder.id,
-                              "cancelled"
-                            )
-                          }
-                        >
-                          Cancel order
-                        </button>
-                      </>
-                    )}
-
-                  {(selectedOrder.status === "delivered" ||
-                    selectedOrder.status === "cancelled") && (
-                    <span className="md-orders-muted">
-                      This order has reached a final status.
-                    </span>
-                  )}
+                            {selectedOrder.status_history?.length > 0 && (
+                <div className="md-orders-modal-section">
+                  <h4>Status history</h4>
+                  {selectedOrder.status_history.map((entry) => (
+                    <div className="md-orders-line" key={entry.id}>
+                      <span>
+                        {entry.previous_status ? entry.previous_status + " → " : ""}
+                        {entry.new_status}
+                        <small style={{ display: "block", color: "var(--text-secondary)" }}>
+                          {entry.changed_by_name || "System"} · {formatDate(entry.created_at)}
+                        </small>
+                      </span>
+                      <strong>{entry.notes || ""}</strong>
+                    </div>
+                  ))}
                 </div>
+              )}
+
+              <div className="md-orders-modal-section">
+                <h4>Fulfilment controls</h4>
+                <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 12, lineHeight: 1.6 }}>
+                  {detailLoading
+                    ? "Loading order details…"
+                    : "Status changes are disabled until online orders are connected to batch reservation and safe stock restoration. This prevents confirming or cancelling orders without matching inventory movements."}
+                </p>
               </div>
             </div>
           </div>
