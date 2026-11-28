@@ -318,7 +318,12 @@ color: var(--text-primary);
       color: var(--warning);
     }
 
-    .sales-history-badge.voided {\n  background: var(--danger-bg);\n  color: var(--danger);\n}\n\n.sales-history-badge.failed {
+    .sales-history-badge.voided {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.sales-history-badge.failed {
       background: var(--danger-bg);
       color: var(--danger);
     }
