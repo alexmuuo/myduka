@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 /*
   MYDUKA — INVENTORY MANAGEMENT
@@ -44,8 +45,8 @@ const initialReceiptForm = {
   quantity: "",
   buyingPrice: "",
   sellingPrice: "",
-  supplier: "",
-  receivedDate: today(),
+  batchNumber: "",
+  expiryDate: "",
   reference: "",
   notes: "",
 };
@@ -61,8 +62,17 @@ const initialAdjustmentForm = {
 };
 
 export default function Inventory() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [receipts, setReceipts] = useState([]);
   const [adjustments, setAdjustments] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [branchOptions, setBranchOptions] = useState([]);
+  const [stockLevels, setStockLevels] = useState([]);
+  const [valuationRows, setValuationRows] = useState([]);
+  const [batchRows, setBatchRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [savingReceipt, setSavingReceipt] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const [activeTab, setActiveTab] = useState("overview");
   const [search, setSearch] = useState("");
@@ -83,78 +93,149 @@ export default function Inventory() {
 
   const [successMessage, setSuccessMessage] = useState("");
 
+  const loadInventory = useCallback(async () => {
+    if (!businessId) {
+      setLoadError("Select a business before managing inventory.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const base = "/businesses/" + businessId;
+      const [
+        productsResponse,
+        branchesResponse,
+        stockResponse,
+        valuationResponse,
+        batchesResponse,
+        receiptsResponse,
+      ] = await Promise.all([
+        api.get(base + "/products"),
+        api.get(base + "/branches"),
+        api.get(base + "/inventory/stock"),
+        api.get(base + "/inventory/valuation"),
+        api.get(base + "/inventory/batches", {
+          params: { include_empty: true, limit: 200 },
+        }),
+        api.get(base + "/inventory/receipts", {
+          params: { limit: 200 },
+        }),
+      ]);
+
+      const rawBatches = Array.isArray(batchesResponse.data?.batches)
+        ? batchesResponse.data.batches
+        : [];
+      const receiptHeaders = Array.isArray(receiptsResponse.data?.receipts)
+        ? receiptsResponse.data.receipts
+        : [];
+      const receiptMap = new Map(
+        receiptHeaders.map((receipt) => [receipt.id, receipt])
+      );
+
+      const normalizedBatches = rawBatches.map((batch) => {
+        const header = receiptMap.get(batch.receipt_id) || {};
+        return {
+          id: batch.id,
+          receiptId: batch.receipt_id,
+          product: batch.product_name || "Unknown product",
+          productId: batch.product_id,
+          branch: batch.branch_name || "Unknown branch",
+          branchId: batch.branch_id,
+          quantity: Number(batch.quantity_received || 0),
+          quantityRemaining: Number(batch.quantity_remaining || 0),
+          buyingPrice: Number(batch.buying_price || 0),
+          sellingPrice: Number(batch.selling_price || 0),
+          batchNumber: batch.batch_number || "",
+          expiryDate: batch.expiry_date || "",
+          receivedDate: batch.received_at,
+          createdAt: batch.received_at,
+          reference: header.reference || batch.batch_number || "",
+          supplier: header.supplier_name || "",
+          notes: header.notes || "",
+        };
+      });
+
+      setProducts(
+        Array.isArray(productsResponse.data?.products)
+          ? productsResponse.data.products
+          : []
+      );
+      setBranchOptions(
+        Array.isArray(branchesResponse.data?.branches)
+          ? branchesResponse.data.branches
+          : []
+      );
+      setStockLevels(
+        Array.isArray(stockResponse.data?.stock)
+          ? stockResponse.data.stock
+          : []
+      );
+      setValuationRows(
+        Array.isArray(valuationResponse.data?.valuation)
+          ? valuationResponse.data.valuation
+          : []
+      );
+      setBatchRows(rawBatches);
+      setReceipts(normalizedBatches);
+      setAdjustments([]);
+    } catch (requestError) {
+      setLoadError(
+        requestError?.response?.data?.message ||
+        "Unable to load inventory data. Check your business access and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadInventory();
+  }, [loadInventory]);
+
   const stockRecords = useMemo(() => {
-    const records = {};
+    return stockLevels.map((row) => {
+      const valuation = valuationRows.find(
+        (item) =>
+          item.product_id === row.product_id &&
+          item.branch_id === row.branch_id
+      );
+      const relatedBatches = batchRows.filter(
+        (item) =>
+          item.product_id === row.product_id &&
+          item.branch_id === row.branch_id
+      );
+      const latestBatch = relatedBatches.reduce((latest, item) => {
+        if (!latest) return item;
+        return new Date(item.received_at || 0) > new Date(latest.received_at || 0)
+          ? item
+          : latest;
+      }, null);
+      const currentQuantity = Number(row.quantity || 0);
+      const costValue = Number(valuation?.cost_value || 0);
 
-    const getKey = (product, branch) =>
-      `${product.trim().toLowerCase()}__${branch.trim().toLowerCase()}`;
-
-    receipts.forEach((receipt) => {
-      const key = getKey(receipt.product, receipt.branch);
-
-      if (!records[key]) {
-        records[key] = {
-          product: receipt.product,
-          branch: receipt.branch,
-          stock: 0,
-          totalBuyingValue: 0,
-          lastBuyingPrice: receipt.buyingPrice,
-          lastSellingPrice: receipt.sellingPrice,
-          lastReceived: receipt.receivedDate,
-          receipts: 0,
-        };
-      }
-
-      records[key].stock += receipt.quantity;
-      records[key].totalBuyingValue +=
-        receipt.quantity * receipt.buyingPrice;
-      records[key].lastBuyingPrice = receipt.buyingPrice;
-      records[key].lastSellingPrice = receipt.sellingPrice;
-      records[key].lastReceived = receipt.receivedDate;
-      records[key].receipts += 1;
+      return {
+        product: row.product_name || "Unknown product",
+        productId: row.product_id,
+        branch: row.branch_name || "Unknown branch",
+        branchId: row.branch_id,
+        stock: currentQuantity,
+        totalBuyingValue: costValue,
+        averageBuyingPrice: currentQuantity > 0 ? costValue / currentQuantity : 0,
+        lastBuyingPrice: Number(latestBatch?.buying_price || 0),
+        lastSellingPrice: Number(latestBatch?.selling_price || 0),
+        lastReceived: latestBatch?.received_at || "",
+        receipts: new Set(relatedBatches.map((item) => item.receipt_id)).size,
+      };
     });
+  }, [stockLevels, valuationRows, batchRows]);
 
-    adjustments.forEach((adjustment) => {
-      const key = getKey(adjustment.product, adjustment.branch);
-
-      if (!records[key]) {
-        records[key] = {
-          product: adjustment.product,
-          branch: adjustment.branch,
-          stock: 0,
-          totalBuyingValue: 0,
-          lastBuyingPrice: 0,
-          lastSellingPrice: 0,
-          lastReceived: "",
-          receipts: 0,
-        };
-      }
-
-      if (adjustment.type === "increase") {
-        records[key].stock += adjustment.quantity;
-      } else {
-        records[key].stock -= adjustment.quantity;
-      }
-    });
-
-    return Object.values(records).map((record) => ({
-      ...record,
-      stock: Math.max(0, record.stock),
-      averageBuyingPrice:
-        record.stock > 0
-          ? record.totalBuyingValue / record.stock
-          : 0,
-    }));
-  }, [receipts, adjustments]);
-
-  const branches = useMemo(() => {
-    return [
-      ...new Set([
-        ...receipts.map((item) => item.branch),
-        ...adjustments.map((item) => item.branch),
-      ]),
-    ].sort();
-  }, [receipts, adjustments]);
+  const branches = useMemo(
+    () => branchOptions.map((branch) => branch.name),
+    [branchOptions]
+  );
 
   const filteredStock = useMemo(() => {
     return stockRecords.filter((item) => {
@@ -186,7 +267,7 @@ export default function Inventory() {
     0
   );
 
-  const totalReceipts = receipts.length;
+  const totalReceipts = new Set(receipts.map((item) => item.receiptId)).size;
 
   const totalAdjustments = adjustments.length;
 
