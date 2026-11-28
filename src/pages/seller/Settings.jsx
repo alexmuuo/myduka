@@ -66,6 +66,11 @@ const EMPTY_PROFILE = {
   phone: "",
   address: "",
   logo_url: "",
+  description: "",
+  website: "",
+  city: "",
+  region: "",
+  country: "",
 };
 
 const DEFAULT_SETTINGS = {
@@ -220,15 +225,11 @@ export default function Settings() {
 
     try {
       const [businessResponse, settingsResponse] = await Promise.all([
-        api.get("/businesses"),
+        api.get(`/businesses/${businessId}`),
         api.get(`/businesses/${businessId}/settings`),
       ]);
 
-      const businesses = businessResponse.data?.businesses || [];
-
-      const business = businesses.find(
-        (item) => String(item.id) === String(businessId)
-      );
+      const business = businessResponse.data?.business;
 
       if (!business) {
         throw new Error("The selected business could not be found.");
@@ -241,6 +242,11 @@ export default function Settings() {
         phone: business.phone || "",
         address: business.address || "",
         logo_url: business.logo_url || "",
+        description: business.description || "",
+        website: business.website || "",
+        city: business.city || "",
+        region: business.region || "",
+        country: business.country || "",
       };
 
       const loadedSettings = mergeSettings(
@@ -313,6 +319,11 @@ export default function Settings() {
         phone: profile.phone.trim() || null,
         address: profile.address.trim() || null,
         logo_url: profile.logo_url.trim() || null,
+        description: profile.description.trim() || null,
+        website: profile.website.trim() || null,
+        city: profile.city.trim() || null,
+        region: profile.region.trim() || null,
+        country: profile.country.trim() || null,
       };
 
       await api.put(`/businesses/${businessId}`, payload);
@@ -324,6 +335,11 @@ export default function Settings() {
         phone: payload.phone || "",
         address: payload.address || "",
         logo_url: payload.logo_url || "",
+        description: payload.description || "",
+        website: payload.website || "",
+        city: payload.city || "",
+        region: payload.region || "",
+        country: payload.country || "",
       };
 
       setProfile(updatedProfile);
@@ -445,6 +461,44 @@ export default function Settings() {
                 value={profile.address}
                 onChange={(value) => updateProfile("address", value)}
                 placeholder="Town, county or physical address"
+              />
+            </div>
+
+            <Field
+              label="City / town"
+              value={profile.city}
+              onChange={(value) => updateProfile("city", value)}
+              placeholder="Nairobi"
+            />
+
+            <Field
+              label="County / region"
+              value={profile.region}
+              onChange={(value) => updateProfile("region", value)}
+              placeholder="Nairobi County"
+            />
+
+            <Field
+              label="Country"
+              value={profile.country}
+              onChange={(value) => updateProfile("country", value)}
+              placeholder="Kenya"
+            />
+
+            <Field
+              label="Website"
+              type="url"
+              value={profile.website}
+              onChange={(value) => updateProfile("website", value)}
+              placeholder="https://example.com"
+            />
+
+            <div className="field full">
+              <Field
+                label="About the business"
+                value={profile.description}
+                onChange={(value) => updateProfile("description", value)}
+                placeholder="A short description of what your business sells"
               />
             </div>
 

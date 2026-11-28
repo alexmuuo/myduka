@@ -176,6 +176,7 @@ function App() {
   const isCashierLogin = pathname === "/cashier-login";
   const isSuperAdminLogin = pathname === "/superadmin-login";
   const isBusinessRegister = pathname === "/business-register";
+  const isAcceptInvitation = pathname === "/accept-invitation";
 
   const isAdminPage =
     pathname === "/admin" ||
@@ -199,6 +200,7 @@ function App() {
     !isCashierLogin &&
     !isSuperAdminLogin &&
     !isBusinessRegister &&
+    !isAcceptInvitation &&
     !isAdminPage &&
     !isCashierWorkspace &&
     !isSuperAdminPage;
@@ -909,6 +911,16 @@ function App() {
         {/* =================================================
             CASHIER LOGIN
         ================================================= */}
+
+        <Route
+          path="/accept-invitation"
+          element={
+            <AutoPage
+              file="./pages/AcceptInvitation.jsx"
+              title="Accept invitation"
+            />
+          }
+        />
 
         <Route
           path="/cashier-login"
