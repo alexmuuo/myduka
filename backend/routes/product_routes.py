@@ -191,12 +191,12 @@ def _validate_product(data, business_id, product=None):
 
     image_url = _text(
         data, "image_url",
-        data.get("image", getattr(product, "image_url", None)),
+        data.get("image_url", data.get("image", getattr(product, "image_url", None))),
         False, 2000
     )
     if image_url is False:
         return None, "Image URL must be text of at most 2,000 characters."
-    if image_url and not image_url.startswith(("https://", "http://", "/")):
+    if image_url and not (image_url.startswith(("https://", "http://")) or (image_url.startswith("/") and not image_url.startswith("//"))):
         return None, "Use a valid HTTP(S) image URL or an application-relative image path."
 
     category, category_error = _resolve_category(
