@@ -549,9 +549,10 @@ def create_pos_sale(business_id):
         return _error("Authenticated cashier could not be identified.", 401)
 
     try:
-        # Owners can operate any branch. The composite POS FK still requires
-        # a branch_staff row, so create the owner assignment transactionally.
-        if str(g.business_role).lower() == "owner":
+        # Owner and admin roles can operate across the business. The composite
+        # POS FK still requires a branch_staff row, so create the technical
+        # assignment transactionally for these unscoped roles.
+        if str(g.business_role).lower() in ("owner", "admin"):
             db.session.execute(
                 text("""
                     INSERT INTO public.branch_staff (
@@ -877,6 +878,39 @@ def void_pos_sale(business_id, sale_id):
 
     if sale["status"] != "completed":
         return _error("Only completed sales can be voided.", 409)
+
+    allocation_check = db.session.execute(
+        text("""
+            SELECT
+                COUNT(*) AS item_count,
+                COUNT(*) FILTER (
+                    WHERE COALESCE(a.allocated_quantity, 0) < i.quantity
+                ) AS unallocated_items
+            FROM public.pos_sale_items i
+            LEFT JOIN LATERAL (
+                SELECT SUM(a.quantity) AS allocated_quantity
+                FROM public.sale_item_batch_allocations a
+                WHERE a.business_id = i.business_id
+                  AND a.sale_item_id = i.id
+                  AND a.reversed_at IS NULL
+            ) a ON TRUE
+            WHERE i.business_id = :business_id
+              AND i.sale_id = :sale_id
+        """),
+        {"business_id": business_id, "sale_id": sale_id},
+    ).mappings().first()
+
+    if (
+        not allocation_check
+        or int(allocation_check["item_count"] or 0) == 0
+        or int(allocation_check["unallocated_items"] or 0) > 0
+    ):
+        db.session.rollback()
+        return _error(
+            "This sale does not have complete active batch allocations. "
+            "It cannot be safely voided automatically; reconcile its stock first.",
+            409,
+        )
 
     try:
         db.session.execute(
