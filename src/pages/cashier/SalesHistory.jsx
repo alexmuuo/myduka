@@ -172,7 +172,7 @@ return ( <div className="sales-history-page"> <style>{`
 padding: 24px;
 max-width: 1400px;
 margin: 0 auto;
-color: #1f2937;
+color: var(--text-primary);
 }
 
 
@@ -192,12 +192,12 @@ color: #1f2937;
 
     .sales-history-header p {
       margin: 0;
-      color: #6b7280;
+      color: var(--text-secondary);
     }
 
     .sales-history-count {
-      background: #ecfdf5;
-      color: #047857;
+      background: var(--success-bg);
+      color: var(--primary);
       padding: 12px 18px;
       border-radius: 10px;
       font-weight: 700;
@@ -209,7 +209,7 @@ color: #1f2937;
       gap: 14px;
       flex-wrap: wrap;
       background: white;
-      border: 1px solid #e5e7eb;
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 18px;
       margin-bottom: 22px;
@@ -228,7 +228,7 @@ color: #1f2937;
 
     .sales-history-field input {
       padding: 10px 12px;
-      border: 1px solid #d1d5db;
+      border: 1px solid var(--input-border);
       border-radius: 7px;
       font: inherit;
     }
@@ -247,18 +247,18 @@ color: #1f2937;
     }
 
     .sales-history-search {
-      background: #047857;
+      background: var(--primary);
       color: white;
     }
 
     .sales-history-clear {
-      background: #f3f4f6;
-      color: #374151;
+      background: var(--surface-secondary);
+      color: var(--text-primary);
     }
 
     .sales-history-table-wrap {
       background: white;
-      border: 1px solid #e5e7eb;
+      border: 1px solid var(--border);
       border-radius: 12px;
       overflow-x: auto;
     }
@@ -273,25 +273,25 @@ color: #1f2937;
     .sales-history-table td {
       padding: 14px 16px;
       text-align: left;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
 
     .sales-history-table th {
-      background: #f9fafb;
-      color: #4b5563;
+      background: var(--surface-secondary);
+      color: var(--text-secondary);
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
     .sales-history-table tbody tr:hover {
-      background: #f9fafb;
+      background: var(--surface-secondary);
     }
 
     .sales-history-sale-number {
       font-weight: 700;
-      color: #047857;
+      color: var(--primary);
       white-space: nowrap;
     }
 
@@ -304,23 +304,23 @@ color: #1f2937;
     }
 
     .sales-history-badge.paid {
-      background: #d1fae5;
-      color: #065f46;
+      background: var(--success-bg);
+      color: var(--success);
     }
 
     .sales-history-badge.unpaid {
-      background: #fee2e2;
-      color: #991b1b;
+      background: var(--danger-bg);
+      color: var(--danger);
     }
 
     .sales-history-badge.pending {
-      background: #fef3c7;
-      color: #92400e;
+      background: var(--warning-bg);
+      color: var(--warning);
     }
 
-    .sales-history-badge.failed {
-      background: #fee2e2;
-      color: #991b1b;
+    .sales-history-badge.voided {\n  background: var(--danger-bg);\n  color: var(--danger);\n}\n\n.sales-history-badge.failed {
+      background: var(--danger-bg);
+      color: var(--danger);
     }
 
     .sales-history-actions {
@@ -329,27 +329,27 @@ color: #1f2937;
     }
 
     .sales-history-view {
-      background: #e0f2fe;
-      color: #075985;
+      background: var(--info-bg);
+      color: var(--info);
     }
 
     .sales-history-print {
-      background: #ecfdf5;
-      color: #047857;
+      background: var(--success-bg);
+      color: var(--primary);
     }
 
     .sales-history-message {
       padding: 16px;
       margin-bottom: 16px;
       border-radius: 8px;
-      background: #fef2f2;
-      color: #991b1b;
+      background: var(--danger-bg);
+      color: var(--danger);
     }
 
     .sales-history-empty {
       padding: 45px 20px;
       text-align: center;
-      color: #6b7280;
+      color: var(--text-secondary);
     }
 
     .sales-history-pagination {
@@ -361,13 +361,13 @@ color: #1f2937;
     }
 
     .sales-history-pagination button {
-      background: #047857;
+      background: var(--primary);
       color: white;
     }
 
     .sales-history-pagination button:disabled {
-      background: #d1d5db;
-      color: #6b7280;
+      background: var(--input-border);
+      color: var(--text-secondary);
       cursor: not-allowed;
     }
 
@@ -389,7 +389,7 @@ color: #1f2937;
       background: white;
       padding: 24px;
       border-radius: 10px;
-      color: #111827;
+      color: var(--text-primary);
       box-sizing: border-box;
     }
 
@@ -405,15 +405,15 @@ color: #1f2937;
 
     .sales-receipt-subtitle {
       text-align: center;
-      color: #6b7280;
+      color: var(--text-secondary);
       margin-bottom: 20px;
     }
 
     .sales-receipt-meta {
       font-size: 13px;
       line-height: 1.8;
-      border-top: 1px dashed #9ca3af;
-      border-bottom: 1px dashed #9ca3af;
+      border-top: 1px dashed var(--border-strong);
+      border-bottom: 1px dashed var(--border-strong);
       padding: 12px 0;
       margin: 14px 0;
       overflow-wrap: anywhere;
@@ -429,7 +429,7 @@ color: #1f2937;
     .sales-receipt td {
       text-align: left;
       padding: 8px 3px;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid var(--border);
       overflow-wrap: anywhere;
     }
 
@@ -453,16 +453,16 @@ color: #1f2937;
     }
 
     .sales-receipt-close {
-      background: #e5e7eb;
-      color: #374151;
+      background: var(--border);
+      color: var(--text-primary);
     }
 
     .sales-receipt-warning {
       margin-top: 14px;
       padding: 10px;
       border-radius: 7px;
-      background: #fef3c7;
-      color: #92400e;
+      background: var(--warning-bg);
+      color: var(--warning);
       font-size: 13px;
     }
 
