@@ -412,7 +412,7 @@ function SuperAdminUsers() {
           place-items: center;
           border-radius: 50%;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
