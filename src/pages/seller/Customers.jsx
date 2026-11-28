@@ -189,15 +189,15 @@ export default function Customers() {
       return;
     }
 
-    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
       setFormError("Enter a valid email address.");
       return;
     }
 
     const duplicatePhone = customers.some(
       (customer) =>
-        customer.phone.replace(/\\s+/g, "") ===
-          phone.replace(/\\s+/g, "") &&
+        customer.phone.replace(/\s+/g, "") ===
+          phone.replace(/\s+/g, "") &&
         customer.id !== editingCustomer?.id
     );
 
@@ -923,7 +923,7 @@ export default function Customers() {
 
             <p>
               {customers.length === 0
-                ? "Your customer directory will appear here as customers register or are added. You can add a customer manually to preview the page."
+                ? "Your customer directory will appear here as customers register or are added. Add a customer manually to start building your customer directory."
                 : "Try changing your search or filters to find the customer you need."}
             </p>
 
