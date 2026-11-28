@@ -350,7 +350,7 @@ function SuperAdminSupport() {
           place-items: center;
           border-radius: 50%;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
@@ -727,7 +727,7 @@ function SuperAdminSupport() {
           border: 0;
           border-radius: 8px;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           cursor: pointer;
           font-size: 11px;
           font-weight: 800;
