@@ -643,7 +643,10 @@ def create_pos_sale(business_id):
         db.session.rollback()
         logger.exception("POS sale failed for business %s.", business_id)
         message = str(exc)
-        if "Insufficient stock" in message or "No stock record" in message:
+        if any(
+            marker in message.lower()
+            for marker in ("insufficient", "batch stock", "no stock record", "branch stock")
+        ):
             return _error(message, 409)
         return _error("Unable to complete the sale. No stock was deducted.", 500)
     finally:
