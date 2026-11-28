@@ -12,6 +12,7 @@ from extensions import db, migrate
 from routes.business_routes import business_bp
 from routes.branch_routes import branch_bp
 from routes.superadmin_routes import superadmin_bp
+from routes.report_routes import report_bp
 from routes.profile_routes import profile_bp
 from routes.category_routes import category_bp
 from routes.inventory_routes import inventory_bp
@@ -200,6 +201,7 @@ migrate.init_app(app, db, directory=os.path.join(BASE_DIR, "migrations"))
 app.register_blueprint(business_bp)
 app.register_blueprint(branch_bp)
 app.register_blueprint(superadmin_bp)
+app.register_blueprint(report_bp)
 app.register_blueprint(profile_bp)
 app.register_blueprint(category_bp)
 app.register_blueprint(inventory_bp)
