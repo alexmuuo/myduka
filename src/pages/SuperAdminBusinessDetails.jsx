@@ -211,7 +211,7 @@ function SuperAdminBusinessDetails() {
             padding: 11px 18px;
             border-radius: 8px;
             background: var(--primary);
-            color: white;
+            color: var(--text-inverse);
             text-decoration: none;
             font-size: 12px;
           }
@@ -284,7 +284,7 @@ function SuperAdminBusinessDetails() {
           display: flex;
           flex-direction: column;
           background: var(--sidebar-bg, #111827);
-          color: white;
+          color: var(--sidebar-text);
         }
 
         .business-details-brand {
@@ -417,7 +417,7 @@ function SuperAdminBusinessDetails() {
           place-items: center;
           border-radius: 50%;
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 800;
         }
 
