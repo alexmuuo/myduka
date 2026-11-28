@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 import inventory_queries as q
 
 from extensions import db
-from auth import business_permission_required
+from auth import business_permission_required, accessible_branch_ids
 
 
 inventory_bp = Blueprint(
@@ -45,6 +45,31 @@ def check_business_access(business_id):
         return error("Business access denied.", 403)
 
     return None
+
+
+def check_branch_access(*branch_ids):
+    """Enforce branch assignments for branch-scoped business roles."""
+    scope = accessible_branch_ids()
+    if scope is None:
+        return None
+    for branch_id in branch_ids:
+        if branch_id is not None and branch_id not in scope:
+            return error("You do not have access to one or more selected branches.", 403)
+    return None
+
+
+def filter_accessible_rows(rows, *branch_fields):
+    """Remove rows outside the caller's assigned branches."""
+    scope = accessible_branch_ids()
+    if scope is None:
+        return rows
+    return [
+        row for row in rows
+        if all(
+            parse_uuid(row.get(field)) in scope
+            for field in branch_fields
+        )
+    ]
 
 
 def parse_uuid(value):
@@ -223,6 +248,10 @@ def get_stock_levels(business_id):
     try:
         params = {"business_id": business_id}
 
+        denied = check_branch_access(branch_id)
+        if denied:
+            return denied
+
         if branch_id:
             params["branch_id"] = branch_id
 
@@ -233,6 +262,7 @@ def get_stock_levels(business_id):
             )
         )
 
+        rows = filter_accessible_rows(rows, "branch_id")
         return jsonify({
             "status": "success",
             "stock": rows,
@@ -265,6 +295,10 @@ def get_next_price(business_id):
 
     if not branch_id or not product_id:
         return error("branch_id and product_id are required.")
+
+    denied = check_branch_access(branch_id)
+    if denied:
+        return denied
 
     try:
         row = db.session.execute(
@@ -434,6 +468,10 @@ def receive_stock(business_id):
     if not branch_id:
         return error("A valid branch is required.")
 
+    denied = check_branch_access(branch_id)
+    if denied:
+        return denied
+
     supplier_id = None
 
     if data.get("supplier_id"):
@@ -550,6 +588,10 @@ def list_receipts(business_id):
 
         params = {"business_id": business_id}
 
+        denied = check_branch_access(branch_id)
+        if denied:
+            return denied
+
         if branch_id:
             params["branch_id"] = branch_id
         if date_from:
@@ -565,11 +607,12 @@ def list_receipts(business_id):
                 {**params, "limit": limit, "offset": offset}
             )
         )
+        rows = filter_accessible_rows(rows, "branch_id")
 
         return jsonify({
             "status": "success",
             "receipts": rows,
-            "total": total,
+            "total": len(rows),
             "limit": limit,
             "offset": offset
         }), 200
@@ -596,6 +639,10 @@ def get_receipt(business_id, receipt_id):
 
         if not receipt:
             return error("Receipt not found.", 404)
+
+        denied = check_branch_access(parse_uuid(receipt.get("branch_id")))
+        if denied:
+            return denied
 
         return jsonify({
             "status": "success",
@@ -675,11 +722,12 @@ def list_batches(business_id):
                 {**params, "limit": limit, "offset": offset}
             )
         )
+        rows = filter_accessible_rows(rows, "branch_id")
 
         return jsonify({
             "status": "success",
             "batches": rows,
-            "total": total,
+            "total": len(rows),
             "limit": limit,
             "offset": offset
         }), 200
@@ -709,6 +757,10 @@ def get_valuation(business_id):
     try:
         params = {"business_id": business_id}
 
+        denied = check_branch_access(branch_id)
+        if denied:
+            return denied
+
         if branch_id:
             params["branch_id"] = branch_id
 
@@ -719,6 +771,7 @@ def get_valuation(business_id):
             )
         )
 
+        rows = filter_accessible_rows(rows, "branch_id")
         return jsonify({
             "status": "success",
             "valuation": rows,
@@ -780,6 +833,7 @@ def get_profitability(business_id):
             )
         )
 
+        rows = filter_accessible_rows(rows, "branch_id")
         return jsonify({
             "status": "success",
             "profitability": rows,
@@ -826,6 +880,10 @@ def create_transfer(business_id):
 
     if from_branch_id == to_branch_id:
         return error("Source and destination branches must differ.")
+
+    denied = check_branch_access(from_branch_id, to_branch_id)
+    if denied:
+        return denied
 
     reference, err = clean_text(data.get("reference"), 60, "Reference")
 
@@ -969,11 +1027,14 @@ def list_transfers(business_id):
                 {**params, "limit": limit, "offset": offset}
             )
         )
+        rows = filter_accessible_rows(
+            rows, "from_branch_id", "to_branch_id"
+        )
 
         return jsonify({
             "status": "success",
             "transfers": rows,
-            "total": total,
+            "total": len(rows),
             "limit": limit,
             "offset": offset
         }), 200
@@ -1000,6 +1061,13 @@ def get_transfer(business_id, transfer_id):
 
         if not transfer:
             return error("Transfer not found.", 404)
+
+        denied = check_branch_access(
+            parse_uuid(transfer.get("from_branch_id")),
+            parse_uuid(transfer.get("to_branch_id"))
+        )
+        if denied:
+            return denied
 
         return jsonify({
             "status": "success",

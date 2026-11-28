@@ -1,784 +1,391 @@
+"""Business-scoped product catalogue API.
+
+Products are catalogue records only. Branch quantities and batch prices are
+managed exclusively by the inventory receipt/transfer workflows.
+"""
 import logging
-import uuid
-
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
-from urllib.parse import urlparse
+from uuid import UUID
 
-from flask import Blueprint, jsonify, request, send_from_directory
-from werkzeug.utils import secure_filename
-from sqlalchemy import select
+from flask import Blueprint, jsonify, request, g
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
+from auth import business_permission_required
 from models.product import Product
-from models.branch import Branch
-from models.branch_product_stock import BranchProductStock
-from admin_auth import admin_required
-
+from models.category import Category
 
 product_bp = Blueprint("product_bp", __name__)
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("myduka.products")
 
 
-# ============================================================
-# IMAGE CONFIGURATION
-# ============================================================
-
-BACKEND_DIR = Path(__file__).resolve().parent.parent
-PRODUCT_IMAGE_DIR = BACKEND_DIR / "uploads" / "products"
-
-MAX_IMAGE_SIZE = 5 * 1024 * 1024
-
-ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp", "gif"}
-
-ALLOWED_IMAGE_MIMETYPES = {
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/gif",
-}
+def _error(message, status=400):
+    return jsonify({"status": "error", "message": message}), status
 
 
-def ensure_image_directory():
-    PRODUCT_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+def _business_scope_matches(business_id):
+    return str(getattr(g, "business_id", "")) == str(business_id)
 
 
-def validate_image_file(file):
-    if not file or not file.filename:
-        return False, "Please select an image."
-
-    original_name = secure_filename(file.filename)
-
-    if not original_name or "." not in original_name:
-        return False, "The image filename is invalid."
-
-    extension = original_name.rsplit(".", 1)[1].lower()
-
-    if extension not in ALLOWED_IMAGE_EXTENSIONS:
-        return False, "Unsupported image format. Use JPG, JPEG, PNG, WEBP, or GIF."
-
-    if file.mimetype not in ALLOWED_IMAGE_MIMETYPES:
-        return False, "The uploaded file must be an image."
-
-    file.stream.seek(0)
-    image_bytes = file.stream.read(MAX_IMAGE_SIZE + 1)
-    file.stream.seek(0)
-
-    if len(image_bytes) > MAX_IMAGE_SIZE:
-        return False, "Image size must not exceed 5 MB."
-
-    if not image_bytes:
-        return False, "The uploaded image is empty."
-
-    is_jpeg = image_bytes.startswith(b"\xff\xd8\xff")
-    is_png = image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    is_gif = image_bytes.startswith((b"GIF87a", b"GIF89a"))
-    is_webp = (
-        len(image_bytes) >= 12
-        and image_bytes.startswith(b"RIFF")
-        and image_bytes[8:12] == b"WEBP"
-    )
-
-    signature_matches = {
-        "jpg": is_jpeg,
-        "jpeg": is_jpeg,
-        "png": is_png,
-        "gif": is_gif,
-        "webp": is_webp,
-    }
-
-    if not signature_matches.get(extension, False):
-        return False, "The file contents do not match the image format."
-
-    return True, None
-
-
-def save_product_image(file):
-    ensure_image_directory()
-
-    original_name = secure_filename(file.filename)
-    extension = original_name.rsplit(".", 1)[1].lower()
-    unique_filename = f"{uuid.uuid4().hex}.{extension}"
-
-    destination = PRODUCT_IMAGE_DIR / unique_filename
-    file.save(str(destination))
-
-    return f"/api/product-images/{unique_filename}"
-
-
-def delete_local_product_image(image_path):
-    if not image_path:
-        return
-
-    prefix = "/api/product-images/"
-
-    if not image_path.startswith(prefix):
-        return
-
-    filename = image_path[len(prefix):]
-
-    if not filename or Path(filename).name != filename:
-        return
-
-    target = PRODUCT_IMAGE_DIR / filename
-
-    try:
-        if target.is_file():
-            target.unlink()
-    except OSError:
-        logger.exception("Could not delete product image: %s", filename)
-
-
-# ============================================================
-# REQUEST AND VALIDATION HELPERS
-# ============================================================
-
-def get_request_data():
-    if request.is_json:
-        data = request.get_json(silent=True)
-        return data if isinstance(data, dict) else None
-
-    return request.form.to_dict()
-
-
-def validate_image_url(value):
-    if value is None or value == "":
-        return True
-
-    if not isinstance(value, str):
-        return False
-
-    value = value.strip()
-
-    if not value:
-        return True
-
-    if value.startswith("/"):
-        return not value.startswith("//")
-
-    parsed = urlparse(value)
-
-    return (
-        parsed.scheme in {"http", "https"}
-        and bool(parsed.netloc)
-    )
-
-
-def validate_product_text(data, field):
-    value = data.get(field)
-
-    if not isinstance(value, str) or not value.strip():
+def _decimal(value, field, max_places=2):
+    if isinstance(value, bool) or value is None or value == "":
         return None
-
-    return value.strip()
-
-
-def validate_decimal(value, minimum=Decimal("0"), max_decimal_places=2):
-    """
-    Parse a finite, non-negative decimal value.
-
-    Decimal places are checked explicitly to prevent silent rounding
-    of values that exceed the database column's intended precision.
-    """
-    if isinstance(value, bool) or value is None:
-        return None
-
     try:
         number = Decimal(str(value).strip())
-
-        if not number.is_finite() or number < minimum:
+        if not number.is_finite() or number < 0:
             return None
-
-        exponent = number.as_tuple().exponent
-
-        if exponent < -max_decimal_places:
+        if number.as_tuple().exponent < -max_places:
             return None
-
+        if number > Decimal("9999999999.99"):
+            return None
         return number
-
     except (InvalidOperation, ValueError, TypeError, AttributeError):
         return None
 
 
-def validate_price(value):
-    return validate_decimal(value, max_decimal_places=2)
-
-
-def validate_stock(value):
-    """Accept non-negative stock values with up to three decimals."""
-    return validate_decimal(value, max_decimal_places=3)
-
-
-def validate_branch_id(value):
-    if isinstance(value, bool) or value is None:
-        return None
-
-    try:
-        branch_id = int(str(value).strip())
-
-        if branch_id <= 0 or str(value).strip() != str(branch_id):
-            return None
-
-        return branch_id
-
-    except (ValueError, TypeError, AttributeError):
-        return None
-
-
-def validate_boolean(value):
+def _boolean(value, default=None):
+    if value is None:
+        return default
     if isinstance(value, bool):
         return value
-
     if isinstance(value, str):
-        normalized = value.strip().lower()
-
-        if normalized in {"true", "1"}:
+        value = value.strip().lower()
+        if value in ("true", "1"):
             return True
-
-        if normalized in {"false", "0"}:
+        if value in ("false", "0"):
             return False
-
     return None
 
 
-def validate_portion_configuration(data, existing_product=None):
-    """
-    Validate portion settings.
+def _text(data, key, current=None, required=False, maximum=5000):
+    value = data.get(key, current)
+    if value is None:
+        return None if not required else False
+    if not isinstance(value, str):
+        return False
+    value = value.strip()
+    if required and not value:
+        return False
+    if len(value) > maximum:
+        return False
+    return value or None
 
-    If portion selling is enabled, both portions_per_unit and
-    portion_price are required. If disabled, portion selling settings
-    are cleared to prevent stale configuration from being used.
-    """
-    current_enabled = (
-        existing_product.allow_portion_sales
-        if existing_product is not None
-        else False
-    )
 
-    current_portions = (
-        existing_product.portions_per_unit
-        if existing_product is not None
-        else None
-    )
+def _resolve_category(business_id, data, current_category_id=None):
+    raw_id = data.get("category_id")
+    raw_name = data.get("category")
 
-    current_portion_price = (
-        existing_product.portion_price
-        if existing_product is not None
-        else None
-    )
-
-    if "allow_portion_sales" in data:
-        enabled = validate_boolean(data["allow_portion_sales"])
-
-        if enabled is None:
-            return None, None, None, (
-                "allow_portion_sales must be true or false."
-            )
+    if raw_id:
+        try:
+            category_id = UUID(str(raw_id))
+        except (ValueError, TypeError, AttributeError):
+            return None, "Select a valid category."
+        category = Category.query.filter_by(
+            id=category_id, business_id=business_id
+        ).first()
+    elif isinstance(raw_name, str) and raw_name.strip():
+        category = Category.query.filter(
+            Category.business_id == business_id,
+            func.lower(Category.name) == raw_name.strip().lower()
+        ).first()
+    elif current_category_id:
+        category = Category.query.filter_by(
+            id=current_category_id, business_id=business_id
+        ).first()
     else:
-        enabled = current_enabled
+        category = None
 
-    if not enabled:
-        return False, None, None, None
-
-    raw_portions = data.get("portions_per_unit", current_portions)
-
-    if isinstance(raw_portions, bool) or raw_portions is None:
-        return None, None, None, (
-            "Enter how many portions can be sold from one stock unit."
-        )
-
-    try:
-        portions = int(str(raw_portions).strip())
-
-        if portions <= 0 or str(raw_portions).strip() != str(portions):
-            raise ValueError
-
-    except (ValueError, TypeError, AttributeError):
-        return None, None, None, (
-            "Portions per unit must be a positive whole number."
-        )
-
-    raw_portion_price = data.get("portion_price", current_portion_price)
-    portion_price = validate_price(raw_portion_price)
-
-    if portion_price is None:
-        return None, None, None, (
-            "Enter a valid non-negative selling price for each portion."
-        )
-
-    return True, portions, portion_price, None
+    if not category:
+        return None, "Choose an existing category belonging to this business."
+    return category, None
 
 
-# ============================================================
-# SERVE UPLOADED PRODUCT IMAGES
-# ============================================================
-
-@product_bp.route("/api/product-images/<path:filename>", methods=["GET"])
-def get_product_image(filename):
-    if Path(filename).name != filename:
-        return jsonify({
-            "status": "error",
-            "message": "Image not found.",
-        }), 404
-
-    if Path(filename).suffix.lower().lstrip(".") not in ALLOWED_IMAGE_EXTENSIONS:
-        return jsonify({
-            "status": "error",
-            "message": "Image not found.",
-        }), 404
-
-    ensure_image_directory()
-
-    response = send_from_directory(
-        str(PRODUCT_IMAGE_DIR),
-        filename,
-        conditional=True,
+def _unique_value(business_id, field, value, exclude_id=None):
+    if not value:
+        return False
+    column = getattr(Product, field)
+    query = Product.query.filter(
+        Product.business_id == business_id,
+        func.lower(column) == value.lower()
     )
-
-    response.headers["X-Content-Type-Options"] = "nosniff"
-
-    return response
-
-
-# ============================================================
-# GET ALL ACTIVE PRODUCTS — PUBLIC
-# ============================================================
-
-@product_bp.route("/api/products", methods=["GET"])
-def get_products():
-    products = Product.query.filter_by(is_active=True).all()
-
-    return jsonify([product.to_dict() for product in products])
+    if exclude_id:
+        query = query.filter(Product.id != exclude_id)
+    return query.first() is not None
 
 
-# ============================================================
-# GET ONE ACTIVE PRODUCT — PUBLIC
-# ============================================================
-
-@product_bp.route("/api/products/<int:product_id>", methods=["GET"])
-def get_product(product_id):
-    product = db.session.get(Product, product_id)
-
-    if not product or not product.is_active:
-        return jsonify({
-            "status": "error",
-            "message": "Product not found.",
-        }), 404
-
-    return jsonify(product.to_dict())
+def _serialize(product):
+    result = product.to_dict()
+    category = Category.query.filter_by(
+        id=product.category_id, business_id=product.business_id
+    ).first() if product.category_id else None
+    result["category"] = category.name if category else ""
+    result["image"] = product.image_url or ""
+    result["product_count"] = None
+    return result
 
 
-# ============================================================
-# CREATE PRODUCT — ADMIN ONLY
-# ============================================================
+def _validate_product(data, business_id, product=None):
+    name = _text(data, "name", getattr(product, "name", None), True, 180)
+    if name is False or not name:
+        return None, "Product name is required and must not exceed 180 characters."
 
-@product_bp.route("/api/products", methods=["POST"])
-@admin_required
-def create_product():
-    data = get_request_data()
+    unit = _text(data, "unit", getattr(product, "unit", "piece"), True, 40)
+    if unit is False or not unit:
+        return None, "Unit must be a non-empty string of at most 40 characters."
 
-    if not isinstance(data, dict):
-        return jsonify({
-            "status": "error",
-            "message": "A valid product payload is required.",
-        }), 400
+    description = _text(
+        data, "description", getattr(product, "description", None),
+        False, 5000
+    )
+    if description is False:
+        return None, "Description must be text of at most 5,000 characters."
 
-    name = validate_product_text(data, "name")
-    category = validate_product_text(data, "category")
-    unit = validate_product_text(data, "unit")
+    sku = _text(data, "sku", getattr(product, "sku", None), False, 100)
+    barcode = _text(data, "barcode", getattr(product, "barcode", None), False, 100)
+    if sku is False or barcode is False:
+        return None, "SKU and barcode must each be at most 100 characters."
 
-    for field, value in {
-        "name": name,
-        "category": category,
-        "unit": unit,
-    }.items():
-        if value is None:
-            return jsonify({
-                "status": "error",
-                "message": f"{field} must be a non-empty string.",
-            }), 400
+    buying_price = _decimal(
+        data.get("buying_price", getattr(product, "buying_price", None)),
+        "buying_price"
+    )
+    price = _decimal(
+        data.get("price", getattr(product, "price", None)),
+        "price"
+    )
+    if buying_price is None or price is None:
+        return None, "Buying and selling prices must be valid non-negative amounts with at most two decimal places."
 
-    buying_price = validate_price(data.get("buying_price"))
-    price = validate_price(data.get("price"))
+    allow_portion = _boolean(
+        data.get("allow_portion_sales", getattr(product, "allow_portion_sales", False)),
+        False
+    )
+    if allow_portion is None:
+        return None, "allow_portion_sales must be true or false."
 
-    if buying_price is None:
-        return jsonify({
-            "status": "error",
-            "message": "Buying price must be a valid non-negative number.",
-        }), 400
+    portions = None
+    portion_price = None
+    if allow_portion:
+        raw_portions = data.get(
+            "portions_per_unit", getattr(product, "portions_per_unit", None)
+        )
+        try:
+            portions = Decimal(str(raw_portions))
+            if not portions.is_finite() or portions <= 0 or portions.as_tuple().exponent < -3:
+                raise ValueError
+        except (InvalidOperation, ValueError, TypeError, AttributeError):
+            return None, "Portions per unit must be a positive number."
+        portion_price = _decimal(
+            data.get("portion_price", getattr(product, "portion_price", None)),
+            "portion_price"
+        )
+        if portion_price is None or portion_price <= 0:
+            return None, "Enter a valid positive selling price for each portion."
 
-    if price is None:
-        return jsonify({
-            "status": "error",
-            "message": "Selling price must be a valid non-negative number.",
-        }), 400
-
-    stock = validate_stock(data.get("stock", 0))
-
-    if stock is None:
-        return jsonify({
-            "status": "error",
-            "message": "Stock must be a non-negative number with at most three decimal places.",
-        }), 400
-
-    branch_id = validate_branch_id(data.get("branch_id"))
-
-    if branch_id is None:
-        return jsonify({
-            "status": "error",
-            "message": "Select a valid branch.",
-        }), 400
-
-    initial_branch_stock = validate_stock(data.get("initial_branch_stock"))
-
-    if initial_branch_stock is None:
-        return jsonify({
-            "status": "error",
-            "message": "Initial branch stock must be a non-negative number with at most three decimal places.",
-        }), 400
-
-    is_active = validate_boolean(data.get("is_active", True))
-
+    is_active = _boolean(
+        data.get("is_active", getattr(product, "is_active", True)), True
+    )
     if is_active is None:
-        return jsonify({
-            "status": "error",
-            "message": "is_active must be true or false.",
-        }), 400
+        return None, "is_active must be true or false."
 
-    description = data.get("description", "")
-
-    if description is not None and not isinstance(description, str):
-        return jsonify({
-            "status": "error",
-            "message": "Description must be a string.",
-        }), 400
-
-    image_url = data.get("image", "")
-
-    if not validate_image_url(image_url):
-        return jsonify({
-            "status": "error",
-            "message": "Provide a valid HTTP(S) image URL or path.",
-        }), 400
-
-    allow_portion_sales, portions_per_unit, portion_price, portion_error = (
-        validate_portion_configuration(data)
+    image_url = _text(
+        data, "image_url",
+        data.get("image_url", data.get("image", getattr(product, "image_url", None))),
+        False, 2000
     )
+    if image_url is False:
+        return None, "Image URL must be text of at most 2,000 characters."
+    if image_url and not (image_url.startswith(("https://", "http://")) or (image_url.startswith("/") and not image_url.startswith("//"))):
+        return None, "Use a valid HTTP(S) image URL or an application-relative image path."
 
-    if portion_error:
-        return jsonify({
-            "status": "error",
-            "message": portion_error,
-        }), 400
+    category, category_error = _resolve_category(
+        business_id, data,
+        getattr(product, "category_id", None)
+    )
+    if category_error:
+        return None, category_error
 
-    uploaded_file = request.files.get("image_file")
-    saved_image_path = None
+    values = {
+        "name": name,
+        "unit": unit,
+        "description": description,
+        "sku": sku,
+        "barcode": barcode,
+        "buying_price": buying_price,
+        "price": price,
+        "allow_portion_sales": allow_portion,
+        "portions_per_unit": portions,
+        "portion_price": portion_price,
+        "is_active": is_active,
+        "image_url": image_url,
+        "category_id": category.id,
+    }
+    return values, None
+
+
+@product_bp.route(
+    "/api/businesses/<uuid:business_id>/products", methods=["GET"]
+)
+@business_permission_required("products.view")
+def list_products(business_id):
+    if not _business_scope_matches(business_id):
+        return _error("You do not have access to this business.", 403)
+
+    include_inactive = request.args.get("include_inactive", "false").lower() in ("true", "1")
+    query = Product.query.filter_by(business_id=business_id)
+    if not include_inactive:
+        query = query.filter(Product.is_active.is_(True))
+    products = query.order_by(Product.created_at.desc(), Product.name.asc()).all()
+
+    return jsonify({
+        "status": "success",
+        "products": [_serialize(product) for product in products],
+        "total": len(products),
+    }), 200
+
+
+@product_bp.route(
+    "/api/businesses/<uuid:business_id>/products/<uuid:product_id>",
+    methods=["GET"]
+)
+@business_permission_required("products.view")
+def get_product(business_id, product_id):
+    if not _business_scope_matches(business_id):
+        return _error("You do not have access to this business.", 403)
+    product = Product.query.filter_by(
+        id=product_id, business_id=business_id
+    ).first()
+    if not product:
+        return _error("Product not found.", 404)
+    return jsonify({"status": "success", "product": _serialize(product)}), 200
+
+
+@product_bp.route(
+    "/api/businesses/<uuid:business_id>/products", methods=["POST"]
+)
+@business_permission_required("products.create")
+def create_product(business_id):
+    if not _business_scope_matches(business_id):
+        return _error("You do not have access to this business.", 403)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A valid product payload is required.")
+
+    values, validation_error = _validate_product(data, business_id)
+    if validation_error:
+        return _error(validation_error)
+
+    if _unique_value(business_id, "sku", values["sku"]):
+        return _error("This SKU is already assigned to another product.", 409)
+    if _unique_value(business_id, "barcode", values["barcode"]):
+        return _error("This barcode is already assigned to another product.", 409)
 
     try:
-        branch = db.session.execute(
-            select(Branch)
-            .where(Branch.id == branch_id)
-            .with_for_update()
-        ).scalar_one_or_none()
-
-        if branch is None:
-            return jsonify({
-                "status": "error",
-                "message": "The selected branch does not exist.",
-            }), 404
-
-        if not branch.is_active:
-            return jsonify({
-                "status": "error",
-                "message": "Products can only be assigned initial stock to an active branch.",
-            }), 400
-
-        if uploaded_file and uploaded_file.filename:
-            valid, error_message = validate_image_file(uploaded_file)
-
-            if not valid:
-                return jsonify({
-                    "status": "error",
-                    "message": error_message,
-                }), 400
-
-            saved_image_path = save_product_image(uploaded_file)
-            image_value = saved_image_path
-        else:
-            image_value = image_url.strip() or None
-
-        product = Product(
-            name=name,
-            category=category,
-            description=description,
-            buying_price=buying_price,
-            price=price,
-            unit=unit,
-            stock=stock,
-            allow_portion_sales=allow_portion_sales,
-            portions_per_unit=portions_per_unit,
-            portion_price=portion_price,
-            image=image_value,
-            is_active=is_active,
-        )
-
+        product = Product(business_id=business_id, **values)
         db.session.add(product)
-        db.session.flush()
-
-        branch_stock = BranchProductStock(
-            branch_id=branch.id,
-            product_id=product.id,
-            quantity=initial_branch_stock,
-        )
-
-        db.session.add(branch_stock)
         db.session.commit()
-
         return jsonify({
             "status": "success",
-            "message": "Product and initial branch stock created successfully.",
-            "product": product.to_dict(),
-            "branch_stock": {
-                "branch_id": branch.id,
-                "branch_name": branch.name,
-                "product_id": product.id,
-                "quantity": float(branch_stock.quantity),
-            },
+            "message": "Product created successfully.",
+            "product": _serialize(product),
         }), 201
-
     except IntegrityError:
         db.session.rollback()
-
-        if saved_image_path:
-            delete_local_product_image(saved_image_path)
-
-        logger.exception("Database constraint failure while creating product.")
-
-        return jsonify({
-            "status": "error",
-            "message": "The product or branch stock could not be created because of a database constraint. No database changes were saved.",
-        }), 409
-
+        return _error("The product conflicts with an existing catalogue record.", 409)
     except Exception:
         db.session.rollback()
-
-        if saved_image_path:
-            delete_local_product_image(saved_image_path)
-
-        logger.exception("Failed to create product.")
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to create product.",
-        }), 500
+        logger.exception("Failed to create product for business %s.", business_id)
+        return _error("Unable to create product.", 500)
 
 
-# ============================================================
-# UPDATE PRODUCT — ADMIN ONLY
-#
-# Does not change branch inventory.
-# ============================================================
-
-@product_bp.route("/api/products/<int:product_id>", methods=["PUT"])
-@admin_required
-def update_product(product_id):
-    product = db.session.get(Product, product_id)
-
+@product_bp.route(
+    "/api/businesses/<uuid:business_id>/products/<uuid:product_id>",
+    methods=["PUT"]
+)
+@business_permission_required("products.update")
+def update_product(business_id, product_id):
+    if not _business_scope_matches(business_id):
+        return _error("You do not have access to this business.", 403)
+    product = Product.query.filter_by(
+        id=product_id, business_id=business_id
+    ).first()
     if not product:
-        return jsonify({
-            "status": "error",
-            "message": "Product not found.",
-        }), 404
+        return _error("Product not found.", 404)
 
-    data = get_request_data()
-
+    data = request.get_json(silent=True)
     if not isinstance(data, dict):
-        return jsonify({
-            "status": "error",
-            "message": "A valid product payload is required.",
-        }), 400
+        return _error("A valid product payload is required.")
 
-    for field in ("name", "category", "unit"):
-        if field in data:
-            if not isinstance(data[field], str) or not data[field].strip():
-                return jsonify({
-                    "status": "error",
-                    "message": f"{field} must be a non-empty string.",
-                }), 400
+    values, validation_error = _validate_product(data, business_id, product)
+    if validation_error:
+        return _error(validation_error)
 
-    if "buying_price" in data:
-        buying_price = validate_price(data["buying_price"])
-
-        if buying_price is None:
-            return jsonify({
-                "status": "error",
-                "message": "Buying price must be a valid non-negative number.",
-            }), 400
-
-        product.buying_price = buying_price
-
-    if "price" in data:
-        price = validate_price(data["price"])
-
-        if price is None:
-            return jsonify({
-                "status": "error",
-                "message": "Selling price must be a valid non-negative number.",
-            }), 400
-
-        product.price = price
-
-    if "stock" in data:
-        stock = validate_stock(data["stock"])
-
-        if stock is None:
-            return jsonify({
-                "status": "error",
-                "message": "Stock must be a non-negative number with at most three decimal places.",
-            }), 400
-
-        product.stock = stock
-
-    if "is_active" in data:
-        is_active = validate_boolean(data["is_active"])
-
-        if is_active is None:
-            return jsonify({
-                "status": "error",
-                "message": "is_active must be true or false.",
-            }), 400
-
-        product.is_active = is_active
-
-    for field in ("name", "category", "unit"):
-        if field in data:
-            setattr(product, field, data[field].strip())
-
-    if "description" in data:
-        description = data["description"]
-
-        if description is not None and not isinstance(description, str):
-            return jsonify({
-                "status": "error",
-                "message": "Description must be a string.",
-            }), 400
-
-        product.description = description
-
-    (
-        allow_portion_sales,
-        portions_per_unit,
-        portion_price,
-        portion_error,
-    ) = validate_portion_configuration(data, existing_product=product)
-
-    if portion_error:
-        return jsonify({
-            "status": "error",
-            "message": portion_error,
-        }), 400
-
-    product.allow_portion_sales = allow_portion_sales
-    product.portions_per_unit = portions_per_unit
-    product.portion_price = portion_price
-
-    old_image_path = product.image
-    saved_image_path = None
-    uploaded_file = request.files.get("image_file")
+    if _unique_value(business_id, "sku", values["sku"], product.id):
+        return _error("This SKU is already assigned to another product.", 409)
+    if _unique_value(business_id, "barcode", values["barcode"], product.id):
+        return _error("This barcode is already assigned to another product.", 409)
 
     try:
-        if uploaded_file and uploaded_file.filename:
-            valid, error_message = validate_image_file(uploaded_file)
-
-            if not valid:
-                return jsonify({
-                    "status": "error",
-                    "message": error_message,
-                }), 400
-
-            saved_image_path = save_product_image(uploaded_file)
-            product.image = saved_image_path
-
-        elif "image" in data:
-            image_url = data["image"]
-
-            if not validate_image_url(image_url):
-                return jsonify({
-                    "status": "error",
-                    "message": "Provide a valid HTTP(S) image URL or path.",
-                }), 400
-
-            product.image = image_url.strip() or None
-
+        for key, value in values.items():
+            setattr(product, key, value)
         db.session.commit()
-
-        if old_image_path and old_image_path != product.image:
-            delete_local_product_image(old_image_path)
-
         return jsonify({
             "status": "success",
             "message": "Product updated successfully.",
-            "product": product.to_dict(),
+            "product": _serialize(product),
         }), 200
-
     except IntegrityError:
         db.session.rollback()
-
-        if saved_image_path:
-            delete_local_product_image(saved_image_path)
-
-        logger.exception("Database constraint failure while updating product.")
-
-        return jsonify({
-            "status": "error",
-            "message": "The product could not be updated because of a database constraint.",
-        }), 409
-
+        return _error("The product conflicts with an existing catalogue record.", 409)
     except Exception:
         db.session.rollback()
-
-        if saved_image_path:
-            delete_local_product_image(saved_image_path)
-
-        logger.exception("Failed to update product.")
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to update product.",
-        }), 500
+        logger.exception("Failed to update product %s.", product_id)
+        return _error("Unable to update product.", 500)
 
 
-# ============================================================
-# DEACTIVATE PRODUCT — ADMIN ONLY
-# ============================================================
-
-@product_bp.route("/api/products/<int:product_id>", methods=["DELETE"])
-@admin_required
-def delete_product(product_id):
-    product = db.session.get(Product, product_id)
-
+@product_bp.route(
+    "/api/businesses/<uuid:business_id>/products/<uuid:product_id>/status",
+    methods=["PATCH"]
+)
+@business_permission_required("products.update")
+def update_product_status(business_id, product_id):
+    if not _business_scope_matches(business_id):
+        return _error("You do not have access to this business.", 403)
+    data = request.get_json(silent=True) or {}
+    active = _boolean(data.get("is_active"))
+    if active is None:
+        return _error("is_active must be true or false.")
+    product = Product.query.filter_by(
+        id=product_id, business_id=business_id
+    ).first()
     if not product:
-        return jsonify({
-            "status": "error",
-            "message": "Product not found.",
-        }), 404
+        return _error("Product not found.", 404)
+    product.is_active = active
+    db.session.commit()
+    return jsonify({
+        "status": "success",
+        "message": "Product status updated successfully.",
+        "product": _serialize(product),
+    }), 200
 
-    try:
-        product.is_active = False
-        db.session.commit()
 
-        return jsonify({
-            "status": "success",
-            "message": "Product deactivated successfully.",
-        }), 200
-
-    except Exception:
-        db.session.rollback()
-        logger.exception("Failed to deactivate product.")
-
-        return jsonify({
-            "status": "error",
-            "message": "Unable to deactivate product.",
-        }), 500
-
+@product_bp.route(
+    "/api/businesses/<uuid:business_id>/products/<uuid:product_id>",
+    methods=["DELETE"]
+)
+@business_permission_required("products.delete")
+def deactivate_product(business_id, product_id):
+    if not _business_scope_matches(business_id):
+        return _error("You do not have access to this business.", 403)
+    product = Product.query.filter_by(
+        id=product_id, business_id=business_id
+    ).first()
+    if not product:
+        return _error("Product not found.", 404)
+    product.is_active = False
+    db.session.commit()
+    return jsonify({
+        "status": "success",
+        "message": "Product deactivated successfully.",
+    }), 200
