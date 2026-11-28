@@ -255,7 +255,7 @@ MyDuka development follows this order (see `docs/AUDIT.md` for the current repos
 
 1. Repository and backend audit (done, `docs/AUDIT.md`).
 2. Authentication and business registration, with reproducible migrations.
-3. Core business backend: business profile, products, categories, branches, staff, inventory.
+3. Core business backend: business profile, branches, staff and roles (**Phase 2, implemented, see section 11**), then products, categories, inventory.
 4. Batch-based inventory: receipts, batches, deductions, transfers, historical costing.
 5. Sales and POS.
 6. Customer commerce: storefront, orders, per-business customer accounts.
@@ -270,7 +270,64 @@ MyDuka development follows this order (see `docs/AUDIT.md` for the current repos
 
 ---
 
-## 11. Project Independence
+## 11. Phase 2: Business Foundation
+
+**Status.** Phase 1 (authentication and business registration) is complete. Phase 2 code is written and merged, but it has **not** been run against a database or a running server (see *Verification status* below).
+
+### What it adds
+- **Business profile**: `GET/PUT /api/businesses/<business_id>` (name, slug, contact details, description, website, city, region, country, map position). Owner-only update, with slug uniqueness.
+- **Roles and permissions**: `owner`, `manager`, `cashier` (legacy `admin` still works and is treated as a manager for staff rules). One policy lives in `backend/permissions.py`; `backend/auth.py` enforces it with `permission_required(...)` / `business_permission_required(...)`. `GET /api/businesses/<id>/roles` returns the matrix.
+- **Branches**: list, create, get, update, activate/deactivate, assign a manager, list branch staff. The Main Branch cannot be deactivated. Managers and cashiers only see branches they are assigned to.
+- **Staff and invitations**: invite by email (`pending` → `accepted` / `revoked` / `expired`), revoke, accept, change role (owner only), activate/deactivate, assign branches. The last active owner can never be demoted or deactivated, nobody can change their own role, and managers can only manage cashiers.
+- **Frontend**: `Cashiers.jsx` (staff and invitations), `Settings.jsx` (business profile) and a new `/accept-invitation` page.
+
+### Endpoints (all under `/api/businesses/<business_id>`)
+| Method | Path | Permission |
+|---|---|---|
+| GET | `` | business.view |
+| PUT | `` | business.update (owner) |
+| GET | `/roles` | business.view |
+| GET / PUT | `/settings` | settings.view / settings.update |
+| GET / POST | `/branches` | branches.view / branches.create |
+| GET / PUT | `/branches/<id>` | branches.view / branches.update |
+| PATCH | `/branches/<id>/status` | branches.status |
+| GET | `/branches/<id>/staff` | staff.view |
+| GET | `/staff` | staff.view |
+| GET / POST | `/staff/invitations` | staff.invitations.view / staff.invite |
+| POST | `/staff/invitations/<id>/revoke` | staff.invitations.revoke |
+| POST | `/staff/invitations/<id>/preview` | invitation token (no sign-in) |
+| POST | `/staff/invitations/<id>/accept` | signed in + token + matching confirmed email |
+| PATCH | `/staff/<membership_id>/status` | staff.status |
+| PATCH | `/staff/<membership_id>/role` | staff.role (owner) |
+| PUT | `/staff/<membership_id>/branches` | staff.branches |
+
+### Security model
+- `business_id`, `branch_id`, `user_id` and role are never trusted from the browser: the membership is looked up from the verified Supabase user, and the URL business must match `X-Business-ID`.
+- Objects of another business answer 404; missing access answers 403; no or invalid token answers 401.
+- Invitation tokens are random (`secrets.token_urlsafe(32)`), only a SHA-256 hash is stored, they are never returned after creation, and the link carries the token in the URL fragment. Email is sent only if SMTP is configured; otherwise the API says so and returns the link once for the inviter to share.
+- Role, status and last-owner changes run under row locks.
+
+### Models and migration
+New/changed tables are in `backend/migrations/sql/0003_business_foundation.sql` (Alembic revision `0003_business_foundation`): new `businesses` profile columns, `branches.manager_user_id`, a unique branch name per business, `business_invitation_branches`, and extra columns on the **existing** `business_invitations` table. It is additive and idempotent. Legacy invitations (which had no hashed token) are marked `expired`.
+
+To apply: back up the database, review the file, then run it in the Supabase SQL editor, or on a database stamped at `0002_batch_inventory` run `flask db upgrade`. **Apply it before deploying the Phase 2 backend**: the branch queries read `branches.manager_user_id`.
+
+### Environment variables added
+`FRONTEND_URL` (invitation links), `INVITATION_TTL_DAYS` (1 to 30, default 7), `SUPABASE_SECRET_KEY` (resolve staff emails), and optional SMTP: `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER` (see `backend/mailer.py`).
+
+### Verification status
+- Run: Python syntax/compile of all backend files, a static undefined-name check, JSX syntax check of the changed frontend files, and 28 unit tests (`python -m pytest backend/tests`) covering permissions, validators, invitation tokens and the mailer.
+- **Not run** (no packages or database in the build environment): Flask startup, route-level and tenant-isolation tests against a database, the invitation lifecycle end to end, the SQL migration, `npm run build` and ESLint. Treat those as untested until you run them.
+
+### Known limitations
+- The cashier workspace (`/cashier/*`) still uses the legacy cashier login; invited cashiers sign in through the Supabase staff login.
+- Settings update is owner-only (Phase 1 also allowed legacy admins). Legacy `admin` members cannot change branch status.
+- Invited people must confirm their email before they can accept.
+- Eleven legacy route files remain unregistered (see `docs/AUDIT.md`).
+
+---
+
+## 12. Project Independence
 
 MyDuka is an independent SaaS project.
 
