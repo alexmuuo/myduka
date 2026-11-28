@@ -20,7 +20,7 @@ body {
 }
 
 .nav-link:hover {
-  color: #4f46e5 !important;
+  color: var(--primary) !important;
 }
 
 /* =========================================
@@ -294,7 +294,7 @@ body {
 }
 
 .form-label {
-  color: #344b3b;
+  color: var(--text-secondary);
   font-weight: 550;
 }
 
