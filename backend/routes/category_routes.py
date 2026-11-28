@@ -5,7 +5,7 @@ from uuid import UUID
 
 from flask import Blueprint, request, jsonify, g
 
-from sqlalchemy import func
+from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
@@ -143,21 +143,15 @@ def category_name_exists(
     return query.first() is not None
 
 
-def category_used_by_products(category_name):
+def category_used_by_products(business_id, category_id):
     """
-    The current Product model stores category as plain text.
-
-    Until product records are migrated to a proper category_id
-    relationship, use a conservative check before deletion or
-    renaming.
-
-    This checks all matching product names because the existing
-    Product model does not currently provide reliable UUID-based
-    business scoping.
+    Check the real UUID relationship and scope it to the same business.
+    Product.category is not a column in the current Product model.
     """
 
-    return Product.query.filter(
-        func.lower(Product.category) == category_name.lower()
+    return Product.query.filter_by(
+        business_id=business_id,
+        category_id=category_id
     ).first() is not None
 
 
@@ -184,26 +178,41 @@ def get_categories(business_id):
             in ("true", "1")
         )
 
-        query = Category.query.filter_by(
-            business_id=business_id
+        query = (
+            db.session.query(
+                Category,
+                func.count(Product.id).label("product_count")
+            )
+            .outerjoin(
+                Product,
+                and_(
+                    Product.category_id == Category.id,
+                    Product.business_id == business_id
+                )
+            )
+            .filter(Category.business_id == business_id)
         )
 
         if not include_inactive:
-            query = query.filter_by(
-                is_active=True
-            )
+            query = query.filter(Category.is_active.is_(True))
 
-        categories = query.order_by(
-            func.lower(Category.name).asc()
-        ).all()
+        rows = (
+            query
+            .group_by(Category.id)
+            .order_by(func.lower(Category.name).asc())
+            .all()
+        )
 
         return jsonify({
             "status": "success",
             "categories": [
-                category.to_dict()
-                for category in categories
+                {
+                    **category.to_dict(),
+                    "product_count": int(product_count or 0)
+                }
+                for category, product_count in rows
             ],
-            "total": len(categories)
+            "total": len(rows)
         }), 200
 
     except Exception:
@@ -401,12 +410,6 @@ def update_category(
                 }), 400
 
             if name.lower() != category.name.lower():
-
-                if category_used_by_products(category.name):
-                    return jsonify({
-                        "status": "error",
-                        "message": "This category is already used by products. Its name cannot be changed until product-category relationships are migrated."
-                    }), 409
 
                 if category_name_exists(
                     business_id,
@@ -616,7 +619,7 @@ def delete_category(
                 "message": "Category not found."
             }), 404
 
-        if category_used_by_products(category.name):
+        if category_used_by_products(business_id, category.id):
             return jsonify({
                 "status": "error",
                 "message": "This category is assigned to existing products. Deactivate it instead of deleting it."
