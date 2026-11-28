@@ -1,528 +1,271 @@
-import logging
+"""Read-only business-scoped online order API.
+
+Order status mutations are intentionally withheld until online-order batch
+reservation/allocation is implemented. This module exposes persisted orders
+without pretending that fulfilment actions are inventory-safe.
+"""
 import uuid
-from decimal import Decimal, InvalidOperation
+from datetime import date, datetime
+from decimal import Decimal
 
-from flask import Blueprint, jsonify, request
-from sqlalchemy import select
+from flask import Blueprint, g, jsonify, request
+from sqlalchemy import text
 
+from auth import accessible_branch_ids, business_permission_required
 from extensions import db
-from models.customer import Customer
-from models.product import Product
-from models.order import Order, OrderItem
-from models.notification import Notification
-
-
-# ============================================================
-# CONFIGURATION
-# ============================================================
 
 order_bp = Blueprint("order_bp", __name__)
 
-logger = logging.getLogger(__name__)
+
+def _json_safe(value):
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, uuid.UUID):
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    return value
 
 
-# ============================================================
-# HELPER FUNCTIONS
-# ============================================================
-
-def error_response(message, status_code):
-    return jsonify({
-        "status": "error",
-        "message": message
-    }), status_code
+def _error(message, status=400):
+    return jsonify({"status": "error", "message": message}), status
 
 
-def validate_quantity(value):
-    """Accept positive whole-number quantities only."""
+def _check_business(business_id):
+    if str(business_id) != str(g.business_id):
+        return _error("Business access denied.", 403)
+    return None
 
-    if isinstance(value, bool):
+
+def _check_branch(branch_id):
+    scope = accessible_branch_ids()
+    if scope is not None and branch_id not in scope:
+        return _error("You do not have access to this branch.", 403)
+    return None
+
+
+def _load_order(business_id, order_id):
+    header = db.session.execute(
+        text("""
+            SELECT
+                o.id, o.business_id, o.branch_id, b.name AS branch_name,
+                o.customer_id, o.address_id, o.order_number,
+                o.order_status, o.payment_status, o.fulfillment_type,
+                o.subtotal, o.discount_amount, o.delivery_fee,
+                o.tax_amount, o.total_amount, o.amount_paid,
+                o.customer_name, o.customer_phone, o.customer_email,
+                o.delivery_address, o.delivery_city, o.delivery_county,
+                o.delivery_instructions, o.customer_notes, o.internal_notes,
+                o.placed_at, o.confirmed_at, o.delivered_at, o.cancelled_at,
+                o.created_at, o.updated_at,
+                COALESCE(pay.payment_method, '') AS payment_method
+            FROM public.online_orders o
+            JOIN public.branches b
+              ON b.id = o.branch_id AND b.business_id = o.business_id
+            LEFT JOIN LATERAL (
+                SELECT STRING_AGG(DISTINCT payment_method, ', ' ORDER BY payment_method)
+                    AS payment_method
+                FROM public.online_order_payments p
+                WHERE p.business_id = o.business_id AND p.order_id = o.id
+            ) pay ON TRUE
+            WHERE o.business_id = :business_id AND o.id = :order_id
+        """),
+        {"business_id": business_id, "order_id": order_id},
+    ).mappings().first()
+
+    if not header:
         return None
 
-    try:
-        quantity = int(value)
-
-        if quantity <= 0:
-            return None
-
-        if isinstance(value, float) and not value.is_integer():
-            return None
-
-        if (
-            isinstance(value, str)
-            and value.strip() != str(quantity)
-        ):
-            return None
-
-        return quantity
-
-    except (TypeError, ValueError, OverflowError):
-        return None
-
-
-def validate_order_total(value):
-    """Convert a monetary amount to a finite Decimal."""
-
-    try:
-        amount = Decimal(str(value))
-
-        if not amount.is_finite() or amount < 0:
-            return None
-
-        return amount
-
-    except (
-        InvalidOperation,
-        ValueError,
-        TypeError
-    ):
-        return None
-
-
-# ============================================================
-# CREATE CUSTOMER ORDER
-# POST /api/orders
-# ============================================================
-
-@order_bp.route("/api/orders", methods=["POST"])
-def create_order():
-
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        return error_response(
-            "A valid JSON request is required.",
-            400
-        )
-
-    customer_data = data.get("customer")
-    items = data.get("items")
-
-    # --------------------------------------------------------
-    # VALIDATE REQUEST STRUCTURE
-    # --------------------------------------------------------
-
-    if not isinstance(customer_data, dict):
-        return error_response(
-            "Customer information is required.",
-            400
-        )
-
-    if not isinstance(items, list) or not items:
-        return error_response(
-            "Order must contain at least one item.",
-            400
-        )
-
-    if len(items) > 100:
-        return error_response(
-            "An order cannot contain more than 100 line items.",
-            400
-        )
-
-    phone = customer_data.get("phone")
-    customer_id = customer_data.get("id")
-
-    if not isinstance(phone, str) or not phone.strip():
-        return error_response(
-            "Customer phone number is required.",
-            400
-        )
-
-    phone = phone.strip()
-
-    for field in ("name", "email"):
-        value = customer_data.get(field)
-
-        if value is not None and not isinstance(value, str):
-            return error_response(
-                f"Customer {field} must be a string.",
-                400
-            )
-
-    order_type = data.get("order_type", "pickup")
-    payment_method = data.get("payment_method", "cash")
-
-    if order_type not in ("pickup", "delivery"):
-        return error_response(
-            "Invalid order type.",
-            400
-        )
-
-    if payment_method not in ("cash", "mpesa"):
-        return error_response(
-            "Invalid payment method.",
-            400
-        )
-
-    delivery_location = data.get("delivery_location")
-    notes = data.get("notes")
-
-    if (
-        delivery_location is not None
-        and not isinstance(delivery_location, str)
-    ):
-        return error_response(
-            "Delivery location must be a string.",
-            400
-        )
-
-    if notes is not None and not isinstance(notes, str):
-        return error_response(
-            "Order notes must be a string.",
-            400
-        )
-
-    # Delivery requires a location.
-    if (
-        order_type == "delivery"
-        and not (
-            isinstance(delivery_location, str)
-            and delivery_location.strip()
-        )
-    ):
-        return error_response(
-            "A delivery location is required for delivery orders.",
-            400
-        )
-
-    try:
-
-        # ----------------------------------------------------
-        # FIND OR CREATE CUSTOMER
-        # ----------------------------------------------------
-        #
-        # IMPORTANT:
-        # A customer's checkout phone number is not required
-        # to match their registered account phone.
-        #
-        # When a customer ID is provided, preserve the
-        # existing account and its registered contact details.
-        #
-        # The entered phone number is used as checkout contact
-        # information. M-Pesa uses the phone supplied separately
-        # to the /api/payments/stk-push endpoint.
-        # ----------------------------------------------------
-
-        if customer_id is not None:
-
-            if isinstance(customer_id, bool):
-                return error_response(
-                    "Invalid customer account ID.",
-                    400
-                )
-
-            try:
-                customer_id = int(customer_id)
-
-                if customer_id <= 0:
-                    raise ValueError
-
-            except (
-                TypeError,
-                ValueError,
-                OverflowError
-            ):
-                return error_response(
-                    "Invalid customer account ID.",
-                    400
-                )
-
-            customer = db.session.get(
-                Customer,
-                customer_id
-            )
-
-            if not customer:
-                db.session.rollback()
-
-                return error_response(
-                    "Customer account not found.",
-                    404
-                )
-
-            # Do not compare customer.phone with the phone
-            # entered at checkout.
-            #
-            # Do not overwrite the registered customer's
-            # name, phone, or email during checkout.
-
-        else:
-
-            # Guest checkout:
-            # Find an existing customer by the supplied phone.
-            # If none exists, create a customer record.
-            customer = Customer.query.filter_by(
-                phone=phone
-            ).first()
-
-            if not customer:
-
-                customer = Customer(
-                    name=(
-                        customer_data.get("name") or ""
-                    ).strip(),
-                    phone=phone,
-                    email=(
-                        customer_data.get("email") or ""
-                    ).strip() or None
-                )
-
-                db.session.add(customer)
-                db.session.flush()
-
-        # ----------------------------------------------------
-        # VALIDATE AND COMBINE ORDER ITEMS
-        # ----------------------------------------------------
-
-        requested_quantities = {}
-
-        for item in items:
-
-            if not isinstance(item, dict):
-                db.session.rollback()
-
-                return error_response(
-                    "Each order item must be a valid object.",
-                    400
-                )
-
-            product_id = item.get("product_id")
-
-            if isinstance(product_id, bool):
-                db.session.rollback()
-
-                return error_response(
-                    "Invalid product ID.",
-                    400
-                )
-
-            try:
-                product_id = int(product_id)
-
-                if product_id <= 0:
-                    raise ValueError
-
-            except (
-                TypeError,
-                ValueError,
-                OverflowError
-            ):
-                db.session.rollback()
-
-                return error_response(
-                    "Invalid product ID.",
-                    400
-                )
-
-            quantity = validate_quantity(
-                item.get("quantity")
-            )
-
-            if quantity is None:
-                db.session.rollback()
-
-                return error_response(
-                    (
-                        "Each item must have a positive "
-                        "whole-number quantity."
-                    ),
-                    400
-                )
-
-            requested_quantities[product_id] = (
-                requested_quantities.get(product_id, 0)
-                + quantity
-            )
-
-        # ----------------------------------------------------
-        # LOCK PRODUCTS AND CHECK STOCK
-        # ----------------------------------------------------
-
-        product_ids = sorted(
-            requested_quantities.keys()
-        )
-
-        statement = (
-            select(Product)
-            .where(Product.id.in_(product_ids))
-            .order_by(Product.id)
-            .with_for_update()
-        )
-
-        products = db.session.execute(
-            statement
-        ).scalars().all()
-
-        products_by_id = {
-            product.id: product
-            for product in products
-        }
-
-        if len(products_by_id) != len(product_ids):
-            db.session.rollback()
-
-            return error_response(
-                "One or more products could not be found.",
-                404
-            )
-
-        order_items = []
-        total = Decimal("0.00")
-
-        for product_id in product_ids:
-
-            product = products_by_id[product_id]
-            quantity = requested_quantities[product_id]
-
-            if not product.is_active:
-                product_name = product.name
-
-                db.session.rollback()
-
-                return error_response(
-                    (
-                        f"{product_name} is currently "
-                        "unavailable."
-                    ),
-                    400
-                )
-
-            if product.stock < quantity:
-                product_name = product.name
-                available = product.stock
-
-                db.session.rollback()
-
-                return error_response(
-                    (
-                        f"Not enough stock for {product_name}. "
-                        f"Available: {available}."
-                    ),
-                    400
-                )
-
-            price = validate_order_total(
-                product.price
-            )
-
-            if price is None:
-                db.session.rollback()
-
-                logger.error(
-                    "Invalid stored price for product ID %s.",
-                    product.id
-                )
-
-                return error_response(
-                    (
-                        "A product has an invalid price. "
-                        "Please contact support."
-                    ),
-                    500
-                )
-
-            subtotal = price * quantity
-            total += subtotal
-
-            order_items.append({
-                "product": product,
-                "quantity": quantity,
-                "price": price
-            })
-
-        # ----------------------------------------------------
-        # CREATE ORDER
-        # ----------------------------------------------------
-
-        order_number = (
-            f"AG-{uuid.uuid4().hex[:8].upper()}"
-        )
-
-        order = Order(
-            order_number=order_number,
-            customer_id=customer.id,
-            order_type=order_type,
-            delivery_location=(
-                delivery_location.strip()
-                if delivery_location
-                else None
-            ),
-            payment_method=payment_method,
-            notes=notes.strip() if notes else None,
-            total=total,
-            status="pending"
-        )
-
-        db.session.add(order)
-        db.session.flush()
-
-        # ----------------------------------------------------
-        # CREATE ORDER ITEMS AND DEDUCT STOCK
-        # ----------------------------------------------------
-        #
-        # Preserve the current application's behaviour:
-        # stock is reserved/deducted when an order is placed.
-        # ----------------------------------------------------
-
-        for item in order_items:
-
-            product = item["product"]
-            quantity = item["quantity"]
-
-            order_item = OrderItem(
-                order_id=order.id,
-                product_id=product.id,
-                quantity=quantity,
-                price=item["price"]
-            )
-
-            db.session.add(order_item)
-
-            product.stock -= quantity
-
-        # ----------------------------------------------------
-        # CREATE CUSTOMER NOTIFICATION
-        # ----------------------------------------------------
-
-        notification = Notification(
-            customer_id=customer.id,
-            type="order",
-            title="Order Placed Successfully",
-            message=(
-                f"Your order {order.order_number} has been "
-                f"placed successfully. Total: "
-                f"KSh {total:.2f}. "
-                f"Your order is currently pending."
-            ),
-            related_id=order.id
-        )
-
-        db.session.add(notification)
-
-        # ----------------------------------------------------
-        # COMMIT TRANSACTION
-        # ----------------------------------------------------
-
-        db.session.commit()
-
-        return jsonify({
-            "status": "success",
-            "message": "Order created successfully",
-            "order": order.to_dict()
-        }), 201
-
-    except Exception:
-
-        db.session.rollback()
-
-        logger.exception(
-            "Order creation failed."
-        )
-
-        return error_response(
+    items = db.session.execute(
+        text("""
+            SELECT
+                id, product_id, product_name, product_sku, quantity,
+                unit, unit_price, buying_price, discount_amount, line_total,
+                is_portion_sale
+            FROM public.online_order_items
+            WHERE business_id = :business_id AND order_id = :order_id
+            ORDER BY created_at, id
+        """),
+        {"business_id": business_id, "order_id": order_id},
+    ).mappings().all()
+
+    payments = db.session.execute(
+        text("""
+            SELECT
+                id, payment_method, amount, transaction_reference,
+                payment_status, payment_provider, paid_at, created_at
+            FROM public.online_order_payments
+            WHERE business_id = :business_id AND order_id = :order_id
+            ORDER BY created_at, id
+        """),
+        {"business_id": business_id, "order_id": order_id},
+    ).mappings().all()
+
+    history = db.session.execute(
+        text("""
+            SELECT
+                h.id, h.previous_status, h.new_status, h.notes,
+                h.changed_by, p.full_name AS changed_by_name, h.created_at
+            FROM public.order_status_history h
+            LEFT JOIN public.profiles p ON p.id = h.changed_by
+            WHERE h.business_id = :business_id AND h.order_id = :order_id
+            ORDER BY h.created_at ASC, h.id ASC
+        """),
+        {"business_id": business_id, "order_id": order_id},
+    ).mappings().all()
+
+    result = dict(header)
+    result["items"] = [dict(item) for item in items]
+    result["payments"] = [dict(payment) for payment in payments]
+    result["status_history"] = [dict(entry) for entry in history]
+    result["item_count"] = len(items)
+    result["discount"] = result["discount_amount"]
+    result["tax"] = result["tax_amount"]
+    result["delivery_method"] = result["fulfillment_type"]
+    result["created_at"] = result["placed_at"] or result["created_at"]
+    result["notes"] = "\n".join(
+        value for value in [result.get("customer_notes"), result.get("internal_notes")]
+        if value
+    )
+    return result
+
+
+@order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders",
+    methods=["GET"]
+)
+@business_permission_required("orders.view")
+def list_business_orders(business_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    branch_id = None
+    raw_branch_id = request.args.get("branch_id")
+    if raw_branch_id:
+        try:
+            branch_id = uuid.UUID(str(raw_branch_id))
+        except (ValueError, TypeError):
+            return _error("A valid branch_id is required.")
+
+        denied = _check_branch(branch_id)
+        if denied:
+            return denied
+
+    scope = accessible_branch_ids()
+    limit = min(max(request.args.get("limit", 200, type=int), 1), 500)
+    offset = max(request.args.get("offset", 0, type=int), 0)
+    status_filter = str(request.args.get("status") or "").strip().lower()
+    payment_filter = str(request.args.get("payment_status") or "").strip().lower()
+    search = str(request.args.get("search") or "").strip()
+    date_from = request.args.get("date_from")
+    date_to = request.args.get("date_to")
+
+    filters = ["o.business_id = :business_id"]
+    params = {
+        "business_id": business_id,
+        "limit": limit,
+        "offset": offset,
+    }
+
+    if branch_id:
+        filters.append("o.branch_id = :branch_id")
+        params["branch_id"] = branch_id
+    elif scope is not None:
+        filters.append("o.branch_id = ANY(CAST(:branch_ids AS uuid[]))")
+        params["branch_ids"] = list(scope)
+
+    if status_filter:
+        filters.append("LOWER(o.order_status) = :status")
+        params["status"] = status_filter
+    if payment_filter:
+        filters.append("LOWER(o.payment_status) = :payment_status")
+        params["payment_status"] = payment_filter
+    if date_from:
+        filters.append("o.placed_at >= :date_from")
+        params["date_from"] = date_from
+    if date_to:
+        filters.append("o.placed_at < :date_to")
+        params["date_to"] = date_to
+    if search:
+        filters.append("""
             (
-                "Unable to create the order right now. "
-                "Please try again."
-            ),
-            500
-        )
+                o.order_number ILIKE :search
+                OR o.customer_name ILIKE :search
+                OR o.customer_phone ILIKE :search
+                OR COALESCE(o.customer_email, '') ILIKE :search
+                OR COALESCE(o.delivery_address, '') ILIKE :search
+            )
+        """)
+        params["search"] = f"%{search}%"
+
+    where = " AND ".join(filters)
+    rows = db.session.execute(
+        text(f"""
+            SELECT
+                o.id, o.order_number, o.order_status, o.payment_status,
+                o.fulfillment_type, o.subtotal, o.discount_amount,
+                o.delivery_fee, o.tax_amount, o.total_amount, o.amount_paid,
+                o.customer_name, o.customer_phone, o.customer_email,
+                o.delivery_address, o.delivery_city, o.delivery_county,
+                o.placed_at, o.confirmed_at, o.delivered_at, o.cancelled_at,
+                o.created_at, o.updated_at, o.branch_id,
+                b.name AS branch_name,
+                COUNT(i.id) AS item_count
+            FROM public.online_orders o
+            JOIN public.branches b
+              ON b.id = o.branch_id AND b.business_id = o.business_id
+            LEFT JOIN public.online_order_items i
+              ON i.order_id = o.id AND i.business_id = o.business_id
+            WHERE {where}
+            GROUP BY o.id, b.name
+            ORDER BY o.placed_at DESC, o.id DESC
+            LIMIT :limit OFFSET :offset
+        """),
+        params,
+    ).mappings().all()
+
+    count_params = {
+        key: value for key, value in params.items()
+        if key not in ("limit", "offset")
+    }
+    total = db.session.execute(
+        text(f"SELECT COUNT(*) AS total FROM public.online_orders o WHERE {where}"),
+        count_params,
+    ).mappings().first()["total"]
+
+    return jsonify({
+        "status": "success",
+        "orders": _json_safe([dict(row) for row in rows]),
+        "total": int(total),
+        "limit": limit,
+        "offset": offset,
+    }), 200
+
+
+@order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>",
+    methods=["GET"]
+)
+@business_permission_required("orders.view")
+def get_business_order(business_id, order_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    order = _load_order(business_id, order_id)
+    if not order:
+        return _error("Order not found.", 404)
+
+    denied = _check_branch(order["branch_id"])
+    if denied:
+        return denied
+
+    return jsonify({
+        "status": "success",
+        "order": _json_safe(order),
+    }), 200
