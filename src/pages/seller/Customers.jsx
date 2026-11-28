@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const INITIAL_CUSTOMERS = [];
 
@@ -31,11 +32,28 @@ const formatDate = (value) => {
   });
 };
 
-const makeCustomerCode = () =>
-  `CUS-${Date.now().toString().slice(-7)}`;
+const mapCustomer = (customer) => ({
+  id: customer.id,
+  code: customer.customer_code,
+  name: customer.full_name,
+  phone: customer.phone,
+  email: customer.email || "",
+  location: customer.location || "",
+  customerType: customer.customer_type || "individual",
+  status: customer.is_active ? "active" : "inactive",
+  notes: customer.notes || "",
+  totalOrders: Number(customer.total_orders || 0),
+  totalSpent: Number(customer.total_spent || 0),
+  createdAt: customer.created_at,
+  updatedAt: customer.updated_at,
+});
 
 export default function Customers() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
   const [customers, setCustomers] = useState(INITIAL_CUSTOMERS);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -45,6 +63,39 @@ export default function Customers() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const loadCustomers = useCallback(async () => {
+    if (!businessId) {
+      setPageError("Select a business before managing customers.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setPageError("");
+    try {
+      const { data } = await api.get(
+        "/businesses/" + businessId + "/customers",
+        { params: { limit: 500 } }
+      );
+      setCustomers(
+        Array.isArray(data?.customers)
+          ? data.customers.map(mapCustomer)
+          : []
+      );
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to load customers. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadCustomers();
+  }, [loadCustomers]);
 
   const stats = useMemo(() => {
     const active = customers.filter(
@@ -125,7 +176,7 @@ export default function Customers() {
     setShowForm(true);
   };
 
-  const saveCustomer = (event) => {
+  const saveCustomer = async (event) => {
     event.preventDefault();
     setFormError("");
 
@@ -138,113 +189,109 @@ export default function Customers() {
       return;
     }
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       setFormError("Enter a valid email address.");
       return;
     }
 
     const duplicatePhone = customers.some(
       (customer) =>
-        customer.phone.replace(/\s+/g, "") ===
-          phone.replace(/\s+/g, "") &&
+        customer.phone.replace(/\\s+/g, "") ===
+          phone.replace(/\\s+/g, "") &&
         customer.id !== editingCustomer?.id
     );
 
     if (duplicatePhone) {
-      setFormError(
-        "A customer with this phone number already exists."
-      );
+      setFormError("A customer with this phone number already exists.");
       return;
     }
 
-    const now = new Date().toISOString();
-
-    if (editingCustomer) {
-      const updatedCustomer = {
-        ...editingCustomer,
-        ...form,
-        name,
-        phone,
-        email,
-        updatedAt: now,
-      };
-
-      setCustomers((previous) =>
-        previous.map((customer) =>
-          customer.id === editingCustomer.id
-            ? updatedCustomer
-            : customer
-        )
-      );
-
-      setNotice("Customer details updated in preview mode.");
-    } else {
-      const newCustomer = {
-        id: `${Date.now()}-${Math.random()
-          .toString(36)
-          .slice(2, 8)}`,
-        code: makeCustomerCode(),
-        ...form,
-        name,
-        phone,
-        email,
-        totalOrders: 0,
-        totalSpent: 0,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      setCustomers((previous) => [
-        newCustomer,
-        ...previous,
-      ]);
-
-      setNotice("Customer added in preview mode.");
+    if (!businessId) {
+      setFormError("Select a business before saving customers.");
+      return;
     }
 
-    setForm(EMPTY_FORM);
-    setEditingCustomer(null);
-    setShowForm(false);
+    const payload = {
+      full_name: name,
+      phone,
+      email,
+      location: form.location.trim(),
+      customer_type: form.customerType,
+      is_active: form.status === "active",
+      notes: form.notes.trim(),
+    };
+
+    setSaving(true);
+    try {
+      if (editingCustomer) {
+        await api.put(
+          "/businesses/" + businessId + "/customers/" + editingCustomer.id,
+          payload
+        );
+        setNotice("Customer details updated successfully.");
+      } else {
+        await api.post(
+          "/businesses/" + businessId + "/customers",
+          payload
+        );
+        setNotice("Customer added successfully.");
+      }
+
+      await loadCustomers();
+      setForm(EMPTY_FORM);
+      setEditingCustomer(null);
+      setShowForm(false);
+      setSelectedCustomer(null);
+    } catch (requestError) {
+      setFormError(
+        requestError?.response?.data?.message ||
+        "Unable to save this customer. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleCustomerStatus = (customer) => {
-    const nextStatus =
-      customer.status === "active" ? "inactive" : "active";
+  const toggleCustomerStatus = async (customer) => {
+    const nextStatus = customer.status === "active" ? "inactive" : "active";
+    setPageError("");
 
-    const updatedAt = new Date().toISOString();
-
-    setCustomers((previous) =>
-      previous.map((item) =>
-        item.id === customer.id
-          ? { ...item, status: nextStatus, updatedAt }
-          : item
-      )
-    );
-
-    setSelectedCustomer((previous) =>
-      previous?.id === customer.id
-        ? { ...previous, status: nextStatus, updatedAt }
-        : previous
-    );
-
-    setNotice(
-      `Customer marked as ${nextStatus} in preview mode.`
-    );
+    try {
+      const { data } = await api.patch(
+        "/businesses/" + businessId + "/customers/" + customer.id + "/status",
+        { is_active: nextStatus === "active" }
+      );
+      const updated = data?.customer ? mapCustomer(data.customer) : null;
+      await loadCustomers();
+      if (updated) setSelectedCustomer(updated);
+      setNotice(`Customer marked as ${nextStatus}.`);
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to update customer status."
+      );
+    }
   };
 
-  const deleteCustomer = (customer) => {
+  const deleteCustomer = async (customer) => {
     const confirmed = window.confirm(
-      `Delete ${customer.name} from this preview?`
+      `Deactivate ${customer.name}? Historical order records will be preserved.`
     );
-
     if (!confirmed) return;
 
-    setCustomers((previous) =>
-      previous.filter((item) => item.id !== customer.id)
-    );
-
-    setSelectedCustomer(null);
-    setNotice("Customer removed from preview.");
+    try {
+      await api.delete(
+        "/businesses/" + businessId + "/customers/" + customer.id
+      );
+      await loadCustomers();
+      setSelectedCustomer(null);
+      setNotice("Customer deactivated. Historical orders are preserved.");
+    } catch (requestError) {
+      setPageError(
+        requestError?.response?.data?.message ||
+        "Unable to deactivate this customer."
+      );
+    }
   };
 
   const exportCSV = () => {
@@ -381,15 +428,24 @@ export default function Customers() {
           cursor: not-allowed;
         }
 
-        .md-customers-preview {
+        .md-customers-page-error {
           padding: 12px 14px;
-          margin-bottom: 18px;
-          border: 1px solid #bfdbfe;
+          margin-bottom: 14px;
+          border: 1px solid var(--danger);
           border-radius: 10px;
-          background: #eff6ff;
-          color: #1e40af;
+          background: var(--danger-bg);
+          color: var(--danger);
           font-size: 12px;
           line-height: 1.6;
+        }
+
+        .md-customers-loading {
+          padding: 12px 14px;
+          margin-bottom: 14px;
+          border-radius: 10px;
+          background: var(--surface-secondary);
+          color: var(--text-secondary);
+          font-size: 12px;
         }
 
         .md-customers-notice {
@@ -771,12 +827,12 @@ export default function Customers() {
         </div>
       </div>
 
-      <div className="md-customers-preview">
-        <strong>Frontend preview:</strong> Customer records created here
-        are temporary and remain only in this browser session. Backend
-        integration will connect customers to their orders, sales history
-        and customer accounts.
-      </div>
+      {pageError && (
+        <div className="md-customers-page-error" role="alert">{pageError}</div>
+      )}
+      {loading && (
+        <div className="md-customers-loading" role="status">Loading business customers…</div>
+      )}
 
       {notice && (
         <div className="md-customers-notice">
