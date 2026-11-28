@@ -739,21 +739,7 @@ def get_pos_sale(business_id, sale_id):
     if denied:
         return denied
 
-    try:
-        db.session.execute(
-            text("""
-                SELECT id
-                FROM public.pos_sales
-                WHERE business_id = :business_id AND id = :sale_id
-                FOR UPDATE
-            """),
-            {"business_id": business_id, "sale_id": sale_id},
-        )
-        sale = _load_sale(business_id, sale_id)
-    except Exception:
-        db.session.rollback()
-        logger.exception("Unable to lock POS sale %s before void.", sale_id)
-        return _error("Unable to verify this sale before voiding.", 500)
+    sale = _load_sale(business_id, sale_id)
 
     if not sale:
         return _error("Sale not found.", 404)
@@ -803,7 +789,21 @@ def void_pos_sale(business_id, sale_id):
     if not reason:
         return _error("A reason is required to void a sale.")
 
-    sale = _load_sale(business_id, sale_id)
+    try:
+        db.session.execute(
+            text("""
+                SELECT id
+                FROM public.pos_sales
+                WHERE business_id = :business_id AND id = :sale_id
+                FOR UPDATE
+            """),
+            {"business_id": business_id, "sale_id": sale_id},
+        )
+        sale = _load_sale(business_id, sale_id)
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unable to lock POS sale %s before void.", sale_id)
+        return _error("Unable to verify this sale before voiding.", 500)
     if not sale:
         return _error("Sale not found.", 404)
 
