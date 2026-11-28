@@ -143,8 +143,18 @@ def _load_sale(business_id, sale_id):
     ).mappings().all()
 
     result = dict(header)
-    result["items"] = [dict(item) for item in items]
+    result["items"] = []
+    for item in items:
+        line = dict(item)
+        line["name"] = line["product_name"]
+        line["price"] = line["unit_price"]
+        line["subtotal"] = line["line_total"]
+        line["sale_quantity"] = line["quantity"]
+        line["selling_unit"] = "unit"
+        result["items"].append(line)
     result["payments"] = [dict(payment) for payment in payments]
+    result["total"] = result["total_amount"]
+    result["created_at"] = result["sold_at"]
     result["payment_method"] = (
         result["payments"][0]["payment_method"] if result["payments"] else None
     )
