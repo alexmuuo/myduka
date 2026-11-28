@@ -260,7 +260,7 @@ function SuperAdminDashboard() {
           height: 40px;
           border-radius: 12px;
           background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-          color: white;
+          color: var(--text-inverse);
           display: grid;
           place-items: center;
           font-size: 23px;
@@ -349,7 +349,7 @@ function SuperAdminDashboard() {
           min-width: 38px;
           border-radius: 50%;
           background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-          color: white;
+          color: var(--text-inverse);
           display: grid;
           place-items: center;
           font-weight: 800;
@@ -490,7 +490,7 @@ function SuperAdminDashboard() {
 
         .sa-welcome {
           background: linear-gradient(110deg, var(--primary), var(--primary-hover));
-          color: white;
+          color: var(--text-inverse);
           border-radius: 13px;
           padding: 23px 25px;
           margin-bottom: 23px;
@@ -516,7 +516,7 @@ function SuperAdminDashboard() {
         .sa-welcome-close {
           background: rgba(255,255,255,.15);
           border: 0;
-          color: white;
+          color: var(--text-inverse);
           border-radius: 7px;
           padding: 6px 10px;
           cursor: pointer;
