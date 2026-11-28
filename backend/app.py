@@ -15,8 +15,8 @@ from routes.superadmin_routes import superadmin_bp
 from routes.profile_routes import profile_bp
 from routes.category_routes import category_bp
 from routes.inventory_routes import inventory_bp
-from routes.pos_routes import pos_bp
 from routes.staff_routes import staff_bp
+from routes.pos_routes import pos_bp
 
 
 # ============================================================
@@ -204,8 +204,8 @@ app.register_blueprint(superadmin_bp)
 app.register_blueprint(profile_bp)
 app.register_blueprint(category_bp)
 app.register_blueprint(inventory_bp)
-app.register_blueprint(pos_bp)
 app.register_blueprint(staff_bp)
+app.register_blueprint(pos_bp)
 
 
 # ============================================================
