@@ -351,7 +351,7 @@ function SuperAdminBusinessDetails() {
 
         .business-details-nav a:hover,
         .business-details-nav a.active {
-          color: white;
+          color: var(--sidebar-text-active);
           background: var(--sidebar-hover);
         }
 
