@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import api from "../../api/api";
 
 function SalesHistory() {
+const businessId = localStorage.getItem("mydukaBusinessId");
+const branchId = localStorage.getItem("mydukaBranchId");
 const [sales, setSales] = useState([]);
 const [loading, setLoading] = useState(true);
 const [error, setError] = useState("");
@@ -23,30 +25,39 @@ setLoading(true);
 setError("");
 
 
-    const response = await api.get("/cashier/sales", {
-      params: {
-        page: requestedPage,
-        per_page: 20,
-        ...(filters.startDate
-          ? { start_date: filters.startDate }
-          : {}),
-        ...(filters.endDate ? { end_date: filters.endDate } : {}),
-      },
-    });
+    if (!businessId || !branchId) {
+      throw new Error("Your cashier business or branch session has expired.");
+    }
+
+    const nextDay = filters.endDate
+      ? new Date(new Date(filters.endDate + "T00:00:00").getTime() + 86400000).toISOString()
+      : null;
+
+    const response = await api.get(
+      "/businesses/" + businessId + "/pos/my-sales",
+      {
+        params: {
+          branch_id: branchId,
+          limit: 20,
+          offset: (requestedPage - 1) * 20,
+          ...(filters.startDate ? { date_from: filters.startDate + "T00:00:00" } : {}),
+          ...(nextDay ? { date_to: nextDay } : {}),
+        },
+      }
+    );
 
     const responseSales = Array.isArray(response.data.sales)
       ? response.data.sales
       : [];
 
     setSales(responseSales);
-    setPagination(
-      response.data.pagination || {
-        page: requestedPage,
-        per_page: 20,
-        total_sales: responseSales.length,
-        total_pages: responseSales.length > 0 ? 1 : 0,
-      }
-    );
+    const totalSales = Number(response.data?.total ?? responseSales.length);
+    setPagination({
+      page: requestedPage,
+      per_page: 20,
+      total_sales: totalSales,
+      total_pages: Math.ceil(totalSales / 20),
+    });
     setPage(requestedPage);
   } catch (err) {
     console.error("Failed to load sales history:", err);
@@ -118,6 +129,7 @@ const getPaymentStatus = (sale) => {
 const status = (sale.payment_status || "unpaid").toLowerCase();
 
 
+if (status === "voided") return "Voided";
 if (status === "paid") return "Paid";
 if (status === "pending") return "Pending";
 if (status === "failed") return "Failed";
@@ -131,6 +143,7 @@ const getPaymentClass = (sale) => {
 const status = (sale.payment_status || "unpaid").toLowerCase();
 
 
+if (status === "voided") return "voided";
 if (status === "paid") return "paid";
 if (status === "pending") return "pending";
 if (status === "failed") return "failed";
