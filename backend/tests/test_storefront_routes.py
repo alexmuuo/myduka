@@ -341,7 +341,7 @@ def test_order_endpoint_guards(monkeypatch):
     assert client.post(url, json=_order()).status_code == 409
 
     _open_shop(monkeypatch, allow_guest_checkout=False)
-    assert client.post(url, json=_order()).status_code == 403
+    assert client.post(url, json=_order()).status_code == 401
 
     _open_shop(monkeypatch)
     assert client.post(url, json=_order(order_type="courier")).status_code == 400

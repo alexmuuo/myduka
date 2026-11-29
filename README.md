@@ -331,6 +331,10 @@ To apply: back up the database, review the file, then run it in the Supabase SQL
 
 The public shop lives at `/s/<shop-address>` (old `/store/<slug>` links redirect). It reads products from the fulfilment branch chosen by the owner under **Settings, Online shop**, priced from the next batch in stock. See `docs/STOREFRONT_DESIGN.md` for the decisions and remaining steps. Apply `backend/migrations/sql/0005_storefront_foundation.sql` before deploying. Guest checkout (pay on delivery or pickup) places orders through `place_online_order` (`0006_place_online_order.sql`), which reserves stock. Owners confirm, progress, cancel and record payment on the Orders page (`0007_online_order_fulfilment.sql`), with stock deducted from batches on confirm and returned on cancel. Apply 0005, 0006 and 0007 before deploying, and smoke-test one order end to end before opening a shop to customers. SQL tests run in CI: `bash backend/tests/sql/run.sh` against an empty scratch PostgreSQL.
 
+### Customer accounts (step B2)
+
+Customers can create an account **per shop** at `/s/<shop-address>/account` (phone number or email plus a password), keep saved addresses and see their own orders. The same person at two shops has two separate accounts. Apply `backend/migrations/sql/0008_customer_accounts.sql` and set `CUSTOMER_AUTH_SECRET` on the backend (at least 32 random characters, see `backend/.env.example`); without the secret the account endpoints answer 503 and guest checkout is unaffected. Passwords are stored only as salted hashes in `customer_credentials`, a table the browser roles cannot read. Five wrong passwords lock an account for 15 minutes. Orders placed while signed in are linked to the account; guest orders are never linked afterwards. There is no password reset or phone verification yet (see `docs/STATUS.md`).
+
 ---
 
 ## 12. Project Independence

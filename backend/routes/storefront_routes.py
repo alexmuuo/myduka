@@ -29,6 +29,7 @@ from sqlalchemy import text
 
 from auth import business_permission_required
 from extensions import db
+import customer_auth
 from order_notifications import notify_new_order
 
 storefront_bp = Blueprint("storefront_bp", __name__)
@@ -547,8 +548,21 @@ def place_storefront_order(slug):
         return _error("Shop not found.", 404)
     if branch_id is None:
         return _error("This shop is not taking orders right now.", 409)
-    if not shop["allow_guest_checkout"]:
-        return _error("This shop requires you to sign in before ordering.", 403)
+
+    # A signed-in customer's order is linked to their account. A token that
+    # is present but no longer valid is refused rather than quietly treated
+    # as a guest, so the customer is asked to sign in again.
+    account = None
+    token = customer_auth.bearer_token(request)
+    if token:
+        try:
+            account = customer_auth.customer_for_token(token, shop["business_id"])
+        finally:
+            db.session.rollback()
+        if account is None:
+            return _error("Your session has expired. Please sign in again.", 401)
+    if account is None and not shop["allow_guest_checkout"]:
+        return _error("This shop requires you to sign in before ordering.", 401)
 
     order, problem = validate_order(request.get_json(silent=True), shop)
     if problem:
@@ -571,6 +585,15 @@ def place_storefront_order(slug):
                 "items": json.dumps(order["items"]),
             },
         ).scalar()
+        if account:
+            db.session.execute(
+                text("""
+                    UPDATE public.online_orders SET customer_id = :customer_id
+                    WHERE id = :order_id AND business_id = :business_id
+                """),
+                {"customer_id": account["id"], "order_id": order_id,
+                 "business_id": shop["business_id"]},
+            )
         summary = _order_summary(order_id, shop["business_id"])
         db.session.commit()
     except Exception as exc:
