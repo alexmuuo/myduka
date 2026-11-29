@@ -63,7 +63,7 @@ echo "== order fulfilment tests (confirm, advance, cancel, payment)"
 psql -v ON_ERROR_STOP=1 -q -f "$here/test_fulfilment.sql" 2>&1 | grep -v NOTICE
 
 echo "== customer account tests (credentials, per-shop uniqueness, addresses, privileges)"
-psql -v ON_ERROR_STOP=1 -q -f "$here/test_accounts.sql" 2>&1 | grep -v NOTICE
+psql -v ON_ERROR_STOP=1 -q -f "$here/test_accounts.sql" 2>&1 | { grep -v NOTICE || true; }
 
 echo "== order summary query (the real ORDER_SUMMARY_SQL from business_order_routes.py)"
 python3 - "$here" <<'PY' > "$here/.summary.sql"
