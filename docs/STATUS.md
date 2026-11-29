@@ -21,7 +21,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 | Customer accounts per shop (step B2): sign up and sign in at `/s/<slug>/account`, saved addresses, order history, checkout linked to the account | In the customer-accounts PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`. Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`. Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
 - GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0008 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
@@ -52,6 +52,11 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 
 ## New-order email alerts (29 Nov 2026)
 - `backend/order_notifications.py` emails the shop (storefront contact email, else the active owners' account emails) when an online order is placed. Best effort: it runs after the order commits, never fails the order, and does nothing until MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD are set on the backend. Unit-tested with fake mailers; no real SMTP delivery has been tested. SMS is not built yet.
+
+## Live Supabase (29 Nov 2026)
+- Connected to the `myduka` Supabase project (eu-west-1). Migrations 0001 to 0007 were already applied; 0008 (customer accounts) and 0009 (security hardening) were applied on 29 Nov 2026. Verified: `customer_credentials` has RLS on and no privileges for `anon` or `authenticated`.
+- 0009 fixes a real leak found by the Supabase advisor: the eight legacy `report_*` views ran as their owner and were readable with the public anon key. They are now security_invoker and closed to `anon`.
+- Remaining advisor notes (not fixed, by design): RLS-without-policy tables are backend-only; the `is_business_member`, `has_business_role` and `can_access_branch` helpers stay executable because RLS policies use them; leaked-password protection is a dashboard toggle (Supabase Auth, Password security).
 
 ## Customer accounts (29 Nov 2026)
 - An account belongs to one shop. Sign-in is by phone number or email plus password; the backend signs its own 30-day session tokens (`backend/customer_auth.py`), so the same person has a separate account at each shop. Set `CUSTOMER_AUTH_SECRET` (32+ characters) on the backend; without it the account endpoints answer 503 and guest checkout works as before. Changing the secret signs everyone out.
