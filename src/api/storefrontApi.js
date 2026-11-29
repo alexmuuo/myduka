@@ -213,6 +213,7 @@ export function toStore(shop, slug) {
     logoUrl: shop?.logo_url || "",
     bannerUrl: shop?.banner_url || "",
     ordersEnabled: shop?.orders_enabled !== false,
+    accountsEnabled: shop?.allow_customer_accounts !== false,
   };
 }
 

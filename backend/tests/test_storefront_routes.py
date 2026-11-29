@@ -22,6 +22,7 @@ from routes.storefront_routes import (
     parse_quantity,
     serialize_product,
     validate_order,
+    ordering_conflict,
     validate_settings,
 )
 
@@ -376,3 +377,41 @@ def test_order_route_is_registered():
         rule.rule == "/api/storefront/<slug>/orders" and "POST" in rule.methods
         for rule in app.url_map.iter_rules()
     )
+
+
+def test_customer_accounts_switch_is_a_validated_boolean():
+    changes, problem = validate_settings({"allow_customer_accounts": False})
+    assert problem is None and changes == {"allow_customer_accounts": False}
+    for bad in ("no", 0, None):
+        _changes, problem = validate_settings({"allow_customer_accounts": bad})
+        assert problem and "allow_customer_accounts" in problem
+
+
+def test_customers_must_keep_one_way_to_order():
+    assert ordering_conflict(
+        {"allow_customer_accounts": False, "allow_guest_checkout": False}
+    )
+    assert ordering_conflict(
+        {"allow_customer_accounts": False, "allow_guest_checkout": True}
+    ) is None
+    assert ordering_conflict(
+        {"allow_customer_accounts": True, "allow_guest_checkout": False}
+    ) is None
+    assert ordering_conflict({}) is None
+
+
+def test_public_shop_payload_reports_whether_accounts_are_offered():
+    base = {
+        "slug": "agro", "store_name": "Agro", "business_name": "Agro Ltd",
+        "store_description": None, "logo_url": None, "banner_url": None,
+        "primary_color": "#000000", "secondary_color": "#ffffff",
+        "contact_phone": None, "contact_email": None,
+        "allow_guest_checkout": True, "delivery_enabled": True,
+        "pickup_enabled": True, "minimum_order_amount": None,
+    }
+    assert storefront._shop_payload({**base, "allow_customer_accounts": False}, "b")[
+        "allow_customer_accounts"] is False
+    assert storefront._shop_payload({**base, "allow_customer_accounts": True}, "b")[
+        "allow_customer_accounts"] is True
+    # A shop row from before the switch existed still offers accounts.
+    assert storefront._shop_payload(base, "b")["allow_customer_accounts"] is True

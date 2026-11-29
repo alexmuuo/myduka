@@ -21,7 +21,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 | Customer accounts per shop (step B2): sign up and sign in at `/s/<slug>/account`, saved addresses, order history, checkout linked to the account | In the customer-accounts PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`. Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`, `0011_customer_accounts_switch`. Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
 - GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0008 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
@@ -46,7 +46,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 
 ## Next
 1. Email or SMS alerts for new orders (needs a provider: for example Africa's Talking for SMS, or Resend/SMTP for email).
-2. Customer accounts, next steps: phone or email verification and an owner switch to turn accounts off. (Password reset by email is built.) (Accounts themselves are built, see below.)
+2. Customer accounts, next steps: phone or email verification. (The owner switch to turn accounts off is built.) (Password reset by email is built.) (Accounts themselves are built, see below.)
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.
 
@@ -59,6 +59,10 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - Remaining advisor notes (not fixed, by design): RLS-without-policy tables are backend-only; the `is_business_member`, `has_business_role` and `can_access_branch` helpers stay executable because RLS policies use them; leaked-password protection is a dashboard toggle (Supabase Auth, Password security).
 
 - **Live smoke test passed (29 Nov 2026)** on the real `myduka` Supabase project, via `backend/tests/live/smoke_live.sql` (a rolled-back transaction with its own throw-away business; re-run it after any migration): stock received into batches, an online order priced from the earliest-expiry batch with stock only reserved, confirm deducting from that batch, cancel after confirm restoring the same batch, overselling refused while stock is reserved and released on cancel, a pickup order taken through ready, delivered and paid in cash, and another business refused access to the order. Confirmed afterwards that nothing was left behind. A second script, `backend/tests/live/smoke_live_pos.sql`, also passed live: a POS sale of 7 split 5+2 across two batches with the weighted average cost recorded, the report views running on real data, a void restoring both batches, and a second void not restoring stock twice. This covers the SQL only; the Flask routes, the browser screens and customers are still owed a manual smoke test.
+
+## Customer accounts switch (29 Nov 2026)
+- Owners can turn customer accounts off under Settings, Online shop, "Let customers create accounts" (migration 0011, applied to the live project; on by default). When off: the account endpoints answer 403, the shop hides the sign-in link and the checkout "Have an account?" prompt, `/s/<slug>/account` says the shop does not use accounts, and an old session token is ignored so orders go through as guest orders. Existing accounts and their data are kept, so turning it back on restores them. The owner cannot switch off both accounts and checkout without an account (the API refuses: customers need one way to order).
+- **Not verified:** the settings screen and storefront in a browser; the Python tests ran in CI only.
 
 ## Customer accounts (29 Nov 2026)
 - An account belongs to one shop. Sign-in is by phone number or email plus password; the backend signs its own 30-day session tokens (`backend/customer_auth.py`), so the same person has a separate account at each shop. Set `CUSTOMER_AUTH_SECRET` (32+ characters) on the backend; without it the account endpoints answer 503 and guest checkout works as before. Changing the secret signs everyone out.

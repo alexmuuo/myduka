@@ -736,16 +736,18 @@ export default function StorefrontHome() {
           </nav>
 
           <div className="store-actions">
-            <Link
-              to={`/s/${encodeURIComponent(slug)}/account`}
-              className="store-account-link"
-            >
-              <i className="bi bi-person-circle" />
-              <span>
-                {readCustomerSession(slug)?.customer?.name?.split(" ")[0] ||
-                  "Sign in"}
-              </span>
-            </Link>
+            {store.accountsEnabled !== false ? (
+              <Link
+                to={`/s/${encodeURIComponent(slug)}/account`}
+                className="store-account-link"
+              >
+                <i className="bi bi-person-circle" />
+                <span>
+                  {readCustomerSession(slug)?.customer?.name?.split(" ")[0] ||
+                    "Sign in"}
+                </span>
+              </Link>
+            ) : null}
 
             <Link to="/cart" className="store-cart-button">
               <i className="bi bi-bag" />

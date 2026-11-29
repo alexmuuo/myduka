@@ -182,6 +182,8 @@ def _shop_for(slug):
     shop, _branch = _load_published_shop(slug) if slug else (None, None)
     if not shop:
         return None, _fail("Shop not found.", 404)
+    if shop.get("allow_customer_accounts") is False:
+        return None, _fail("This shop does not use customer accounts.", 403)
     return shop, None
 
 

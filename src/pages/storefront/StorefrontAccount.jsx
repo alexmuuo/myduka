@@ -912,6 +912,14 @@ export default function StorefrontAccount() {
 
         {shopError ? (
           <Alert kind="error">{shopError}</Alert>
+        ) : store.accountsEnabled === false ? (
+          <>
+            <h1>Your account</h1>
+            <p className="md-account-sub">
+              {store.name} does not use customer accounts. You can order without
+              signing in.
+            </p>
+          </>
         ) : resetToken ? (
           <>
             <h1>Reset your password</h1>

@@ -5,6 +5,7 @@ import api from "../api/api";
 import {
   clearCustomerSession,
   fetchAddresses,
+  fetchShop,
   isSessionExpired,
   placeStorefrontOrder,
   readCustomerSession,
@@ -622,6 +623,18 @@ export default function Checkout() {
   const [accountCustomer, setAccountCustomer] = useState(
     () => readCustomerSession(activeStoreSlug)?.customer || null
   );
+  // The owner can switch customer accounts off for the shop.
+  const [accountsOff, setAccountsOff] = useState(false);
+  useEffect(() => {
+    if (!activeStoreSlug) return undefined;
+    let cancelled = false;
+    fetchShop(activeStoreSlug)
+      .then((shop) => !cancelled && setAccountsOff(shop?.allow_customer_accounts === false))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeStoreSlug]);
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
 
@@ -1133,7 +1146,7 @@ export default function Checkout() {
                 </div>
 
                 <div className="md-checkout-section-body">
-                  {accountCustomer ? (
+                  {accountsOff ? null : accountCustomer ? (
                     <div className="md-checkout-alert md-checkout-alert-info">
                       <strong>Signed in as {accountCustomer.name}.</strong>
                       <p>

@@ -156,7 +156,8 @@ def _load_published_shop(slug):
             SELECT s.business_id, s.store_name, s.store_description, s.logo_url,
                    s.banner_url, s.primary_color, s.secondary_color,
                    s.contact_phone, s.contact_email, s.slug,
-                   s.allow_guest_checkout, s.delivery_enabled, s.pickup_enabled,
+                   s.allow_guest_checkout, s.allow_customer_accounts,
+                   s.delivery_enabled, s.pickup_enabled,
                    s.minimum_order_amount, s.fulfilment_branch_id,
                    b.name AS business_name
             FROM public.storefront_settings s
@@ -187,6 +188,7 @@ def _shop_payload(shop, branch_id):
         "contact_phone": shop["contact_phone"],
         "contact_email": shop["contact_email"],
         "allow_guest_checkout": bool(shop["allow_guest_checkout"]),
+        "allow_customer_accounts": shop.get("allow_customer_accounts") is not False,
         "delivery_enabled": bool(shop["delivery_enabled"]),
         "pickup_enabled": bool(shop["pickup_enabled"]),
         "minimum_order_amount": shop["minimum_order_amount"] or Decimal("0"),
@@ -554,7 +556,8 @@ def place_storefront_order(slug):
     # as a guest, so the customer is asked to sign in again.
     account = None
     token = customer_auth.bearer_token(request)
-    if token:
+    # With accounts switched off the shop ignores any old token: guest order.
+    if token and shop.get("allow_customer_accounts") is not False:
         try:
             account = customer_auth.customer_for_token(token, shop["business_id"])
         finally:
@@ -621,7 +624,8 @@ def place_storefront_order(slug):
 SETTINGS_COLUMNS = """
     business_id, store_name, store_description, logo_url, banner_url,
     primary_color, secondary_color, contact_phone, contact_email, slug,
-    is_published, allow_guest_checkout, delivery_enabled, pickup_enabled,
+    is_published, allow_guest_checkout, allow_customer_accounts,
+    delivery_enabled, pickup_enabled,
     minimum_order_amount, fulfilment_branch_id
 """
 
@@ -702,7 +706,7 @@ def validate_settings(data):
                 return None, f"{key} must look like #1a2b3c."
             changes[key] = value.strip().lower()
 
-    for key in ("is_published", "allow_guest_checkout",
+    for key in ("is_published", "allow_guest_checkout", "allow_customer_accounts",
                 "delivery_enabled", "pickup_enabled"):
         if key in data:
             if not isinstance(data[key], bool):
@@ -726,6 +730,19 @@ def validate_settings(data):
             changes["fulfilment_branch_id"] = branch_uuid
 
     return changes, None
+
+
+def ordering_conflict(settings):
+    """Message when no customer could order, else None."""
+    if (
+        settings.get("allow_customer_accounts") is False
+        and settings.get("allow_guest_checkout") is False
+    ):
+        return (
+            "Turn on checkout without an account or customer accounts: "
+            "customers need at least one way to order."
+        )
+    return None
 
 
 @storefront_bp.route("/api/businesses/<uuid:business_id>/storefront", methods=["PUT"])
@@ -759,6 +776,10 @@ def update_storefront_settings(business_id):
 
         current = _load_settings(business_id)
         merged = {**(current or {}), **changes}
+
+        conflict = ordering_conflict(merged)
+        if conflict:
+            return _error(conflict)
 
         if merged.get("is_published"):
             if not merged.get("slug"):

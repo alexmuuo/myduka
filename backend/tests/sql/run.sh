@@ -14,7 +14,7 @@ must -f "$here/standins.sql"
 must -f "$sql/0001_baseline_schema.sql"
 for f in 0002_batch_inventory 0003_business_foundation 0004_customer_profile_fields \
          0005_storefront_foundation 0006_place_online_order 0007_online_order_fulfilment \
-         0008_customer_accounts 0009_harden_report_views 0010_reset_throttle; do
+         0008_customer_accounts 0009_harden_report_views 0010_reset_throttle 0011_customer_accounts_switch; do
   must -f "$sql/$f.sql"
   must -f "$sql/$f.sql"   # idempotent: a second run must also succeed
   echo "applied twice: $f"

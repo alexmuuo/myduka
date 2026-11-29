@@ -899,3 +899,52 @@ def test_forgot_password_is_throttled_per_account(monkeypatch):
     assert first.get_json()["message"] == accounts.RESET_SENT  # same answer
     claim = session.ran("SET reset_requested_at")[0]
     assert claim["minutes"] == customer_auth.RESET_EMAIL_INTERVAL_MINUTES
+
+
+# ---------------------------------------------------------------------------
+# Owner switch: customer accounts off
+# ---------------------------------------------------------------------------
+
+def _accounts_off(monkeypatch):
+    shop = {"business_id": SHOP_ID, "allow_guest_checkout": True,
+            "allow_customer_accounts": False,
+            "delivery_enabled": True, "pickup_enabled": True}
+    for module in (accounts, storefront):
+        monkeypatch.setattr(module, "_load_published_shop", lambda slug: (shop, "branch"))
+    return shop
+
+
+@pytest.mark.parametrize("method,path", [
+    ("post", "register"), ("post", "login"), ("post", "password/forgot"),
+    ("post", "password/reset"), ("get", "me"), ("get", "orders"),
+    ("get", "addresses"),
+])
+def test_account_endpoints_refuse_when_the_shop_switched_accounts_off(
+    monkeypatch, method, path
+):
+    _accounts_off(monkeypatch)
+    session = _Session()
+    _use(monkeypatch, session)
+    response = getattr(app.test_client(), method)(
+        f"/api/storefront/agro/account/{path}", json={}
+    )
+    assert response.status_code == 403
+    assert "does not use customer accounts" in response.get_json()["message"]
+    assert not session.calls
+
+
+def test_an_old_token_does_not_link_orders_when_accounts_are_off(monkeypatch):
+    _accounts_off(monkeypatch)
+    # No handler for the token lookup: it must not even be attempted.
+    session = _Session()
+    _use(monkeypatch, session)
+    token = customer_auth.issue_token(CUSTOMER_ID, SHOP_ID, "hash")
+    response = app.test_client().post(
+        "/api/storefront/agro/orders",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"customer": {"name": "", "phone": ""}, "items": []},
+    )
+    # Not a 401 "session expired": the token was ignored and it was treated as
+    # a guest order, which then failed ordinary validation.
+    assert response.status_code == 400
+    assert not session.ran("FROM public.customers c")

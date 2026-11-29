@@ -16,6 +16,7 @@ const EMPTY = {
   delivery_enabled: true,
   pickup_enabled: true,
   allow_guest_checkout: true,
+  allow_customer_accounts: true,
   minimum_order_amount: "0",
   is_published: false,
 };
@@ -228,6 +229,7 @@ export default function OnlineShopSettings({ businessId, onError, onSuccess }) {
           ["delivery_enabled", "Offer delivery"],
           ["pickup_enabled", "Offer pickup"],
           ["allow_guest_checkout", "Allow checkout without an account"],
+          ["allow_customer_accounts", "Let customers create accounts"],
           ["is_published", "Shop is open to customers"],
         ].map(([key, label]) => (
           <div className="setting-row" key={key}>

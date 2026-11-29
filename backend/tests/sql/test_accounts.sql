@@ -156,3 +156,16 @@ begin
   assert v_after = 1, 'claim should work again after the interval';
 end;
 $$;
+
+-- Owner switch for accounts (migration 0011): on by default, can be turned off.
+do $$
+declare v_a constant uuid := '00000000-0000-0000-0000-000000000b01';
+begin
+  assert (select allow_customer_accounts from public.storefront_settings where business_id = v_a),
+    'accounts are on by default';
+  update public.storefront_settings set allow_customer_accounts = false where business_id = v_a;
+  assert not (select allow_customer_accounts from public.storefront_settings where business_id = v_a),
+    'switch can be turned off';
+  update public.storefront_settings set allow_customer_accounts = true where business_id = v_a;
+end;
+$$;
