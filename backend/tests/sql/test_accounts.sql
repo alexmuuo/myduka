@@ -121,3 +121,38 @@ begin
   ), 'password column on customers';
 end;
 $$;
+
+-- Reset email throttle (migration 0010): the claim UPDATE succeeds once, then
+-- is refused until the interval has passed.
+do $$
+declare
+  v_a constant uuid := '00000000-0000-0000-0000-000000000b01';
+  v_id uuid; v_first int; v_second int; v_after int;
+begin
+  select customer_id into v_id from public.customer_credentials
+   where business_id = v_a and login_email = 'jane@x.com';
+  assert v_id is not null, 'seed credential missing';
+
+  with c as (
+    update public.customer_credentials set reset_requested_at = now()
+     where customer_id = v_id and business_id = v_a
+       and (reset_requested_at is null or reset_requested_at < now() - interval '5 minutes')
+    returning 1) select count(*) into v_first from c;
+  with c as (
+    update public.customer_credentials set reset_requested_at = now()
+     where customer_id = v_id and business_id = v_a
+       and (reset_requested_at is null or reset_requested_at < now() - interval '5 minutes')
+    returning 1) select count(*) into v_second from c;
+  assert v_first = 1, 'first reset claim should succeed';
+  assert v_second = 0, 'second reset claim inside the interval should be refused';
+
+  update public.customer_credentials set reset_requested_at = now() - interval '6 minutes'
+   where customer_id = v_id and business_id = v_a;
+  with c as (
+    update public.customer_credentials set reset_requested_at = now()
+     where customer_id = v_id and business_id = v_a
+       and (reset_requested_at is null or reset_requested_at < now() - interval '5 minutes')
+    returning 1) select count(*) into v_after from c;
+  assert v_after = 1, 'claim should work again after the interval';
+end;
+$$;

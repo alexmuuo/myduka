@@ -25,6 +25,7 @@ TOKEN_SALT = "myduka-storefront-customer-v1"
 TOKEN_MAX_AGE = 30 * 24 * 60 * 60
 RESET_SALT = "myduka-storefront-customer-reset-v1"
 RESET_MAX_AGE = 60 * 60
+RESET_EMAIL_INTERVAL_MINUTES = 5
 MIN_SECRET_LENGTH = 32
 
 MIN_PASSWORD = 8

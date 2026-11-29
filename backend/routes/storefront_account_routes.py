@@ -516,8 +516,27 @@ def forgot_password(slug):
             {"business_id": shop["business_id"], "email": email},
         ).mappings().first()
 
-        # The answer is the same whether or not the account exists.
+        # The answer is the same whether or not the account exists, and
+        # whether or not an email was held back by the throttle. The claim is
+        # one atomic UPDATE, so parallel requests cannot all send an email.
+        claimed = None
         if row and row["is_active"] is not False:
+            claimed = db.session.execute(
+                text("""
+                    UPDATE public.customer_credentials
+                    SET reset_requested_at = now()
+                    WHERE customer_id = :customer_id AND business_id = :business_id
+                      AND (reset_requested_at IS NULL
+                           OR reset_requested_at <
+                              now() - (:minutes * interval '1 minute'))
+                    RETURNING customer_id
+                """),
+                {"customer_id": row["customer_id"],
+                 "business_id": shop["business_id"],
+                 "minutes": customer_auth.RESET_EMAIL_INTERVAL_MINUTES},
+            ).mappings().first()
+            db.session.commit()
+        if claimed:
             token = customer_auth.issue_reset_token(
                 row["customer_id"], shop["business_id"], row["password_hash"]
             )

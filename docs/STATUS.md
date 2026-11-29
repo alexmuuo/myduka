@@ -21,7 +21,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 | Customer accounts per shop (step B2): sign up and sign in at `/s/<slug>/account`, saved addresses, order history, checkout linked to the account | In the customer-accounts PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`. Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`. Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
 - GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0008 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
@@ -46,14 +46,14 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 
 ## Next
 1. Email or SMS alerts for new orders (needs a provider: for example Africa's Talking for SMS, or Resend/SMTP for email).
-2. Customer accounts, next steps: phone or email verification, throttling of reset emails, and an owner switch to turn accounts off. (Password reset by email is built.) (Accounts themselves are built, see below.)
+2. Customer accounts, next steps: phone or email verification and an owner switch to turn accounts off. (Password reset by email is built.) (Accounts themselves are built, see below.)
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.
 
 ## New-order email alerts (29 Nov 2026)
 - `backend/order_notifications.py` emails the shop (storefront contact email, else the active owners' account emails) when an online order is placed. Best effort: it runs after the order commits, never fails the order, and does nothing until MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD are set on the backend. Unit-tested with fake mailers; no real SMTP delivery has been tested. SMS is not built yet.
 
-## Live Supabase (29 Nov 2026)
+## Live Supabase (29 Nov 2026; 0010 applied too)
 - Connected to the `myduka` Supabase project (eu-west-1). Migrations 0001 to 0007 were already applied; 0008 (customer accounts) and 0009 (security hardening) were applied on 29 Nov 2026. Verified: `customer_credentials` has RLS on and no privileges for `anon` or `authenticated`.
 - 0009 fixes a real leak found by the Supabase advisor: the eight legacy `report_*` views ran as their owner and were readable with the public anon key. They are now security_invoker and closed to `anon`.
 - Remaining advisor notes (not fixed, by design): RLS-without-policy tables are backend-only; the `is_business_member`, `has_business_role` and `can_access_branch` helpers stay executable because RLS policies use them; leaked-password protection is a dashboard toggle (Supabase Auth, Password security).
@@ -64,7 +64,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - Registering always creates a new customer record; it never takes over an existing one (for example a customer the owner added at the POS), so nobody can claim someone else's record by knowing their phone number. The owner may therefore see a duplicate of a POS customer. Orders placed signed in are linked to the account; earlier guest orders are not linked.
 - Saved addresses (up to 10, one default) and order history are under `/s/<slug>/account`; checkout prefills from the account and offers saved addresses for delivery. A shop with guest checkout switched off now asks customers to sign in (HTTP 401).
 - Verified by CI: backend unit and route tests with a scripted fake database; SQL assertions (per-shop uniqueness, same person at two shops, tenant-crossing refused, one default address, passwords unreachable from the browser roles). **Not verified:** a real browser walk-through, the migration on your live Supabase, or the account endpoints against a real connection.
-- Password reset by email (29 Nov 2026): customers with an email on their account use "Forgot your password?" at `/s/<slug>/account`. The emailed link carries a signed token (1 hour, single use: it stops working once the password changes, and it is separate from session tokens) in the URL fragment. The answer never says whether the email exists. Needs `MAIL_*` and `FRONTEND_URL` set on the backend; without mail the request still answers normally but nothing is sent. No database change. Accounts with only a phone number cannot reset by email (ask the shop). Not throttled per address or IP yet. **Not verified:** a real email delivery or browser walk-through; backend tests are written but were run by CI only.
+- Password reset by email (29 Nov 2026): customers with an email on their account use "Forgot your password?" at `/s/<slug>/account`. The emailed link carries a signed token (1 hour, single use: it stops working once the password changes, and it is separate from session tokens) in the URL fragment. The answer never says whether the email exists. Needs `MAIL_*` and `FRONTEND_URL` set on the backend; without mail the request still answers normally but nothing is sent. No database change. Accounts with only a phone number cannot reset by email (ask the shop). One reset email per account every 5 minutes (migration 0010); no per-IP limit. **Not verified:** a real email delivery or browser walk-through; backend tests are written but were run by CI only.
 - Limits: no phone verification yet (nobody can prove a phone number is theirs; an unused number could be registered by someone else, who then only sees their own new account). Sign-in attempts are throttled per account, not per IP.
 
 ### Smoke test owed (owner, on a test shop)

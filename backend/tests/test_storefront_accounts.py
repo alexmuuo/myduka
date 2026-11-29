@@ -782,7 +782,10 @@ def test_reset_tokens_expire_after_an_hour(monkeypatch):
 def test_forgot_password_emails_a_link_for_a_known_email(monkeypatch):
     _open_shop(monkeypatch)
     row = {**_credential_row(), "customer_id": CUSTOMER_ID}
-    session = _Session(("FROM public.customer_credentials cr", _Result(rows=[row])))
+    session = _Session(
+        ("FROM public.customer_credentials cr", _Result(rows=[row])),
+        ("SET reset_requested_at", _Result(rows=[{"customer_id": CUSTOMER_ID}])),
+    )
     _use(monkeypatch, session)
     sent = []
     monkeypatch.setattr(accounts.mailer, "send_email",
@@ -814,8 +817,10 @@ def test_forgot_password_answers_the_same_for_unknown_or_inactive_accounts(monke
 
 def test_forgot_password_survives_a_mail_failure_and_validates_input(monkeypatch):
     _open_shop(monkeypatch)
-    _use(monkeypatch, _Session(("FROM public.customer_credentials cr",
-                                _Result(rows=[_credential_row()]))))
+    _use(monkeypatch, _Session(
+        ("FROM public.customer_credentials cr", _Result(rows=[_credential_row()])),
+        ("SET reset_requested_at", _Result(rows=[{"customer_id": CUSTOMER_ID}])),
+    ))
     monkeypatch.setattr(accounts.mailer, "send_email",
                         lambda *a: (False, "Email delivery is not configured on the server."))
     assert _forgot(app.test_client()).status_code == 200
@@ -877,3 +882,20 @@ def test_reset_password_refuses_inactive_accounts(monkeypatch):
     _use(monkeypatch, session)
     assert _reset(app.test_client(), token).status_code == 400
     assert not session.ran("UPDATE public.customer_credentials")
+
+
+def test_forgot_password_is_throttled_per_account(monkeypatch):
+    _open_shop(monkeypatch)
+    # The atomic claim finds no row: a reset email went out a moment ago.
+    session = _Session(
+        ("FROM public.customer_credentials cr", _Result(rows=[_credential_row()])),
+        ("SET reset_requested_at", _Result()),
+    )
+    _use(monkeypatch, session)
+    monkeypatch.setattr(accounts.mailer, "send_email",
+                        lambda *a: (_ for _ in ()).throw(AssertionError("must not send")))
+    first = _forgot(app.test_client())
+    assert first.status_code == 200
+    assert first.get_json()["message"] == accounts.RESET_SENT  # same answer
+    claim = session.ran("SET reset_requested_at")[0]
+    assert claim["minutes"] == customer_auth.RESET_EMAIL_INTERVAL_MINUTES
