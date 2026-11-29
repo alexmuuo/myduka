@@ -60,9 +60,11 @@ begin
     'one account per shop';
 
   -- Credentials cannot point at a customer of another business.
+  insert into public.customers (business_id, full_name, phone)
+    values (v_a, 'No credentials yet', '254711000006') returning id into v_c2;
   begin
     insert into public.customer_credentials (customer_id, business_id, login_phone, password_hash)
-      values (v_c3, v_b, '254711009999', 'hash');
+      values (v_c2, v_b, '254711009999', 'hash');
     assert false, 'credentials crossed businesses';
   exception when foreign_key_violation then null;
   end;
