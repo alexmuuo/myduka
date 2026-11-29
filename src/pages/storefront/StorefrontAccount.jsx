@@ -12,6 +12,8 @@ import {
   fetchShop,
   isSessionExpired,
   loginCustomer,
+  requestPasswordReset,
+  resetCustomerPassword,
   readCustomerSession,
   registerCustomer,
   saveAddress,
@@ -113,6 +115,7 @@ const styles = `
 .md-account-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 @media (max-width: 600px) { .md-account-grid { grid-template-columns: 1fr; } }
 .md-account-hint { margin: 5px 0 0; color: var(--acct-muted); font-size: 12px; }
+.md-account-link { background: none; border: 0; padding: 0; color: var(--acct-primary); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .md-account-button {
   border: 0; border-radius: 10px; padding: 11px 18px; background: var(--acct-primary);
   color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
@@ -189,12 +192,18 @@ function AuthForms({ slug, notice, onSignedIn }) {
     setError("");
   };
 
+  const [sentMessage, setSentMessage] = useState("");
+
   const submit = async (event) => {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     setError("");
     try {
+      if (mode === "forgot") {
+        setSentMessage(await requestPasswordReset(slug, form.email.trim()));
+        return;
+      }
       const customer =
         mode === "login"
           ? await loginCustomer(slug, form.identifier.trim(), form.password)
@@ -209,7 +218,9 @@ function AuthForms({ slug, notice, onSignedIn }) {
       setError(
         accountErrorMessage(
           err,
-          mode === "login"
+          mode === "forgot"
+            ? "We could not send the reset link. Please try again."
+            : mode === "login"
             ? "We could not sign you in. Please try again."
             : "We could not create your account. Please try again."
         )
@@ -232,6 +243,7 @@ function AuthForms({ slug, notice, onSignedIn }) {
             onClick={() => {
               setMode(id);
               setError("");
+              setSentMessage("");
             }}
           >
             {label}
@@ -242,6 +254,41 @@ function AuthForms({ slug, notice, onSignedIn }) {
       <Alert kind="error">{notice}</Alert>
       <Alert kind="error">{error}</Alert>
 
+      {mode === "forgot" ? (
+        <form onSubmit={submit} noValidate>
+          <p className="md-account-hint" style={{ marginBottom: 12 }}>
+            Enter the email address on your account and we will send you a link to
+            choose a new password. Accounts made with only a phone number cannot
+            reset by email; please contact the shop.
+          </p>
+          {sentMessage ? <Alert kind="success">{sentMessage}</Alert> : null}
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={change}
+            required
+          />
+          <button type="submit" className="md-account-button" disabled={busy}>
+            {busy ? "Please wait..." : "Send reset link"}
+          </button>
+          <p style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              className="md-account-link"
+              onClick={() => {
+                setMode("login");
+                setError("");
+                setSentMessage("");
+              }}
+            >
+              Back to sign in
+            </button>
+          </p>
+        </form>
+      ) : (
       <form onSubmit={submit} noValidate>
         {mode === "login" ? (
           <Field
@@ -298,12 +345,81 @@ function AuthForms({ slug, notice, onSignedIn }) {
         <button type="submit" className="md-account-button" disabled={busy}>
           {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
         </button>
+        {mode === "login" ? (
+          <p style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              className="md-account-link"
+              onClick={() => {
+                setMode("forgot");
+                setError("");
+              }}
+            >
+              Forgot your password?
+            </button>
+          </p>
+        ) : null}
       </form>
+      )}
 
       <p className="md-account-hint" style={{ marginTop: 16 }}>
         Your account is only for this shop. You can also order without an account
         when the shop allows it.
       </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Choose a new password (opened from the emailed link)
+// ---------------------------------------------------------------------------
+
+function ResetForm({ slug, token, onDone, onCancel }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      onDone(await resetCustomerPassword(slug, token, password));
+    } catch (err) {
+      setError(accountErrorMessage(err, "We could not reset your password. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="md-account-card">
+      <h2 className="md-account-section-title">Choose a new password</h2>
+      <Alert kind="error">{error}</Alert>
+      <form onSubmit={submit} noValidate>
+        <Field
+          label="New password"
+          name="new_password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setError("");
+          }}
+          hint="At least 8 characters."
+          required
+        />
+        <button type="submit" className="md-account-button" disabled={busy}>
+          {busy ? "Saving..." : "Save new password"}
+        </button>
+        <p style={{ marginTop: 14 }}>
+          <button type="button" className="md-account-link" onClick={onCancel}>
+            Back to sign in
+          </button>
+        </p>
+      </form>
     </div>
   );
 }
@@ -729,6 +845,17 @@ export default function StorefrontAccount() {
   const [checking, setChecking] = useState(() => Boolean(readCustomerSession(slug)));
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState("orders");
+  // The emailed link is /s/<slug>/account#reset=<token>. Read it once and take
+  // it out of the address bar so it is not left in history or shared by accident.
+  const [resetToken, setResetToken] = useState(() => {
+    const match = /(?:^#|&)reset=([^&]+)/.exec(window.location.hash || "");
+    return match ? decodeURIComponent(match[1]) : "";
+  });
+  useEffect(() => {
+    if (resetToken && window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [resetToken]);
 
   useEffect(() => {
     let cancelled = false;
@@ -785,6 +912,21 @@ export default function StorefrontAccount() {
 
         {shopError ? (
           <Alert kind="error">{shopError}</Alert>
+        ) : resetToken ? (
+          <>
+            <h1>Reset your password</h1>
+            <ResetForm
+              slug={slug}
+              token={resetToken}
+              onCancel={() => setResetToken("")}
+              onDone={(signedIn) => {
+                setNotice("");
+                setCustomer(signedIn);
+                setChecking(false);
+                setResetToken("");
+              }}
+            />
+          </>
         ) : checking ? (
           <p className="md-account-empty">Loading your account...</p>
         ) : !customer ? (

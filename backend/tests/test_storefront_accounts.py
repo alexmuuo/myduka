@@ -754,3 +754,126 @@ def test_guest_order_is_not_linked_to_any_account(monkeypatch):
     response = app.test_client().post("/api/storefront/agro/orders", json=ORDER)
     assert response.status_code == 201
     assert not session.ran("SET customer_id")
+
+
+# ---------------------------------------------------------------------------
+# Forgotten password
+# ---------------------------------------------------------------------------
+
+def _forgot(client, email="Jane@X.com"):
+    return client.post("/api/storefront/agro/account/password/forgot",
+                       json={"email": email})
+
+
+def test_reset_tokens_are_separate_from_session_tokens():
+    reset = customer_auth.issue_reset_token(CUSTOMER_ID, SHOP_ID, "hash")
+    session = customer_auth.issue_token(CUSTOMER_ID, SHOP_ID, "hash")
+    assert customer_auth.read_reset_token(reset)["c"] == CUSTOMER_ID
+    assert customer_auth.read_token(reset) is None
+    assert customer_auth.read_reset_token(session) is None
+
+
+def test_reset_tokens_expire_after_an_hour(monkeypatch):
+    token = customer_auth.issue_reset_token(CUSTOMER_ID, SHOP_ID, "hash")
+    monkeypatch.setattr(customer_auth, "RESET_MAX_AGE", -1)
+    assert customer_auth.read_reset_token(token) is None
+
+
+def test_forgot_password_emails_a_link_for_a_known_email(monkeypatch):
+    _open_shop(monkeypatch)
+    row = {**_credential_row(), "customer_id": CUSTOMER_ID}
+    session = _Session(("FROM public.customer_credentials cr", _Result(rows=[row])))
+    _use(monkeypatch, session)
+    sent = []
+    monkeypatch.setattr(accounts.mailer, "send_email",
+                        lambda to, subject, body: sent.append((to, subject, body)) or (True, ""))
+    monkeypatch.setenv("FRONTEND_URL", "https://shop.example.com/")
+    response = _forgot(app.test_client())
+    assert response.status_code == 200
+    assert session.ran("login_email")[0]["email"] == "jane@x.com"
+    assert len(sent) == 1 and sent[0][0] == "jane@x.com"
+    assert "https://shop.example.com/s/agro/account#reset=" in sent[0][2]
+    token = sent[0][2].split("#reset=")[1].split()[0]
+    assert customer_auth.read_reset_token(token)["c"] == CUSTOMER_ID
+
+
+def test_forgot_password_answers_the_same_for_unknown_or_inactive_accounts(monkeypatch):
+    _open_shop(monkeypatch)
+    monkeypatch.setattr(accounts.mailer, "send_email",
+                        lambda *a: (_ for _ in ()).throw(AssertionError("must not send")))
+    client = app.test_client()
+    _use(monkeypatch, _Session(("FROM public.customer_credentials cr", _Result())))
+    unknown = _forgot(client)
+    _use(monkeypatch, _Session(
+        ("FROM public.customer_credentials cr",
+         _Result(rows=[_credential_row(is_active=False)]))))
+    inactive = _forgot(client)
+    assert unknown.status_code == inactive.status_code == 200
+    assert unknown.get_json() == inactive.get_json()
+
+
+def test_forgot_password_survives_a_mail_failure_and_validates_input(monkeypatch):
+    _open_shop(monkeypatch)
+    _use(monkeypatch, _Session(("FROM public.customer_credentials cr",
+                                _Result(rows=[_credential_row()]))))
+    monkeypatch.setattr(accounts.mailer, "send_email",
+                        lambda *a: (False, "Email delivery is not configured on the server."))
+    assert _forgot(app.test_client()).status_code == 200
+    assert _forgot(app.test_client(), email="not an email").status_code == 400
+
+
+def _reset(client, token, password="brand new pass"):
+    return client.post("/api/storefront/agro/account/password/reset",
+                       json={"token": token, "new_password": password})
+
+
+def test_reset_password_sets_the_new_password_once(monkeypatch):
+    _open_shop(monkeypatch)
+    row = _credential_row()
+    token = customer_auth.issue_reset_token(CUSTOMER_ID, SHOP_ID, row["password_hash"])
+    session = _Session(
+        ("FROM public.customer_credentials cr", _Result(rows=[row])),
+        ("UPDATE public.customer_credentials", _Result()),
+    )
+    _use(monkeypatch, session)
+    response = _reset(app.test_client(), token)
+    assert response.status_code == 200
+    new_hash = session.ran("UPDATE public.customer_credentials")[0]["password_hash"]
+    assert customer_auth.verify_password(new_hash, "brand new pass")
+    assert customer_auth.read_token(response.get_json()["token"])["p"] == \
+        customer_auth.password_fingerprint(new_hash)
+
+    # Same link again after the password changed: refused.
+    used = _Session(
+        ("FROM public.customer_credentials cr",
+         _Result(rows=[{**row, "password_hash": new_hash}])),
+    )
+    _use(monkeypatch, used)
+    assert _reset(app.test_client(), token).status_code == 400
+    assert not used.ran("UPDATE public.customer_credentials")
+
+
+def test_reset_password_rejects_bad_tokens_weak_passwords_and_other_shops(monkeypatch):
+    _open_shop(monkeypatch)
+    row = _credential_row()
+    session = _Session()
+    _use(monkeypatch, session)
+    client = app.test_client()
+    good = customer_auth.issue_reset_token(CUSTOMER_ID, SHOP_ID, row["password_hash"])
+    other = customer_auth.issue_reset_token(CUSTOMER_ID, OTHER_SHOP_ID, row["password_hash"])
+    session_token = customer_auth.issue_token(CUSTOMER_ID, SHOP_ID, row["password_hash"])
+    assert _reset(client, "garbage").status_code == 400
+    assert _reset(client, other).status_code == 400
+    assert _reset(client, session_token).status_code == 400
+    assert _reset(client, good, password="short").status_code == 400
+    assert not session.calls  # nothing touched the database
+
+
+def test_reset_password_refuses_inactive_accounts(monkeypatch):
+    _open_shop(monkeypatch)
+    row = _credential_row(is_active=False)
+    token = customer_auth.issue_reset_token(CUSTOMER_ID, SHOP_ID, row["password_hash"])
+    session = _Session(("FROM public.customer_credentials cr", _Result(rows=[row])))
+    _use(monkeypatch, session)
+    assert _reset(app.test_client(), token).status_code == 400
+    assert not session.ran("UPDATE public.customer_credentials")

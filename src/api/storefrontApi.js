@@ -115,6 +115,22 @@ export async function changeCustomerPassword(slug, currentPassword, newPassword)
   saveCustomerSession(slug, data);
 }
 
+/** Ask for a reset link by email. The answer is the same for every address. */
+export async function requestPasswordReset(slug, email) {
+  const { data } = await publicApi.post(accountUrl(slug, "/password/forgot"), { email });
+  return data.message;
+}
+
+/** Choose a new password with the token from the emailed link; signs in. */
+export async function resetCustomerPassword(slug, token, newPassword) {
+  const { data } = await publicApi.post(accountUrl(slug, "/password/reset"), {
+    token,
+    new_password: newPassword,
+  });
+  saveCustomerSession(slug, data);
+  return data.customer;
+}
+
 export async function fetchAddresses(slug) {
   const { data } = await publicApi.get(accountUrl(slug, "/addresses"), {
     headers: authHeaders(slug),

@@ -9,7 +9,9 @@ Passwords are stored only as salted hashes in public.customer_credentials.
 After 5 wrong passwords an account is locked for 15 minutes. Login failures
 never say whether the phone number or email exists.
 """
+import hmac
 import logging
+import os
 import re
 
 from flask import Blueprint, jsonify, request
@@ -17,6 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 import customer_auth
+import mailer
 from extensions import db
 from routes.storefront_routes import (
     _error,
@@ -467,6 +470,132 @@ def change_password(slug):
         # Changing the password signs out every other device; this one gets a
         # fresh token so the customer stays signed in.
         token = customer_auth.issue_token(customer["id"], shop["business_id"], new_hash)
+        return _ok(_session_payload(customer, token))
+
+    return _finish(work)
+
+
+# ---------------------------------------------------------------------------
+# Forgotten password (by email)
+# ---------------------------------------------------------------------------
+
+RESET_SENT = (
+    "If an account with that email address exists, we have sent a link to "
+    "reset the password. The link works for one hour."
+)
+
+
+def _frontend_base():
+    configured = os.getenv("FRONTEND_URL", "").strip()
+    if configured:
+        return configured.rstrip("/")
+    return request.host_url.rstrip("/")
+
+
+@storefront_account_bp.route(
+    "/api/storefront/<slug>/account/password/forgot", methods=["POST"]
+)
+def forgot_password(slug):
+    shop, problem = _shop_for(slug)
+    if problem:
+        return problem
+    data = request.get_json(silent=True)
+    email = normalize_email(data.get("email")) if isinstance(data, dict) else None
+    if not email:
+        return _fail("Enter the email address on your account.")
+
+    def work():
+        row = db.session.execute(
+            text("""
+                SELECT cr.customer_id, cr.password_hash, c.full_name, c.is_active
+                FROM public.customer_credentials cr
+                JOIN public.customers c
+                  ON c.id = cr.customer_id AND c.business_id = cr.business_id
+                WHERE cr.business_id = :business_id AND cr.login_email = :email
+            """),
+            {"business_id": shop["business_id"], "email": email},
+        ).mappings().first()
+
+        # The answer is the same whether or not the account exists.
+        if row and row["is_active"] is not False:
+            token = customer_auth.issue_reset_token(
+                row["customer_id"], shop["business_id"], row["password_hash"]
+            )
+            link = f"{_frontend_base()}/s/{normalize_slug(slug)}/account#reset={token}"
+            shop_name = shop.get("store_name") or shop.get("business_name") or "the shop"
+            sent, reason = mailer.send_email(
+                email,
+                f"Reset your password at {shop_name}",
+                "Hello "
+                f"{row['full_name'] or ''},\n\n"
+                "Use this link to choose a new password. It works for one hour "
+                "and only once:\n\n"
+                f"{link}\n\n"
+                "If you did not ask for this, ignore this email; your password "
+                "stays the same.",
+            )
+            if not sent:
+                logger.warning("Password reset email not sent: %s", reason)
+        return _ok({"message": RESET_SENT})
+
+    return _finish(work)
+
+
+@storefront_account_bp.route(
+    "/api/storefront/<slug>/account/password/reset", methods=["POST"]
+)
+def reset_password(slug):
+    shop, problem = _shop_for(slug)
+    if problem:
+        return problem
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _fail("Send the reset token and a new password.")
+    message = validate_password(data.get("new_password"))
+    if message:
+        return _fail(message)
+    bad_link = "This reset link is invalid or has expired. Please ask for a new one."
+    payload = customer_auth.read_reset_token(data.get("token"))
+    if payload is None or payload["b"] != str(shop["business_id"]):
+        return _fail(bad_link, 400)
+
+    def work():
+        row = db.session.execute(
+            text("""
+                SELECT cr.password_hash, c.full_name, c.email, c.phone, c.is_active
+                FROM public.customer_credentials cr
+                JOIN public.customers c
+                  ON c.id = cr.customer_id AND c.business_id = cr.business_id
+                WHERE cr.customer_id = CAST(:customer_id AS uuid)
+                  AND cr.business_id = :business_id
+            """),
+            {"customer_id": payload["c"], "business_id": shop["business_id"]},
+        ).mappings().first()
+        if (
+            not row
+            or row["is_active"] is False
+            or not hmac.compare_digest(
+                customer_auth.password_fingerprint(row["password_hash"]), payload["p"]
+            )
+        ):
+            return _fail(bad_link, 400)
+
+        new_hash = customer_auth.hash_password(data["new_password"])
+        db.session.execute(
+            text("""
+                UPDATE public.customer_credentials
+                SET password_hash = :password_hash, password_changed_at = now(),
+                    failed_login_count = 0, locked_until = NULL
+                WHERE customer_id = CAST(:customer_id AS uuid)
+                  AND business_id = :business_id
+            """),
+            {"password_hash": new_hash, "customer_id": payload["c"],
+             "business_id": shop["business_id"]},
+        )
+        db.session.commit()
+        customer = {"id": payload["c"], "name": row["full_name"],
+                    "email": row["email"], "phone": row["phone"]}
+        token = customer_auth.issue_token(payload["c"], shop["business_id"], new_hash)
         return _ok(_session_payload(customer, token))
 
     return _finish(work)

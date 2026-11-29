@@ -23,6 +23,8 @@ from extensions import db
 
 TOKEN_SALT = "myduka-storefront-customer-v1"
 TOKEN_MAX_AGE = 30 * 24 * 60 * 60
+RESET_SALT = "myduka-storefront-customer-reset-v1"
+RESET_MAX_AGE = 60 * 60
 MIN_SECRET_LENGTH = 32
 
 MIN_PASSWORD = 8
@@ -43,6 +45,38 @@ def accounts_configured():
 
 def _serializer():
     return URLSafeTimedSerializer(_secret(), salt=TOKEN_SALT)
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(_secret(), salt=RESET_SALT)
+
+
+def issue_reset_token(customer_id, business_id, password_hash):
+    """One-hour password reset token. It carries the fingerprint of the current
+    password, so it stops working the moment the password changes (single use)
+    and it is signed with a different salt from session tokens."""
+    return _reset_serializer().dumps(
+        {
+            "c": str(customer_id),
+            "b": str(business_id),
+            "p": password_fingerprint(password_hash),
+        }
+    )
+
+
+def read_reset_token(token):
+    """The reset token payload, or None if forged, malformed or expired."""
+    if not accounts_configured() or not isinstance(token, str) or not token:
+        return None
+    try:
+        payload = _reset_serializer().loads(token, max_age=RESET_MAX_AGE)
+    except BadSignature:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    if not all(isinstance(payload.get(key), str) for key in ("c", "b", "p")):
+        return None
+    return payload
 
 
 def password_fingerprint(password_hash):

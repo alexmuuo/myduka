@@ -46,7 +46,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 
 ## Next
 1. Email or SMS alerts for new orders (needs a provider: for example Africa's Talking for SMS, or Resend/SMTP for email).
-2. Customer accounts, next steps: password reset by email, phone or email verification, and an owner switch to turn accounts off. (Accounts themselves are built, see below.)
+2. Customer accounts, next steps: phone or email verification, throttling of reset emails, and an owner switch to turn accounts off. (Password reset by email is built.) (Accounts themselves are built, see below.)
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.
 
@@ -64,7 +64,8 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - Registering always creates a new customer record; it never takes over an existing one (for example a customer the owner added at the POS), so nobody can claim someone else's record by knowing their phone number. The owner may therefore see a duplicate of a POS customer. Orders placed signed in are linked to the account; earlier guest orders are not linked.
 - Saved addresses (up to 10, one default) and order history are under `/s/<slug>/account`; checkout prefills from the account and offers saved addresses for delivery. A shop with guest checkout switched off now asks customers to sign in (HTTP 401).
 - Verified by CI: backend unit and route tests with a scripted fake database; SQL assertions (per-shop uniqueness, same person at two shops, tenant-crossing refused, one default address, passwords unreachable from the browser roles). **Not verified:** a real browser walk-through, the migration on your live Supabase, or the account endpoints against a real connection.
-- Limits: no password reset and no phone verification yet (nobody can prove a phone number is theirs; an unused number could be registered by someone else, who then only sees their own new account). Sign-in attempts are throttled per account, not per IP.
+- Password reset by email (29 Nov 2026): customers with an email on their account use "Forgot your password?" at `/s/<slug>/account`. The emailed link carries a signed token (1 hour, single use: it stops working once the password changes, and it is separate from session tokens) in the URL fragment. The answer never says whether the email exists. Needs `MAIL_*` and `FRONTEND_URL` set on the backend; without mail the request still answers normally but nothing is sent. No database change. Accounts with only a phone number cannot reset by email (ask the shop). Not throttled per address or IP yet. **Not verified:** a real email delivery or browser walk-through; backend tests are written but were run by CI only.
+- Limits: no phone verification yet (nobody can prove a phone number is theirs; an unused number could be registered by someone else, who then only sees their own new account). Sign-in attempts are throttled per account, not per IP.
 
 ### Smoke test owed (owner, on a test shop)
 1. Apply 0008 after a backup and set `CUSTOMER_AUTH_SECRET` on the backend, then redeploy.
