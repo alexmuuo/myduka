@@ -271,6 +271,16 @@ function App() {
         />
 
         <Route
+          path="/s/:slug/account"
+          element={
+            <AutoPage
+              file="./pages/storefront/StorefrontAccount.jsx"
+              title="Storefront account"
+            />
+          }
+        />
+
+        <Route
           path="/s/:slug/products/:productId"
           element={
             <AutoPage

@@ -4,6 +4,7 @@ import { useCart } from "../../context/CartContext";
 import {
   fetchShop,
   fetchShopProducts,
+  readCustomerSession,
   storeLoadError,
   toStore,
   toStoreProduct,
@@ -140,6 +141,24 @@ const styles = `
   font-size: 12px;
   font-weight: 750;
   text-decoration: none;
+}
+
+.md-storefront .store-account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(23, 32, 51, .16);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--store-secondary, #172033);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.md-storefront .store-account-link:hover {
+  border-color: var(--store-primary, #4f46e5);
+  color: var(--store-primary, #4f46e5);
 }
 
 .md-storefront .cart-count {
@@ -717,6 +736,17 @@ export default function StorefrontHome() {
           </nav>
 
           <div className="store-actions">
+            <Link
+              to={`/s/${encodeURIComponent(slug)}/account`}
+              className="store-account-link"
+            >
+              <i className="bi bi-person-circle" />
+              <span>
+                {readCustomerSession(slug)?.customer?.name?.split(" ")[0] ||
+                  "Sign in"}
+              </span>
+            </Link>
+
             <Link to="/cart" className="store-cart-button">
               <i className="bi bi-bag" />
               <span>Cart</span>

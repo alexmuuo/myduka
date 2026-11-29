@@ -1,8 +1,14 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import api from "../api/api";
-import { placeStorefrontOrder } from "../api/storefrontApi";
+import {
+  clearCustomerSession,
+  fetchAddresses,
+  isSessionExpired,
+  placeStorefrontOrder,
+  readCustomerSession,
+} from "../api/storefrontApi";
 
 const POLL_INTERVAL = 3000;
 const MAX_POLL_ATTEMPTS = 60;
@@ -611,6 +617,14 @@ export default function Checkout() {
   const navigate = useNavigate();
   const pollingRef = useRef(false);
 
+  // A customer signed in to this shop's account (see StorefrontAccount).
+  // Their details prefill the form and the order is linked to the account.
+  const [accountCustomer, setAccountCustomer] = useState(
+    () => readCustomerSession(activeStoreSlug)?.customer || null
+  );
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
+
   const [loggedInCustomer] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("customer") || "null");
@@ -619,10 +633,12 @@ export default function Checkout() {
     }
   });
 
+  const prefill = accountCustomer || loggedInCustomer;
+
   const [formData, setFormData] = useState({
-    name: loggedInCustomer?.name || "",
-    phone: loggedInCustomer?.phone || "",
-    email: loggedInCustomer?.email || "",
+    name: prefill?.name || "",
+    phone: prefill?.phone || "",
+    email: prefill?.email || "",
     orderType: "pickup",
     location: "",
     notes: "",
@@ -633,6 +649,9 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [pendingOrder, setPendingOrder] = useState(null);
+
+  const selectedAddress =
+    savedAddresses.find((item) => item.id === selectedAddressId) || null;
 
   const currency =
     cartItems.find((item) => item.currency)?.currency || "KES";
@@ -655,6 +674,47 @@ export default function Checkout() {
       [name]: value,
     }));
 
+    // Editing the location by hand means it is no longer the saved address.
+    if (name === "location") setSelectedAddressId("");
+
+    setError("");
+  };
+
+  const signedOut = () => {
+    clearCustomerSession(activeStoreSlug);
+    setAccountCustomer(null);
+    setSavedAddresses([]);
+    setSelectedAddressId("");
+  };
+
+  // Load saved addresses for a signed-in customer; an ended session is cleared.
+  useEffect(() => {
+    if (!accountCustomer || !activeStoreSlug) return undefined;
+    let cancelled = false;
+
+    fetchAddresses(activeStoreSlug)
+      .then((list) => {
+        if (cancelled) return;
+        setSavedAddresses(list);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (isSessionExpired(err)) signedOut();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountCustomer, activeStoreSlug]);
+
+  const chooseSavedAddress = (event) => {
+    const id = event.target.value;
+    setSelectedAddressId(id);
+    const address = savedAddresses.find((item) => item.id === id);
+    if (address) {
+      setFormData((current) => ({ ...current, location: address.address_line }));
+    }
     setError("");
   };
 
@@ -870,6 +930,14 @@ export default function Checkout() {
           formData.orderType === "delivery"
             ? formData.location.trim()
             : null,
+        delivery_city:
+          formData.orderType === "delivery" && selectedAddress
+            ? selectedAddress.city || null
+            : null,
+        delivery_instructions:
+          formData.orderType === "delivery" && selectedAddress
+            ? selectedAddress.delivery_instructions || null
+            : null,
         payment_method: formData.paymentMethod,
         notes: formData.notes.trim() || null,
         // Prices are decided by the server from current stock; only the
@@ -912,6 +980,14 @@ export default function Checkout() {
       });
     } catch (err) {
       console.error("Order creation failed:", err);
+
+      if (accountCustomer && isSessionExpired(err)) {
+        signedOut();
+        setError(
+          "Your session has ended. Please sign in again, or continue as a guest if the shop allows it."
+        );
+        return;
+      }
 
       setError(
         err.response?.data?.message ||
@@ -1057,6 +1133,27 @@ export default function Checkout() {
                 </div>
 
                 <div className="md-checkout-section-body">
+                  {accountCustomer ? (
+                    <div className="md-checkout-alert md-checkout-alert-info">
+                      <strong>Signed in as {accountCustomer.name}.</strong>
+                      <p>
+                        This order will be saved to your account.{" "}
+                        <Link to={`${storePath}/account`}>My account</Link>
+                      </p>
+                    </div>
+                  ) : activeStoreSlug ? (
+                    <div className="md-checkout-alert md-checkout-alert-info">
+                      <strong>Have an account?</strong>
+                      <p>
+                        <Link to={`${storePath}/account`}>
+                          Sign in or create an account
+                        </Link>{" "}
+                        to keep your orders and addresses. Your cart stays
+                        saved.
+                      </p>
+                    </div>
+                  ) : null}
+
                   <div className="md-checkout-field">
                     <label className="md-checkout-label" htmlFor="checkout-name">
                       Full name
@@ -1178,6 +1275,33 @@ export default function Checkout() {
                       </span>
                     </label>
                   </div>
+
+                  {formData.orderType === "delivery" && savedAddresses.length > 0 && (
+                    <div className="md-checkout-field" style={{ marginTop: 20 }}>
+                      <label
+                        className="md-checkout-label"
+                        htmlFor="checkout-saved-address"
+                      >
+                        Saved address
+                      </label>
+                      <select
+                        id="checkout-saved-address"
+                        className="md-checkout-input"
+                        value={selectedAddressId}
+                        onChange={chooseSavedAddress}
+                        disabled={!!pendingOrder || submitting}
+                      >
+                        <option value="">Enter a different location</option>
+                        {savedAddresses.map((address) => (
+                          <option key={address.id} value={address.id}>
+                            {address.address_line}
+                            {address.city ? `, ${address.city}` : ""}
+                            {address.is_default ? " (default)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {formData.orderType === "delivery" && (
                     <div className="md-checkout-field" style={{ marginTop: 20 }}>

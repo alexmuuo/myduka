@@ -1,6 +1,6 @@
 # MyDuka project status
 
-Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says otherwise.
+Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says otherwise.
 
 ## Built
 | Area | State |
@@ -16,13 +16,15 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 | Storefront catalogue: public shop API, owner "Online shop" settings, `/s/<slug>` | Merged (PR #10) |
 | Guest checkout: atomic order placement with stock reservation, pay on delivery or pickup | Merged (PR #11) |
 | Owner order fulfilment: confirm, progress, cancel, record payment, with batch-safe stock handling | Merged (PR #12) |
-| In-app new-order alert: count of pending online orders on the admin navigation (refreshes every 30 s) | In the order-badge PR |
+| In-app new-order alert: count of pending online orders on the admin navigation (refreshes every 30 s) | Merged |
+| New-order email alerts to the shop | Merged (PR #15) |
+| Customer accounts per shop (step B2): sign up and sign in at `/s/<slug>/account`, saved addresses, order history, checkout linked to the account | In the customer-accounts PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`. Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`. Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
-- GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0007 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
+- GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0008 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
 - That job uses small stand-ins for Supabase's `auth` schema and roles, so it proves the SQL and stock logic, not Supabase-specific behaviour (real RLS policies, real auth tokens).
 - **Not verified against your live Supabase:** the migrations on your actual project, the POS sale and void, customers, orders and reports queries (they pass fake-database tests only), and the storefront API through Flask with a real connection. Vercel previews were blocked by the account's build rate limit.
 
@@ -38,15 +40,29 @@ Last updated: 28 Nov 2026. Everything below is merged to `main` unless it says o
 - M-Pesa and portion sales are disabled at the POS; online payment is recorded manually by the owner. There is no refund flow, so a paid order cannot be cancelled in the app.
 - Pending online orders hold stock until the owner confirms or cancels them. Owners and managers see a count badge on the admin navigation, but there is no email or SMS yet (that needs a provider choice), so someone has to have the admin open.
 - An owner who sells at the POS gets a `branch_staff` row created for that branch (the sales table requires one).
-- Storefront checkout is guest-only and pay on delivery or pickup; customer accounts are step B2.
+- Storefront checkout is pay on delivery or pickup. Customers can order as guests (when the owner allows it) or signed in to their shop account.
 - The ten legacy route files and three legacy auth modules (admin, cashier, customer) were deleted on 29 Nov 2026; nothing imported them. Some ORM models for old tables remain and are stale (the database is the source of truth).
 - ORM models for some tables are stale compared with the database (the database is the source of truth).
 
 ## Next
 1. Email or SMS alerts for new orders (needs a provider: for example Africa's Talking for SMS, or Resend/SMTP for email).
-2. Step B2: customer accounts per business, saved addresses, order history.
+2. Customer accounts, next steps: password reset by email, phone or email verification, and an owner switch to turn accounts off. (Accounts themselves are built, see below.)
 3. M-Pesa STK push and callback; email and notifications.
 4. Super Admin analytics; end-to-end tests; production readiness.
 
 ## New-order email alerts (29 Nov 2026)
 - `backend/order_notifications.py` emails the shop (storefront contact email, else the active owners' account emails) when an online order is placed. Best effort: it runs after the order commits, never fails the order, and does nothing until MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD are set on the backend. Unit-tested with fake mailers; no real SMTP delivery has been tested. SMS is not built yet.
+
+## Customer accounts (29 Nov 2026)
+- An account belongs to one shop. Sign-in is by phone number or email plus password; the backend signs its own 30-day session tokens (`backend/customer_auth.py`), so the same person has a separate account at each shop. Set `CUSTOMER_AUTH_SECRET` (32+ characters) on the backend; without it the account endpoints answer 503 and guest checkout works as before. Changing the secret signs everyone out.
+- Passwords live in `customer_credentials` (migration 0008): salted hashes, row level security on, no access for `anon` or `authenticated`. Five wrong passwords lock the account for 15 minutes. Changing a password signs out other devices.
+- Registering always creates a new customer record; it never takes over an existing one (for example a customer the owner added at the POS), so nobody can claim someone else's record by knowing their phone number. The owner may therefore see a duplicate of a POS customer. Orders placed signed in are linked to the account; earlier guest orders are not linked.
+- Saved addresses (up to 10, one default) and order history are under `/s/<slug>/account`; checkout prefills from the account and offers saved addresses for delivery. A shop with guest checkout switched off now asks customers to sign in (HTTP 401).
+- Verified by CI: backend unit and route tests with a scripted fake database; SQL assertions (per-shop uniqueness, same person at two shops, tenant-crossing refused, one default address, passwords unreachable from the browser roles). **Not verified:** a real browser walk-through, the migration on your live Supabase, or the account endpoints against a real connection.
+- Limits: no password reset and no phone verification yet (nobody can prove a phone number is theirs; an unused number could be registered by someone else, who then only sees their own new account). Sign-in attempts are throttled per account, not per IP.
+
+### Smoke test owed (owner, on a test shop)
+1. Apply 0008 after a backup and set `CUSTOMER_AUTH_SECRET` on the backend, then redeploy.
+2. Create an account at `/s/<slug>/account`, add two addresses, set one as default.
+3. Add a product to the cart, check out for delivery using a saved address, then see the order under My orders and on the admin Orders page.
+4. Sign out, try a wrong password five times (account locks), and confirm the same phone number can register at a different shop.
