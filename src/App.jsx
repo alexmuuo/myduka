@@ -379,6 +379,36 @@ function App() {
         ================================================= */}
 
         <Route
+          path="/about"
+          element={
+            <AutoPage
+              file="./pages/About.jsx"
+              title="About MyDuka"
+            />
+          }
+        />
+
+        <Route
+          path="/terms"
+          element={
+            <AutoPage
+              file="./pages/Terms.jsx"
+              title="Terms of use"
+            />
+          }
+        />
+
+        <Route
+          path="/privacy"
+          element={
+            <AutoPage
+              file="./pages/Privacy.jsx"
+              title="Privacy policy"
+            />
+          }
+        />
+
+        <Route
           path="/login"
           element={
             <AutoPage

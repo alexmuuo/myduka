@@ -431,6 +431,11 @@ function Register() {
       text-decoration: underline;
     }
 
+    .hm-register .hm-legal-note a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
     .hm-register .hm-legal-note {
       margin-top: 22px;
       color: #879083;
@@ -848,8 +853,7 @@ function Register() {
                 </div>
 
                 <p className="hm-legal-note">
-                  By creating an account, you agree to shop responsibly
-                  and comply with applicable age requirements.
+                  By creating an account, you agree to the <Link to="/terms">Terms of use</Link> and <Link to="/privacy">Privacy policy</Link>.
                 </p>
               </div>
             </div>

@@ -510,6 +510,11 @@ function Login() {
       color: #ff9e9e;
     }
 
+    .hm-auth .hm-legal-note a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
     .hm-auth .hm-legal-note {
       margin-top: 25px;
       color: #879083;
@@ -913,8 +918,7 @@ function Login() {
                 </div>
 
                 <p className="hm-legal-note">
-                  By using this store, you agree to shop responsibly and
-                  comply with applicable age requirements.
+                  By signing in, you agree to the <Link to="/terms">Terms of use</Link> and <Link to="/privacy">Privacy policy</Link>.
                 </p>
               </div>
             </div>
