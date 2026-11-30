@@ -599,7 +599,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Subscriptions.jsx",
-                  "./pages/SuperAdminSubscriptions.jsx",
                 ]}
                 title="Subscriptions"
               />
@@ -629,7 +628,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Users.jsx",
-                  "./pages/SuperAdminUsers.jsx",
                 ]}
                 title="Platform users"
               />
@@ -686,7 +684,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/AuditLogs.jsx",
-                  "./pages/SuperAdminAuditLogs.jsx",
                 ]}
                 title="Audit logs"
               />

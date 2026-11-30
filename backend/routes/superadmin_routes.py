@@ -6,6 +6,7 @@ from auth import platform_admin_required
 import logging
 import superadmin_analytics
 import superadmin_businesses
+import superadmin_directory
 from routes.storefront_routes import _json_safe
 
 from models.business import Business
@@ -251,3 +252,73 @@ def superadmin_update_business(business_id):
             "status": "error",
             "message": "Unable to update the business."
         }), 500
+
+
+# ============================================================
+# DIRECTORIES: USERS, SUBSCRIPTIONS, AUDIT LOGS (read-only)
+# ============================================================
+
+def _directory_response(label, loader, **kwargs):
+
+    try:
+
+        payload = loader(db.session, **kwargs)
+
+        response = jsonify(_json_safe({"status": "success", **payload}))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+    except Exception:
+
+        db.session.rollback()
+        logging.getLogger("myduka.superadmin").exception(
+            "%s failed.", label
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": f"Unable to load {label.lower()}."
+        }), 500
+
+
+@superadmin_bp.route("/users", methods=["GET"])
+@platform_admin_required
+def superadmin_list_users():
+
+    return _directory_response(
+        "Users",
+        superadmin_directory.list_users,
+        search=request.args.get("search"),
+        page=request.args.get("page"),
+        per_page=request.args.get("per_page"),
+    )
+
+
+@superadmin_bp.route("/subscriptions", methods=["GET"])
+@platform_admin_required
+def superadmin_list_subscriptions():
+
+    return _directory_response(
+        "Subscriptions",
+        superadmin_directory.list_subscriptions,
+        search=request.args.get("search"),
+        status=request.args.get("status"),
+        plan=request.args.get("plan"),
+        page=request.args.get("page"),
+        per_page=request.args.get("per_page"),
+    )
+
+
+@superadmin_bp.route("/audit-logs", methods=["GET"])
+@platform_admin_required
+def superadmin_list_audit_logs():
+
+    return _directory_response(
+        "Audit logs",
+        superadmin_directory.list_audit_logs,
+        search=request.args.get("search"),
+        action=request.args.get("action"),
+        page=request.args.get("page"),
+        per_page=request.args.get("per_page"),
+    )
