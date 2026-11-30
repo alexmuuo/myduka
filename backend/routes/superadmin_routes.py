@@ -5,6 +5,7 @@ from extensions import db
 from auth import platform_admin_required
 import logging
 import superadmin_analytics
+import superadmin_business_detail
 import superadmin_businesses
 import superadmin_directory
 from routes.storefront_routes import _json_safe
@@ -195,6 +196,41 @@ def superadmin_list_businesses():
         return jsonify({
             "status": "error",
             "message": "Unable to load businesses."
+        }), 500
+
+
+@superadmin_bp.route("/businesses/<uuid:business_id>", methods=["GET"])
+@platform_admin_required
+def superadmin_business_detail_view(business_id):
+
+    try:
+
+        payload = superadmin_business_detail.fetch_business_detail(
+            db.session,
+            business_id
+        )
+
+        if payload is None:
+            return jsonify({
+                "status": "error",
+                "message": "Business not found."
+            }), 404
+
+        response = jsonify(_json_safe({"status": "success", **payload}))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+    except Exception:
+
+        db.session.rollback()
+        logging.getLogger("myduka.superadmin").exception(
+            "Business detail failed for %s.", business_id
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load this business."
         }), 500
 
 

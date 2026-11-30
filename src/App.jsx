@@ -584,7 +584,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/BusinessDetails.jsx",
-                  "./pages/SuperAdminBusinessDetails.jsx",
                 ]}
                 title="Business details"
               />

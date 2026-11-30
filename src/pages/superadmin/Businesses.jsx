@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../../api/api";
 import SuperAdminShell from "../../components/superadmin/SuperAdminShell";
 import { formatCount, formatDate, formatMoney, titleCase } from "../../components/superadmin/format";
@@ -159,7 +160,9 @@ export default function SuperAdminBusinesses() {
                 {businesses.map((business) => (
                   <tr key={business.id}>
                     <td>
-                      {business.name}
+                      <Link to={`/superadmin/businesses/${business.id}`} style={{ color: "inherit", fontWeight: 600 }}>
+                        {business.name}
+                      </Link>
                       {business.shop_published ? <span className="sa-tag">shop open</span> : null}
                       <span className="sa-sub">
                         {[business.email, business.city].filter(Boolean).join(" · ") || business.slug}
