@@ -1,6 +1,6 @@
 /* =========================================================
    MYDUKA DESIGN SYSTEM
-   Emerald light + dark
+   Modern Premium Light + Dark Premium
    Central theme configuration
 ========================================================= */
 
@@ -13,39 +13,39 @@
   color-scheme: light;
 
   /* BRAND */
-  --primary: #0b8a5f;
-  --primary-hover: #08724e;
-  --primary-light: #e6f6ee;
-  --primary-rgb: 11, 138, 95;
+  --primary: #635bff;
+  --primary-hover: #5148e5;
+  --primary-light: #eeedff;
+  --primary-rgb: 99, 91, 255;
 
-  --secondary: #10231c;
-  --accent: #f59e0b;
+  --secondary: #0f172a;
+  --accent: #06b6d4;
 
   /* BACKGROUNDS */
-  --background: #f5f8f6;
+  --background: #f6f7fb;
   --surface: #ffffff;
-  --surface-secondary: #f8faf9;
-  --surface-hover: #eef3f0;
-  --surface-active: #e6f6ee;
+  --surface-secondary: #f8fafc;
+  --surface-hover: #f1f5f9;
+  --surface-active: #eeedff;
 
   /* SIDEBAR */
   --sidebar-background: #ffffff;
-  --sidebar-text: #5b6b63;
-  --sidebar-text-active: #0b8a5f;
-  --sidebar-hover: #ecf6f1;
-  --sidebar-border: #e6ece9;
+  --sidebar-text: #64748b;
+  --sidebar-text-active: #635bff;
+  --sidebar-hover: #f1f0ff;
+  --sidebar-border: #edf0f5;
 
   /* TEXT */
-  --text-primary: #14211b;
-  --text-secondary: #5b6b63;
-  --text-muted: #7a8a82;
+  --text-primary: #172033;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
   --text-inverse: #ffffff;
 
   /* BORDERS */
-  --border: #e3eae6;
-  --border-strong: #d3ddd8;
-  --input-border: #d6e0db;
-  --focus-ring: rgba(11, 138, 95, 0.2);
+  --border: #e7eaf0;
+  --border-strong: #d8dee9;
+  --input-border: #dce1eb;
+  --focus-ring: rgba(99, 91, 255, 0.18);
 
   /* STATUS */
   --success: #16a36a;
@@ -62,29 +62,29 @@
 
   /* SHADOWS */
   --shadow-sm:
-    0 1px 2px rgba(16, 35, 28, 0.04);
+    0 1px 2px rgba(15, 23, 42, 0.04);
 
   --shadow-md:
-    0 4px 12px rgba(16, 35, 28, 0.05);
+    0 4px 12px rgba(15, 23, 42, 0.05);
 
   --shadow-lg:
-    0 12px 32px rgba(16, 35, 28, 0.08);
+    0 12px 32px rgba(15, 23, 42, 0.08);
 
   --shadow-xl:
-    0 20px 50px rgba(16, 35, 28, 0.12);
+    0 20px 50px rgba(15, 23, 42, 0.12);
 
   /* INPUTS */
   --input-background: #ffffff;
-  --input-text: #14211b;
-  --placeholder: #7a8a82;
+  --input-text: #172033;
+  --placeholder: #94a3b8;
 
   /* TABLES */
-  --table-header: #f8faf9;
-  --table-row-hover: #f4faf7;
-  --table-border: #e6ece9;
+  --table-header: #f8fafc;
+  --table-row-hover: #f8f9ff;
+  --table-border: #edf0f5;
 
   /* OVERLAYS */
-  --overlay: rgba(16, 35, 28, 0.45);
+  --overlay: rgba(15, 23, 42, 0.45);
 
   /* RADIUS */
   --radius-sm: 7px;
@@ -132,39 +132,39 @@
   color-scheme: dark;
 
   /* BRAND */
-  --primary: #16a574;
-  --primary-hover: #1fbf86;
-  --primary-light: #12372b;
-  --primary-rgb: 22, 165, 116;
+  --primary: #918aff;
+  --primary-hover: #a9a3ff;
+  --primary-light: #29264b;
+  --primary-rgb: 145, 138, 255;
 
-  --secondary: #eef5f1;
-  --accent: #fbbf24;
+  --secondary: #f1f5f9;
+  --accent: #22d3ee;
 
   /* BACKGROUNDS */
-  --background: #0a1411;
-  --surface: #111d18;
-  --surface-secondary: #16251f;
-  --surface-hover: #1d2f27;
-  --surface-active: #12372b;
+  --background: #0b1020;
+  --surface: #131b2d;
+  --surface-secondary: #192337;
+  --surface-hover: #202c42;
+  --surface-active: #29264b;
 
   /* SIDEBAR */
-  --sidebar-background: #0e1914;
-  --sidebar-text: #9db3a8;
-  --sidebar-text-active: #3ddc9f;
-  --sidebar-hover: #17291f;
-  --sidebar-border: #223329;
+  --sidebar-background: #10182a;
+  --sidebar-text: #9aa9bf;
+  --sidebar-text-active: #a9a3ff;
+  --sidebar-hover: #20233f;
+  --sidebar-border: #253149;
 
   /* TEXT */
-  --text-primary: #eef5f1;
-  --text-secondary: #a8bbb1;
-  --text-muted: #7a8f84;
-  --text-inverse: #0a1411;
+  --text-primary: #f1f5f9;
+  --text-secondary: #a7b4c8;
+  --text-muted: #78879e;
+  --text-inverse: #101827;
 
   /* BORDERS */
-  --border: #223329;
-  --border-strong: #2f453a;
-  --input-border: #2f453a;
-  --focus-ring: rgba(22, 165, 116, 0.3);
+  --border: #27344a;
+  --border-strong: #36445c;
+  --input-border: #36445c;
+  --focus-ring: rgba(145, 138, 255, 0.25);
 
   /* STATUS */
   --success: #34d399;
@@ -193,14 +193,14 @@
     0 20px 50px rgba(0, 0, 0, 0.35);
 
   /* INPUTS */
-  --input-background: #16251f;
-  --input-text: #eef5f1;
-  --placeholder: #7a8f84;
+  --input-background: #192337;
+  --input-text: #f1f5f9;
+  --placeholder: #78879e;
 
   /* TABLES */
-  --table-header: #16251f;
-  --table-row-hover: #1d2f27;
-  --table-border: #223329;
+  --table-header: #192337;
+  --table-row-hover: #202c42;
+  --table-border: #27344a;
 
   /* OVERLAYS */
   --overlay: rgba(0, 0, 0, 0.65);

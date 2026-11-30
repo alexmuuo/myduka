@@ -859,8 +859,8 @@ const dashboardStyles = `
   --md-dash-text: var(--text-primary, #172033);
   --md-dash-muted: var(--text-muted, #8490a5);
   --md-dash-border: var(--border, #e7eaf0);
-  --md-dash-primary: var(--primary, #0b8a5f);
-  --md-dash-primary-light: var(--primary-light, #e6f6ee);
+  --md-dash-primary: var(--primary, #635bff);
+  --md-dash-primary-light: var(--primary-light, #eeedff);
 
   min-height: calc(100vh - 72px);
   padding: 30px clamp(16px, 3vw, 38px) 45px;
@@ -1608,7 +1608,7 @@ const dashboardStyles = `
   height: 36px;
   margin-bottom: 17px;
   border: 3px solid var(--border, #e7eaf0);
-  border-top-color: var(--primary, #0b8a5f);
+  border-top-color: var(--primary, #635bff);
   border-radius: 50%;
   animation: md-dashboard-spin .8s linear infinite;
 }
@@ -1662,8 +1662,8 @@ const dashboardStyles = `
 }
 
 .md-dashboard-primary-button {
-  border: 1px solid var(--primary, #0b8a5f);
-  background: var(--primary, #0b8a5f);
+  border: 1px solid var(--primary, #635bff);
+  background: var(--primary, #635bff);
   color: white;
 }
 

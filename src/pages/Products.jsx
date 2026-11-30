@@ -86,7 +86,8 @@ const styles = `
     max-width: 700px;
     margin: 0;
     color: var(--cream);
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-family, Inter, sans-serif);
+    letter-spacing: -0.02em;
     font-size: clamp(2.3rem, 5vw, 4rem);
     font-weight: 600;
     line-height: 1.1;
@@ -112,7 +113,8 @@ const styles = `
   .hm-catalogue-section-title {
     margin: 0;
     color: var(--cream);
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-family, Inter, sans-serif);
+    letter-spacing: -0.02em;
     font-size: 1.8rem;
     font-weight: 600;
   }
@@ -361,7 +363,8 @@ const styles = `
   .hm-catalogue-state h3 {
     margin: 0 0 10px;
     color: var(--cream);
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-family, Inter, sans-serif);
+    letter-spacing: -0.02em;
     font-size: 1.7rem;
   }
 

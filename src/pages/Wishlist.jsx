@@ -268,7 +268,7 @@ export default function Wishlist() {
     window.dispatchEvent(new Event("mydukaWishlistUpdated"));
   };
 
-  const primaryColor = "#0b8a5f";
+  const primaryColor = "#635bff";
 
   return (
     <main

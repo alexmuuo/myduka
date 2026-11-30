@@ -8,10 +8,13 @@ const NAVIGATION = [
   { label: "Businesses", path: "/superadmin/businesses", icon: "▦" },
   { label: "Users", path: "/superadmin/users", icon: "♙" },
   { label: "Subscriptions", path: "/superadmin/subscriptions", icon: "▤" },
+  { label: "Plans", path: "/superadmin/plans", icon: "◈" },
   { label: "Analytics", path: "/superadmin/analytics", icon: "▥" },
   { label: "Support", path: "/superadmin/support", icon: "✉" },
+  { label: "Notifications", path: "/superadmin/notifications", icon: "◔" },
   { label: "Audit Logs", path: "/superadmin/audit-logs", icon: "◷" },
   { label: "Settings", path: "/superadmin/settings", icon: "⚙" },
+  { label: "My profile", path: "/superadmin/profile", icon: "☺" },
 ];
 
 export function Kpi({ label, value, hint }) {
@@ -65,14 +68,14 @@ export default function SuperAdminShell({ title, subtitle, actions, children }) 
 
 const shellStyles = `
 .sa-layout { min-height: 100vh; display: flex; background: var(--background, #f8fafc); color: var(--text-primary, #0f172a); font-family: var(--font-family, Inter, sans-serif); }
-.sa-sidebar { width: 240px; flex-shrink: 0; padding: 24px 14px; background: #0c1f18; color: #b9d3c7; }
+.sa-sidebar { width: 240px; flex-shrink: 0; padding: 24px 14px; background: #111827; color: #cbd5e1; }
 .sa-brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 24px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
-.sa-brand-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--primary, #0b8a5f); color: #fff; font-weight: 800; }
+.sa-brand-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--primary, #635bff); color: #fff; font-weight: 800; }
 .sa-brand strong { display: block; font-size: 17px; color: #fff; }
 .sa-brand small { display: block; margin-top: 2px; font-size: 10px; letter-spacing: 1.2px; }
 .sa-nav { display: flex; flex-direction: column; gap: 4px; }
 .sa-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 9px; color: inherit; text-decoration: none; font-size: 13px; font-weight: 600; }
-.sa-nav a.active { box-shadow: inset 3px 0 0 #34d399; }
+.sa-nav a.active { box-shadow: inset 3px 0 0 #918aff; }
 .sa-nav a:hover, .sa-nav a.active { color: #fff; background: rgba(255,255,255,.1); }
 .sa-main { flex: 1; min-width: 0; }
 .sa-content { max-width: 1280px; margin: 0 auto; padding: 28px 24px 48px; }
@@ -100,7 +103,7 @@ const shellStyles = `
 .sa-btn { border: 1px solid var(--border-strong, #d8dee9); background: var(--surface, #fff); color: inherit; border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .sa-btn:disabled { opacity: .55; cursor: not-allowed; }
 .sa-btn.danger { color: #b42318; border-color: #fecdca; }
-.sa-btn.primary { background: var(--primary, #0b8a5f); border-color: var(--primary, #0b8a5f); color: #fff; }
+.sa-btn.primary { background: var(--primary, #635bff); border-color: var(--primary, #635bff); color: #fff; }
 .sa-empty { margin: 0; padding: 18px 4px; color: var(--text-muted, #64748b); font-size: 13px; }
 @media (max-width: 900px) {
   .sa-layout { flex-direction: column; }

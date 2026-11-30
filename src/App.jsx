@@ -370,45 +370,9 @@ function App() {
           }
         />
 
-        <Route
-          path="/contact"
-          element={
-            <AutoPage
-              file="./pages/Contact.jsx"
-              title="Contact us"
-            />
-          }
-        />
 
-        <Route
-          path="/about"
-          element={
-            <AutoPage
-              file="./pages/About.jsx"
-              title="About MyDuka"
-            />
-          }
-        />
 
-        <Route
-          path="/privacy"
-          element={
-            <AutoPage
-              file="./pages/Privacy.jsx"
-              title="Privacy policy"
-            />
-          }
-        />
 
-        <Route
-          path="/terms"
-          element={
-            <AutoPage
-              file="./pages/Terms.jsx"
-              title="Terms and conditions"
-            />
-          }
-        />
 
         {/* =================================================
             CUSTOMER AUTHENTICATION
@@ -612,7 +576,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Plans.jsx",
-                  "./pages/SuperAdminPlans.jsx",
                 ]}
                 title="Subscription plans"
               />
@@ -653,7 +616,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Support.jsx",
-                  "./pages/SuperAdminSupport.jsx",
                 ]}
                 title="Support management"
               />
@@ -668,7 +630,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Notifications.jsx",
-                  "./pages/SuperAdminNotifications.jsx",
                 ]}
                 title="Notifications"
               />
@@ -697,7 +658,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Settings.jsx",
-                  "./pages/SuperAdminSettings.jsx",
                 ]}
                 title="Platform settings"
               />
@@ -712,7 +672,6 @@ function App() {
               <AutoPage
                 file={[
                   "./pages/superadmin/Profile.jsx",
-                  "./pages/SuperAdminProfile.jsx",
                 ]}
                 title="Super Admin profile"
               />
@@ -1029,45 +988,9 @@ function App() {
             }
           />
 
-          <Route
-            path="/cashier/held-sales"
-            element={
-              <AutoPage
-                file="./pages/cashier/HeldSales.jsx"
-                title="Held sales"
-              />
-            }
-          />
 
-          <Route
-            path="/cashier/shift"
-            element={
-              <AutoPage
-                file="./pages/cashier/Shift.jsx"
-                title="Cashier shift"
-              />
-            }
-          />
 
-          <Route
-            path="/cashier/profile"
-            element={
-              <AutoPage
-                file="./pages/cashier/Profile.jsx"
-                title="Cashier profile"
-              />
-            }
-          />
 
-          <Route
-            path="/cashier/settings"
-            element={
-              <AutoPage
-                file="./pages/cashier/Settings.jsx"
-                title="Cashier settings"
-              />
-            }
-          />
 
         </Route>
 

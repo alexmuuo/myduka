@@ -280,7 +280,7 @@ export default function StockHistory() {
     <div className="md-stock-history">
       <style>{`
         .md-stock-history {
-          --sh-primary: var(--primary, #0b8a5f);
+          --sh-primary: var(--primary, #635bff);
           --sh-text: var(--text-primary, #172033);
           --sh-muted: var(--text-secondary, #64748b);
           --sh-border: var(--border-color, #e2e8f0);

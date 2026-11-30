@@ -10,7 +10,7 @@ const EMPTY = {
   store_description: "",
   contact_phone: "",
   contact_email: "",
-  primary_color: "#0b8a5f",
+  primary_color: "#635bff",
   secondary_color: "#1e293b",
   fulfilment_branch_id: "",
   delivery_enabled: true,

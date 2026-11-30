@@ -25,12 +25,12 @@ const styles = `
 .md-settings .field.full{grid-column:1/-1}
 .md-settings label{display:block;color:var(--text-primary,#334155);font-size:12px;font-weight:650;margin-bottom:7px}
 .md-settings input,.md-settings select,.md-settings textarea{width:100%;border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:var(--text-primary,#172033);border-radius:9px;padding:11px 12px;font-size:13px;outline:none}
-.md-settings input:focus,.md-settings select:focus,.md-settings textarea:focus{border-color:var(--accent, #0b8a5f);box-shadow:0 0 0 3px rgba(var(--primary-rgb), .10)}
+.md-settings input:focus,.md-settings select:focus,.md-settings textarea:focus{border-color:var(--accent, #635bff);box-shadow:0 0 0 3px rgba(var(--primary-rgb), .10)}
 .md-settings input:disabled{opacity:.65;cursor:not-allowed}
 .md-settings .field-hint{font-size:11px;color:var(--text-secondary,#64748b);margin-top:6px;line-height:1.5}
 .md-settings .panel-footer{padding:15px 20px;border-top:1px solid var(--border,#e2e8f0);display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
 .md-settings .btn{border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:var(--text-primary,#172033);border-radius:9px;padding:10px 15px;font-size:12px;font-weight:650;cursor:pointer}
-.md-settings .btn-primary{border-color:var(--accent, #0b8a5f);background:var(--accent, #0b8a5f);color:white}
+.md-settings .btn-primary{border-color:var(--accent, #635bff);background:var(--accent, #635bff);color:white}
 .md-settings .btn:disabled{opacity:.5;cursor:not-allowed}
 .md-settings .message{padding:12px 15px;border-radius:9px;font-size:13px;line-height:1.5;margin-bottom:16px}
 .md-settings .message.error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
@@ -86,7 +86,7 @@ const DEFAULT_SETTINGS = {
     storeEmail: "",
     storePhone: "",
     storeDescription: "",
-    primaryColor: "#0b8a5f",
+    primaryColor: "#635bff",
     secondaryColor: "#0f172a",
   },
   orders: {
@@ -630,7 +630,7 @@ export default function Settings() {
             type="text"
             value={store.primaryColor}
             onChange={(value) => updateSetting("store", "primaryColor", value)}
-            placeholder="#0b8a5f"
+            placeholder="#635bff"
           />
 
           <Field

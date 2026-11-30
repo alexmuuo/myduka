@@ -358,8 +358,8 @@ export default function POSSales() {
         }
 
         .md-pos-btn:hover:not(:disabled) {
-          border-color: var(--primary-color, #0b8a5f);
-          color: var(--primary-color, #0b8a5f);
+          border-color: var(--primary-color, #635bff);
+          color: var(--primary-color, #635bff);
         }
 
         .md-pos-btn:disabled {
@@ -368,13 +368,13 @@ export default function POSSales() {
         }
 
         .md-pos-btn-primary {
-          background: var(--primary-color, #0b8a5f);
+          background: var(--primary-color, #635bff);
           color: white;
-          border-color: var(--primary-color, #0b8a5f);
+          border-color: var(--primary-color, #635bff);
         }
 
         .md-pos-btn-primary:hover:not(:disabled) {
-          background: var(--primary-hover, #08724e);
+          background: var(--primary-hover, #5148e5);
           color: white;
         }
 
@@ -438,7 +438,7 @@ export default function POSSales() {
           place-items: center;
           border-radius: 9px;
           background: var(--hover-bg, #f1f5f9);
-          color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #635bff);
         }
 
         .md-pos-stat-value {
@@ -497,7 +497,7 @@ export default function POSSales() {
 
         .md-pos-input:focus,
         .md-pos-select:focus {
-          border-color: var(--primary-color, #0b8a5f);
+          border-color: var(--primary-color, #635bff);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.09);
         }
 
@@ -594,7 +594,7 @@ export default function POSSales() {
         }
 
         .md-pos-sale-number {
-          color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #635bff);
           font-weight: 700;
         }
 
@@ -675,8 +675,8 @@ export default function POSSales() {
         }
 
         .md-pos-icon-btn:hover {
-          color: var(--primary-color, #0b8a5f);
-          border-color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #635bff);
+          border-color: var(--primary-color, #635bff);
         }
 
         .md-pos-empty {

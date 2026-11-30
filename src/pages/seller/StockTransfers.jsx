@@ -378,7 +378,7 @@ export default function StockTransfers() {
     <div className="md-stock-transfers">
       <style>{`
         .md-stock-transfers {
-          --st-primary: var(--primary, #0b8a5f);
+          --st-primary: var(--primary, #635bff);
           --st-text: var(--text-primary, #172033);
           --st-muted: var(--text-secondary, #64748b);
           --st-border: var(--border-color, #e2e8f0);

@@ -462,8 +462,8 @@ export default function Orders() {
         }
 
         .md-orders-btn:hover:not(:disabled) {
-          border-color: var(--primary-color, #0b8a5f);
-          color: var(--primary-color, #0b8a5f);
+          border-color: var(--primary-color, #635bff);
+          color: var(--primary-color, #635bff);
         }
 
         .md-orders-btn:disabled {
@@ -472,13 +472,13 @@ export default function Orders() {
         }
 
         .md-orders-btn-primary {
-          background: var(--primary-color, #0b8a5f);
-          border-color: var(--primary-color, #0b8a5f);
+          background: var(--primary-color, #635bff);
+          border-color: var(--primary-color, #635bff);
           color: white;
         }
 
         .md-orders-btn-primary:hover:not(:disabled) {
-          background: var(--primary-hover, #08724e);
+          background: var(--primary-hover, #5148e5);
           color: white;
         }
 
@@ -552,7 +552,7 @@ export default function Orders() {
           place-items: center;
           border-radius: 9px;
           background: var(--hover-bg, #f1f5f9);
-          color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #635bff);
         }
 
         .md-orders-stat-value {
@@ -609,7 +609,7 @@ export default function Orders() {
 
         .md-orders-input:focus,
         .md-orders-select:focus {
-          border-color: var(--primary-color, #0b8a5f);
+          border-color: var(--primary-color, #635bff);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
         }
 
@@ -706,7 +706,7 @@ export default function Orders() {
         }
 
         .md-orders-number {
-          color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #635bff);
           font-weight: 700;
         }
 
@@ -796,8 +796,8 @@ export default function Orders() {
         }
 
         .md-orders-icon-btn:hover {
-          color: var(--primary-color, #0b8a5f);
-          border-color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #635bff);
+          border-color: var(--primary-color, #635bff);
         }
 
         .md-orders-empty {

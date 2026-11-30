@@ -29,7 +29,7 @@ const styles = `
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 1.2px;
@@ -67,8 +67,8 @@ const styles = `
 }
 
 .md-orders-back:hover {
-  border-color: var(--accent-color, #0b8a5f);
-  color: var(--accent-color, #0b8a5f);
+  border-color: var(--accent-color, #635bff);
+  color: var(--accent-color, #635bff);
 }
 
 .md-orders-panel {
@@ -125,7 +125,7 @@ const styles = `
   margin-bottom: 20px;
   border-radius: 23px;
   background: var(--surface-secondary, #f1f5f9);
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 30px;
 }
 
@@ -166,7 +166,7 @@ const styles = `
 }
 
 .md-orders-primary {
-  background: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #635bff);
   color: #fff;
 }
 
@@ -182,8 +182,8 @@ const styles = `
 }
 
 .md-orders-secondary:hover {
-  border-color: var(--accent-color, #0b8a5f);
-  color: var(--accent-color, #0b8a5f);
+  border-color: var(--accent-color, #635bff);
+  color: var(--accent-color, #635bff);
 }
 
 .md-orders-notice {
@@ -237,7 +237,7 @@ const styles = `
 
 .md-orders-help a {
   flex-shrink: 0;
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 12px;
   font-weight: 800;
   text-decoration: none;
@@ -261,7 +261,7 @@ const styles = `
   margin: 0 auto 18px;
   border-radius: 19px;
   background: var(--surface-secondary, #f1f5f9);
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 26px;
 }
 

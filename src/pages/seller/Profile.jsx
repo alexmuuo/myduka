@@ -110,7 +110,7 @@ const styles = `
   height: 31px;
   border: 2px solid var(--surface-color, #fff);
   border-radius: 50%;
-  background: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #635bff);
   color: #fff;
   display: grid;
   place-items: center;
@@ -236,7 +236,7 @@ const styles = `
 
 .md-profile .field input:focus,
 .md-profile .field select:focus {
-  border-color: var(--accent-color, #0b8a5f);
+  border-color: var(--accent-color, #635bff);
   box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .10);
 }
 
@@ -281,8 +281,8 @@ const styles = `
 }
 
 .md-profile .btn-primary {
-  border-color: var(--accent-color, #0b8a5f);
-  background: var(--accent-color, #0b8a5f);
+  border-color: var(--accent-color, #635bff);
+  background: var(--accent-color, #635bff);
   color: #fff;
 }
 

@@ -28,7 +28,7 @@ const styles = `
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.2px;
@@ -80,7 +80,7 @@ const styles = `
   display: grid;
   place-items: center;
   border-radius: 18px;
-  background: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #635bff);
   color: #fff;
   font-size: 23px;
   font-weight: 800;
@@ -129,8 +129,8 @@ const styles = `
 }
 
 .md-customer-account .edit-profile-button:hover {
-  border-color: var(--accent-color, #0b8a5f);
-  color: var(--accent-color, #0b8a5f);
+  border-color: var(--accent-color, #635bff);
+  color: var(--accent-color, #635bff);
 }
 
 .md-customer-account .section-title {
@@ -172,7 +172,7 @@ const styles = `
 
 .md-customer-account .account-link-card:hover {
   transform: translateY(-2px);
-  border-color: var(--accent-color, #0b8a5f);
+  border-color: var(--accent-color, #635bff);
   box-shadow: 0 9px 25px rgba(15, 23, 42, .06);
 }
 
@@ -184,7 +184,7 @@ const styles = `
   place-items: center;
   border-radius: 13px;
   background: var(--surface-secondary, #f1f5f9);
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 20px;
 }
 
@@ -244,7 +244,7 @@ const styles = `
   justify-content: center;
   padding: 10px 15px;
   border-radius: 9px;
-  background: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #635bff);
   color: #fff;
   text-decoration: none;
   font-size: 12px;
@@ -273,7 +273,7 @@ const styles = `
   margin: 0 auto 19px;
   border-radius: 19px;
   background: var(--surface-secondary, #f1f5f9);
-  color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #635bff);
   font-size: 27px;
 }
 
@@ -312,7 +312,7 @@ const styles = `
 }
 
 .md-customer-account .primary-button {
-  background: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #635bff);
   color: #fff;
 }
 

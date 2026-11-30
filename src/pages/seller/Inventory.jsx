@@ -378,7 +378,7 @@ export default function Inventory() {
     <div className="md-inventory">
       <style>{`
         .md-inventory {
-          --inv-primary: var(--primary, #0b8a5f);
+          --inv-primary: var(--primary, #635bff);
           --inv-text: var(--text-primary, #172033);
           --inv-muted: var(--text-secondary, #64748b);
           --inv-border: var(--border-color, #e2e8f0);

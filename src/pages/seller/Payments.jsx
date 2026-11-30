@@ -110,8 +110,8 @@ const styles = `
   font-weight: 650;
 }
 .md-payments .mp-primary {
-  background: var(--primary-color, #0b8a5f);
-  border-color: var(--primary-color, #0b8a5f);
+  background: var(--primary-color, #635bff);
+  border-color: var(--primary-color, #635bff);
   color: white;
 }
 .md-payments .mp-danger { color: var(--danger); }
@@ -166,8 +166,8 @@ const styles = `
   font-weight: 650;
 }
 .md-payments .mp-tab.active {
-  color: var(--primary-color, #0b8a5f);
-  border-bottom-color: var(--primary-color, #0b8a5f);
+  color: var(--primary-color, #635bff);
+  border-bottom-color: var(--primary-color, #635bff);
 }
 
 .md-payments .mp-toolbar {
@@ -191,7 +191,7 @@ const styles = `
 .md-payments .mp-input:focus,
 .md-payments .mp-select:focus,
 .md-payments .mp-textarea:focus {
-  border-color: var(--primary-color, #0b8a5f);
+  border-color: var(--primary-color, #635bff);
 }
 .md-payments .mp-search { flex: 1 1 260px; }
 .md-payments .mp-filter { flex: 0 1 180px; }
