@@ -1,38 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { NavLink } from "react-router-dom";
 import api from "../../api/api";
+import SuperAdminShell, { Kpi } from "../../components/superadmin/SuperAdminShell";
+import { formatCount, formatMoney, num, titleCase } from "../../components/superadmin/format";
 
 // Platform analytics for the Super Admin. Every number comes from
 // GET /api/superadmin/analytics (see backend/superadmin_analytics.py); nothing
 // on this page is a placeholder.
-
-const NAVIGATION = [
-  { label: "Overview", path: "/superadmin/dashboard", icon: "◫" },
-  { label: "Businesses", path: "/superadmin/businesses", icon: "▦" },
-  { label: "Users", path: "/superadmin/users", icon: "♙" },
-  { label: "Subscriptions", path: "/superadmin/subscriptions", icon: "▤" },
-  { label: "Analytics", path: "/superadmin/analytics", icon: "▥" },
-  { label: "Support", path: "/superadmin/support", icon: "✉" },
-  { label: "Audit Logs", path: "/superadmin/audit-logs", icon: "◷" },
-  { label: "Settings", path: "/superadmin/settings", icon: "⚙" },
-];
 
 const PERIODS = [
   { months: 3, label: "3 months" },
   { months: 6, label: "6 months" },
   { months: 12, label: "12 months" },
 ];
-
-const money = new Intl.NumberFormat("en-KE", {
-  style: "currency",
-  currency: "KES",
-  maximumFractionDigits: 0,
-});
-const count = new Intl.NumberFormat("en-KE");
-
-const num = (value) => Number(value ?? 0) || 0;
-const formatMoney = (value) => money.format(num(value));
-const formatCount = (value) => count.format(num(value));
 
 function monthLabel(key) {
   const [year, month] = String(key).split("-").map(Number);
@@ -41,11 +20,6 @@ function monthLabel(key) {
     month: "short",
     timeZone: "UTC",
   });
-}
-
-function titleCase(value) {
-  const text = String(value ?? "").replace(/_/g, " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // ---------------------------------------------------------------------------
@@ -183,16 +157,6 @@ function Legend({ items }) {
   );
 }
 
-function Kpi({ label, value, hint }) {
-  return (
-    <div className="sa-kpi">
-      <span>{label}</span>
-      <strong>{value}</strong>
-      {hint ? <small>{hint}</small> : null}
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -229,47 +193,25 @@ export default function SuperAdminAnalytics() {
   const hasGrowth = monthly.some((m) => num(m.new_businesses) + num(m.new_users) > 0);
 
   return (
-    <div className="sa-layout">
-      <style>{styles}</style>
-
-      <aside className="sa-sidebar">
-        <div className="sa-brand">
-          <span className="sa-brand-icon">M</span>
-          <div>
-            <strong>MyDuka</strong>
-            <small>SUPER ADMIN</small>
-          </div>
-        </div>
-        <nav className="sa-nav" aria-label="Super admin">
-          {NAVIGATION.map((item) => (
-            <NavLink key={item.path} to={item.path} className={({ isActive }) => (isActive ? "active" : "")}>
-              <span aria-hidden="true">{item.icon}</span>
-              {item.label}
-            </NavLink>
+    <SuperAdminShell
+      title="Platform analytics"
+      subtitle="Live figures from every business on MyDuka. Voided and cancelled sales are not counted."
+      actions={
+        <div className="sa-periods" role="group" aria-label="Period">
+          {PERIODS.map((period) => (
+            <button
+              key={period.months}
+              type="button"
+              aria-pressed={months === period.months}
+              onClick={() => setMonths(period.months)}
+            >
+              {period.label}
+            </button>
           ))}
-        </nav>
-      </aside>
-
-      <main className="sa-main">
-        <div className="sa-content">
-          <div className="sa-heading">
-            <div>
-              <h1>Platform analytics</h1>
-              <p>Live figures from every business on MyDuka. Voided and cancelled sales are not counted.</p>
-            </div>
-            <div className="sa-periods" role="group" aria-label="Period">
-              {PERIODS.map((period) => (
-                <button
-                  key={period.months}
-                  type="button"
-                  aria-pressed={months === period.months}
-                  onClick={() => setMonths(period.months)}
-                >
-                  {period.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        </div>
+      }
+    >
+      <style>{styles}</style>
 
           {error ? (
             <div className="sa-alert" role="alert">
@@ -429,39 +371,14 @@ export default function SuperAdminAnalytics() {
               </div>
             </>
           ) : null}
-        </div>
-      </main>
-    </div>
+    </SuperAdminShell>
   );
 }
 
 const styles = `
-.sa-layout { min-height: 100vh; display: flex; background: var(--background, #f8fafc); color: var(--text-primary, #0f172a); font-family: var(--font-family, Inter, sans-serif); }
-.sa-sidebar { width: 240px; flex-shrink: 0; padding: 24px 14px; background: var(--sidebar-bg, #111827); color: var(--sidebar-text, #cbd5e1); }
-.sa-brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 24px; margin-bottom: 20px; border-bottom: 1px solid var(--sidebar-border, rgba(255,255,255,.1)); }
-.sa-brand-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--primary, #635bff); color: #fff; font-weight: 800; }
-.sa-brand strong { display: block; font-size: 17px; color: #fff; }
-.sa-brand small { display: block; margin-top: 2px; font-size: 10px; letter-spacing: 1.2px; }
-.sa-nav { display: flex; flex-direction: column; gap: 4px; }
-.sa-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 9px; color: inherit; text-decoration: none; font-size: 13px; font-weight: 600; }
-.sa-nav a:hover, .sa-nav a.active { color: #fff; background: var(--sidebar-hover, rgba(255,255,255,.08)); }
-.sa-main { flex: 1; min-width: 0; }
-.sa-content { max-width: 1280px; margin: 0 auto; padding: 28px 24px 48px; }
-.sa-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-.sa-heading h1 { margin: 0; font-size: 24px; }
-.sa-heading p { margin: 6px 0 0; color: var(--text-muted, #64748b); font-size: 13px; max-width: 60ch; }
 .sa-periods { display: inline-flex; border: 1px solid var(--border, #e7eaf0); border-radius: 10px; overflow: hidden; background: var(--surface, #fff); }
 .sa-periods button { border: 0; background: transparent; padding: 9px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: inherit; }
 .sa-periods button[aria-pressed="true"] { background: var(--primary, #635bff); color: #fff; }
-.sa-alert { padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: #fef3f2; color: #b42318; border: 1px solid #fecdca; font-size: 13px; }
-.sa-alert button { margin-left: 8px; border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
-.sa-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
-.sa-kpi { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--border, #e7eaf0); }
-.sa-kpi span { font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b); text-transform: uppercase; letter-spacing: .5px; }
-.sa-kpi strong { font-size: 24px; line-height: 1.2; }
-.sa-kpi small { font-size: 12px; color: var(--text-muted, #64748b); }
-.sa-card { padding: 18px; margin-bottom: 18px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--border, #e7eaf0); }
-.sa-card h2 { margin: 0 0 14px; font-size: 15px; }
 .sa-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 .sa-two .sa-card { margin-bottom: 0; }
 .sa-stack { display: grid; gap: 18px; }
@@ -475,19 +392,5 @@ const styles = `
 .sa-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .sa-legend i.sa-bar-pos { background: var(--primary, #635bff); }
 .sa-legend i.sa-bar-online { background: var(--success, #16a36a); }
-.sa-table-wrap { overflow-x: auto; }
-.sa-card table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.sa-card th, .sa-card td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border, #e7eaf0); }
-.sa-card th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted, #64748b); }
-.sa-card .r { text-align: right; font-variant-numeric: tabular-nums; }
-.sa-tag { margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: var(--surface-hover, #f1f5f9); color: var(--text-muted, #64748b); font-size: 11px; }
-.sa-empty { margin: 0; padding: 18px 4px; color: var(--text-muted, #64748b); font-size: 13px; }
-@media (max-width: 900px) {
-  .sa-layout { flex-direction: column; }
-  .sa-sidebar { width: auto; padding: 14px; }
-  .sa-brand { padding-bottom: 12px; margin-bottom: 10px; }
-  .sa-nav { flex-direction: row; flex-wrap: wrap; }
-  .sa-two { grid-template-columns: 1fr; }
-  .sa-content { padding: 20px 16px 40px; }
-}
+@media (max-width: 900px) { .sa-two { grid-template-columns: 1fr; } }
 `;

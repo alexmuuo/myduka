@@ -558,7 +558,7 @@ function App() {
             path="/superadmin/dashboard"
             element={
               <AutoPage
-                file="./pages/SuperAdminDashboard.jsx"
+                file="./pages/superadmin/Dashboard.jsx"
                 title="Platform overview"
               />
             }
@@ -570,10 +570,7 @@ function App() {
             path="/superadmin/businesses"
             element={
               <AutoPage
-                file={[
-                  "./pages/SuperAdminBusinesses.jsx",
-                  "./pages/superadmin/Businesses.jsx",
-                ]}
+                file="./pages/superadmin/Businesses.jsx"
                 title="Businesses"
               />
             }
