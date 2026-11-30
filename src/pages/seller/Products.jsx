@@ -467,9 +467,9 @@ export default function Products() {
         }
 
         .md-products .md-primary {
-          background: var(--primary-color, #2563eb);
+          background: var(--primary-color, #0b8a5f);
           color: white;
-          border: 1px solid var(--primary-color, #2563eb);
+          border: 1px solid var(--primary-color, #0b8a5f);
         }
 
         .md-products .md-secondary {
@@ -530,8 +530,8 @@ export default function Products() {
         .md-products .md-field input:focus,
         .md-products .md-field select:focus,
         .md-products .md-field textarea:focus {
-          border-color: var(--primary-color, #2563eb);
-          box-shadow: 0 0 0 3px rgba(37,99,235,.09);
+          border-color: var(--primary-color, #0b8a5f);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
         }
 
         .md-products .md-table-wrap {
@@ -1048,7 +1048,7 @@ export default function Products() {
               style={{
                 border: 0,
                 background: "transparent",
-                color: "var(--primary-color, #2563eb)",
+                color: "var(--primary-color, #0b8a5f)",
                 fontWeight: 650,
                 fontSize: 12,
               }}

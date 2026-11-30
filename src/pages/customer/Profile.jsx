@@ -31,7 +31,7 @@ const styles = `
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 1.2px;
@@ -68,8 +68,8 @@ const styles = `
 }
 
 .md-profile-back:hover {
-  border-color: var(--accent-color, #635bff);
-  color: var(--accent-color, #635bff);
+  border-color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #0b8a5f);
 }
 
 .md-profile-layout {
@@ -98,7 +98,7 @@ const styles = `
   place-items: center;
   margin: 0 auto 15px;
   border-radius: 23px;
-  background: var(--accent-color, #635bff);
+  background: var(--accent-color, #0b8a5f);
   color: #fff;
   font-size: 25px;
   font-weight: 850;
@@ -138,7 +138,7 @@ const styles = `
 .md-profile-side-links a:hover,
 .md-profile-side-links a.active {
   background: var(--surface-secondary, #f1f5f9);
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
 }
 
 .md-profile-side-links i {
@@ -201,8 +201,8 @@ const styles = `
 }
 
 .md-profile-field input:focus {
-  border-color: var(--accent-color, #635bff);
-  box-shadow: 0 0 0 3px rgba(99, 91, 255, .1);
+  border-color: var(--accent-color, #0b8a5f);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .1);
 }
 
 .md-profile-field input:disabled {
@@ -247,8 +247,8 @@ const styles = `
 }
 
 .md-profile-button.primary {
-  border-color: var(--accent-color, #635bff);
-  background: var(--accent-color, #635bff);
+  border-color: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #0b8a5f);
   color: #fff;
 }
 
@@ -328,7 +328,7 @@ const styles = `
 
 .md-profile-security a {
   flex-shrink: 0;
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 11px;
   font-weight: 800;
   text-decoration: none;
@@ -347,7 +347,7 @@ const styles = `
 .md-profile-signin i {
   display: block;
   margin-bottom: 15px;
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 34px;
 }
 

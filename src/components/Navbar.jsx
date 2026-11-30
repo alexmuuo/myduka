@@ -49,7 +49,7 @@ const styles = `
   display:grid;
   place-items:center;
   border-radius:12px;
-  background:#635bff;
+  background:var(--primary);
   color:#fff;
   font-size:21px;
 }
@@ -81,7 +81,7 @@ const styles = `
 }
 .md-customer-links a:hover,
 .md-customer-links a.active {
-  color:#635bff;
+  color:var(--primary);
 }
 .md-customer-actions {
   display:flex;
@@ -103,7 +103,7 @@ const styles = `
 }
 .md-customer-icon-button:hover {
   border-color:#c8c3ff;
-  color:#635bff;
+  color:var(--primary);
 }
 .md-customer-badge {
   position:absolute;
@@ -128,7 +128,7 @@ const styles = `
   min-height:42px;
   padding:10px 14px;
   border-radius:10px;
-  background:#635bff;
+  background:var(--primary);
   color:#fff !important;
   text-decoration:none;
   font-size:12px;
@@ -144,7 +144,7 @@ const styles = `
   padding:0 5px;
   border-radius:20px;
   background:#fff;
-  color:#635bff;
+  color:var(--primary);
   font-size:10px;
 }
 .md-customer-signin {
@@ -161,8 +161,8 @@ const styles = `
   white-space:nowrap;
 }
 .md-customer-signin:hover {
-  border-color:#635bff;
-  color:#635bff;
+  border-color:var(--primary);
+  color:var(--primary);
 }
 .md-customer-account {
   position:relative;
@@ -187,8 +187,8 @@ const styles = `
   display:grid;
   place-items:center;
   border-radius:50%;
-  background:#f1f0ff;
-  color:#635bff;
+  background:var(--primary-light);
+  color:var(--primary);
   font-size:14px;
 }
 .md-customer-account-menu,
@@ -224,7 +224,7 @@ const styles = `
 .md-customer-account-menu a:hover,
 .md-customer-account-menu button:hover {
   background:#f5f6fa;
-  color:#635bff;
+  color:var(--primary);
 }
 .md-customer-account-details {
   padding:11px;
@@ -265,7 +265,7 @@ const styles = `
 .md-customer-notification-heading button {
   border:0;
   background:none;
-  color:#635bff;
+  color:var(--primary);
   cursor:pointer;
   font-size:11px;
   font-weight:750;
@@ -293,8 +293,8 @@ const styles = `
   display:grid;
   place-items:center;
   border-radius:10px;
-  background:#f1f0ff;
-  color:#635bff;
+  background:var(--primary-light);
+  color:var(--primary);
 }
 .md-customer-notification-copy {
   min-width:0;
@@ -376,7 +376,7 @@ const styles = `
   .md-customer-mobile-links a:hover,
   .md-customer-mobile-links a.active {
     background:#f4f3ff;
-    color:#635bff;
+    color:var(--primary);
   }
   .md-customer-mobile-account {
     display:flex;

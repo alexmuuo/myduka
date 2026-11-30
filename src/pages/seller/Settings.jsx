@@ -25,12 +25,12 @@ const styles = `
 .md-settings .field.full{grid-column:1/-1}
 .md-settings label{display:block;color:var(--text-primary,#334155);font-size:12px;font-weight:650;margin-bottom:7px}
 .md-settings input,.md-settings select,.md-settings textarea{width:100%;border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:var(--text-primary,#172033);border-radius:9px;padding:11px 12px;font-size:13px;outline:none}
-.md-settings input:focus,.md-settings select:focus,.md-settings textarea:focus{border-color:var(--accent,#6366f1);box-shadow:0 0 0 3px rgba(99,102,241,.10)}
+.md-settings input:focus,.md-settings select:focus,.md-settings textarea:focus{border-color:var(--accent, #0b8a5f);box-shadow:0 0 0 3px rgba(var(--primary-rgb), .10)}
 .md-settings input:disabled{opacity:.65;cursor:not-allowed}
 .md-settings .field-hint{font-size:11px;color:var(--text-secondary,#64748b);margin-top:6px;line-height:1.5}
 .md-settings .panel-footer{padding:15px 20px;border-top:1px solid var(--border,#e2e8f0);display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
 .md-settings .btn{border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:var(--text-primary,#172033);border-radius:9px;padding:10px 15px;font-size:12px;font-weight:650;cursor:pointer}
-.md-settings .btn-primary{border-color:var(--accent,#4f46e5);background:var(--accent,#4f46e5);color:white}
+.md-settings .btn-primary{border-color:var(--accent, #0b8a5f);background:var(--accent, #0b8a5f);color:white}
 .md-settings .btn:disabled{opacity:.5;cursor:not-allowed}
 .md-settings .message{padding:12px 15px;border-radius:9px;font-size:13px;line-height:1.5;margin-bottom:16px}
 .md-settings .message.error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
@@ -45,7 +45,7 @@ const styles = `
 .md-settings .switch input{opacity:0;width:0;height:0}
 .md-settings .switch span{position:absolute;inset:0;border-radius:30px;background:#cbd5e1;cursor:pointer;transition:.2s}
 .md-settings .switch span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
-.md-settings .switch input:checked+span{background:#4f46e5}
+.md-settings .switch input:checked+span{background:var(--primary)}
 .md-settings .switch input:checked+span:before{transform:translateX(19px)}
 .md-settings .empty-note{padding:15px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;color:var(--text-secondary,#64748b);font-size:12px;line-height:1.6}
 @media(max-width:760px){.md-settings .settings-layout{grid-template-columns:1fr}.md-settings .settings-nav{position:static;display:flex;overflow-x:auto;gap:4px}.md-settings .settings-nav button{width:auto;flex-shrink:0;white-space:nowrap}}
@@ -86,7 +86,7 @@ const DEFAULT_SETTINGS = {
     storeEmail: "",
     storePhone: "",
     storeDescription: "",
-    primaryColor: "#4f46e5",
+    primaryColor: "#0b8a5f",
     secondaryColor: "#0f172a",
   },
   orders: {
@@ -630,7 +630,7 @@ export default function Settings() {
             type="text"
             value={store.primaryColor}
             onChange={(value) => updateSetting("store", "primaryColor", value)}
-            placeholder="#4f46e5"
+            placeholder="#0b8a5f"
           />
 
           <Field

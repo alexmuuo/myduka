@@ -110,7 +110,7 @@ const styles = `
   height: 31px;
   border: 2px solid var(--surface-color, #fff);
   border-radius: 50%;
-  background: var(--accent-color, #4f46e5);
+  background: var(--accent-color, #0b8a5f);
   color: #fff;
   display: grid;
   place-items: center;
@@ -236,8 +236,8 @@ const styles = `
 
 .md-profile .field input:focus,
 .md-profile .field select:focus {
-  border-color: var(--accent-color, #6366f1);
-  box-shadow: 0 0 0 3px rgba(99,102,241,.10);
+  border-color: var(--accent-color, #0b8a5f);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .10);
 }
 
 .md-profile .field input:disabled {
@@ -281,8 +281,8 @@ const styles = `
 }
 
 .md-profile .btn-primary {
-  border-color: var(--accent-color, #4f46e5);
-  background: var(--accent-color, #4f46e5);
+  border-color: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #0b8a5f);
   color: #fff;
 }
 

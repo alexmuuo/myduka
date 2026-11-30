@@ -412,8 +412,8 @@ export default function Customers() {
         }
 
         .md-customers-btn.primary {
-          border-color: #2563eb;
-          background: #2563eb;
+          border-color: var(--primary);
+          background: var(--primary);
           color: #fff;
         }
 
@@ -575,7 +575,7 @@ export default function Customers() {
           padding: 0;
           border: 0;
           background: transparent;
-          color: #2563eb;
+          color: var(--primary);
           font-size: 12px;
           font-weight: 750;
         }

@@ -378,7 +378,7 @@ export default function Inventory() {
     <div className="md-inventory">
       <style>{`
         .md-inventory {
-          --inv-primary: var(--primary, #2563eb);
+          --inv-primary: var(--primary, #0b8a5f);
           --inv-text: var(--text-primary, #172033);
           --inv-muted: var(--text-secondary, #64748b);
           --inv-border: var(--border-color, #e2e8f0);
@@ -598,7 +598,7 @@ export default function Inventory() {
         .inv-select:focus,
         .inv-textarea:focus {
           border-color: var(--inv-primary);
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.09);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.09);
         }
 
         .inv-search {

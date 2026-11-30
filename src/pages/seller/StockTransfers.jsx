@@ -378,7 +378,7 @@ export default function StockTransfers() {
     <div className="md-stock-transfers">
       <style>{`
         .md-stock-transfers {
-          --st-primary: var(--primary, #2563eb);
+          --st-primary: var(--primary, #0b8a5f);
           --st-text: var(--text-primary, #172033);
           --st-muted: var(--text-secondary, #64748b);
           --st-border: var(--border-color, #e2e8f0);
@@ -588,7 +588,7 @@ export default function StockTransfers() {
         .st-select:focus,
         .st-textarea:focus {
           border-color: var(--st-primary);
-          box-shadow: 0 0 0 3px rgba(37,99,235,.09);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
         }
 
         .st-search {

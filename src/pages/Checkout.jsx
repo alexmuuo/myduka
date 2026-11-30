@@ -35,7 +35,7 @@ const readableSlug = (slug = "") =>
 
 const styles = `
 .md-checkout {
-  --checkout-primary: #635bff;
+  --checkout-primary: var(--primary);
   --checkout-bg: #f6f7fb;
   --checkout-surface: #ffffff;
   --checkout-text: #172033;
@@ -135,7 +135,7 @@ const styles = `
 
 .md-checkout-step-active .md-checkout-step-number {
   border-color: var(--checkout-primary);
-  background: #eeedff;
+  background: var(--primary-light);
   color: var(--checkout-primary);
 }
 
@@ -233,7 +233,7 @@ const styles = `
 .md-checkout-input:focus,
 .md-checkout-textarea:focus {
   border-color: var(--checkout-primary);
-  box-shadow: 0 0 0 3px rgba(99,91,255,.09);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
 }
 
 .md-checkout-input:disabled,

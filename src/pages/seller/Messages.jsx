@@ -353,8 +353,8 @@ export default function Messages() {
         }
 
         .md-messages-btn.primary {
-          border-color: #2563eb;
-          background: #2563eb;
+          border-color: var(--primary);
+          background: var(--primary);
           color: #fff;
         }
 
@@ -556,7 +556,7 @@ export default function Messages() {
           height: 8px;
           flex-shrink: 0;
           border-radius: 50%;
-          background: #2563eb;
+          background: var(--primary);
         }
 
         .md-messages-empty {

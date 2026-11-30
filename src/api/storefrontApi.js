@@ -207,7 +207,7 @@ export function toStore(shop, slug) {
     name: shop?.name || slug,
     description: shop?.description || "",
     currency: "KES",
-    primaryColor: shop?.primary_color || "#4f46e5",
+    primaryColor: shop?.primary_color || "#0b8a5f",
     secondaryColor: shop?.secondary_color || "#172033",
     backgroundColor: "#f8fafc",
     logoUrl: shop?.logo_url || "",

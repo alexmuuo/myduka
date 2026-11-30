@@ -367,8 +367,8 @@ export default function Sales() {
         }
 
         .md-sales-btn:hover:not(:disabled) {
-          border-color: var(--primary-color, #4f46e5);
-          color: var(--primary-color, #4f46e5);
+          border-color: var(--primary-color, #0b8a5f);
+          color: var(--primary-color, #0b8a5f);
         }
 
         .md-sales-btn:disabled {
@@ -377,13 +377,13 @@ export default function Sales() {
         }
 
         .md-sales-btn-primary {
-          background: var(--primary-color, #4f46e5);
+          background: var(--primary-color, #0b8a5f);
           color: #fff;
-          border-color: var(--primary-color, #4f46e5);
+          border-color: var(--primary-color, #0b8a5f);
         }
 
         .md-sales-btn-primary:hover:not(:disabled) {
-          background: var(--primary-hover, #4338ca);
+          background: var(--primary-hover, #08724e);
           color: #fff;
         }
 
@@ -448,7 +448,7 @@ export default function Sales() {
           place-items: center;
           border-radius: 9px;
           background: var(--hover-bg, #f1f5f9);
-          color: var(--primary-color, #4f46e5);
+          color: var(--primary-color, #0b8a5f);
         }
 
         .md-sales-stat-value {
@@ -507,8 +507,8 @@ export default function Sales() {
 
         .md-sales-input:focus,
         .md-sales-select:focus {
-          border-color: var(--primary-color, #4f46e5);
-          box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.09);
+          border-color: var(--primary-color, #0b8a5f);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.09);
         }
 
         .md-sales-filter-row {
@@ -611,7 +611,7 @@ export default function Sales() {
 
         .md-sales-sale-number {
           font-weight: 700;
-          color: var(--primary-color, #4f46e5);
+          color: var(--primary-color, #0b8a5f);
         }
 
         .md-sales-customer {
@@ -677,7 +677,7 @@ export default function Sales() {
 
         .md-sales-channel-online {
           background: #e0e7ff;
-          color: #4338ca;
+          color: var(--primary-hover);
         }
 
         .md-sales-channel-pos {
@@ -698,8 +698,8 @@ export default function Sales() {
         }
 
         .md-sales-icon-btn:hover {
-          color: var(--primary-color, #4f46e5);
-          border-color: var(--primary-color, #4f46e5);
+          color: var(--primary-color, #0b8a5f);
+          border-color: var(--primary-color, #0b8a5f);
         }
 
         .md-sales-empty {
@@ -1058,7 +1058,7 @@ export default function Sales() {
             <Icon name="filter" size={15} />
             Dates
             {activeFilters && (
-              <span style={{ color: "var(--primary-color, #4f46e5)" }}>
+              <span style={{ color: "var(--primary-color, #0b8a5f)" }}>
                 •
               </span>
             )}

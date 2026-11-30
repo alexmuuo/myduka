@@ -859,8 +859,8 @@ const dashboardStyles = `
   --md-dash-text: var(--text-primary, #172033);
   --md-dash-muted: var(--text-muted, #8490a5);
   --md-dash-border: var(--border, #e7eaf0);
-  --md-dash-primary: var(--primary, #4f46e5);
-  --md-dash-primary-light: var(--primary-light, #eef2ff);
+  --md-dash-primary: var(--primary, #0b8a5f);
+  --md-dash-primary-light: var(--primary-light, #e6f6ee);
 
   min-height: calc(100vh - 72px);
   padding: 30px clamp(16px, 3vw, 38px) 45px;
@@ -1149,8 +1149,8 @@ const dashboardStyles = `
 
 .md-dashboard-stat-icon.purple,
 .operation-icon.purple {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 .md-dashboard-stat-icon.green,
@@ -1162,7 +1162,7 @@ const dashboardStyles = `
 .md-dashboard-stat-icon.blue,
 .operation-icon.blue {
   background: #eff6ff;
-  color: #2563eb;
+  color: var(--primary);
 }
 
 .md-dashboard-stat-icon.orange,
@@ -1608,7 +1608,7 @@ const dashboardStyles = `
   height: 36px;
   margin-bottom: 17px;
   border: 3px solid var(--border, #e7eaf0);
-  border-top-color: var(--primary, #4f46e5);
+  border-top-color: var(--primary, #0b8a5f);
   border-radius: 50%;
   animation: md-dashboard-spin .8s linear infinite;
 }
@@ -1662,8 +1662,8 @@ const dashboardStyles = `
 }
 
 .md-dashboard-primary-button {
-  border: 1px solid var(--primary, #4f46e5);
-  background: var(--primary, #4f46e5);
+  border: 1px solid var(--primary, #0b8a5f);
+  background: var(--primary, #0b8a5f);
   color: white;
 }
 

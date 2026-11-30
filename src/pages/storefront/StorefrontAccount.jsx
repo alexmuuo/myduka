@@ -71,7 +71,7 @@ const EMPTY_ADDRESS = {
 
 const styles = `
 .md-account {
-  --acct-primary: #4f46e5;
+  --acct-primary: var(--primary);
   --acct-text: #172033;
   --acct-muted: #667085;
   --acct-border: #e4e7ec;

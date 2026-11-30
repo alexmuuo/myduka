@@ -15,7 +15,7 @@ const styles = `
 .md-cart-container { width: min(1120px, 100%); margin: 0 auto; }
 .md-cart-header { margin-bottom: 30px; }
 .md-cart-eyebrow {
-  color: #635bff;
+  color: var(--primary);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 1.8px;
@@ -44,8 +44,8 @@ const styles = `
 .md-cart-count {
   padding: 6px 11px;
   border-radius: 30px;
-  background: #eeedff;
-  color: #635bff;
+  background: var(--primary-light);
+  color: var(--primary);
   font-size: 11px;
   font-weight: 800;
 }
@@ -108,7 +108,7 @@ const styles = `
   padding: 5px 9px;
   border-radius: 6px;
   background: #f0efff;
-  color: #635bff;
+  color: var(--primary);
   font-size: 10px;
   font-weight: 800;
 }
@@ -207,7 +207,7 @@ const styles = `
 }
 .md-cart-total-label { color: #172033; font-size: 14px; font-weight: 800; }
 .md-cart-total-amount {
-  color: #635bff;
+  color: var(--primary);
   font-size: 22px;
   font-weight: 900;
   text-align: right;
@@ -222,13 +222,13 @@ const styles = `
   padding: 13px;
   border: 0;
   border-radius: 9px;
-  background: #635bff;
+  background: var(--primary);
   color: #fff !important;
   font-size: 13px;
   font-weight: 850;
   transition: .2s ease;
 }
-.md-cart-checkout:hover { background: #5148e5; transform: translateY(-1px); }
+.md-cart-checkout:hover { background: var(--primary-hover); transform: translateY(-1px); }
 .md-cart-continue {
   display: block;
   margin-top: 15px;
@@ -237,7 +237,7 @@ const styles = `
   font-weight: 700;
   text-align: center;
 }
-.md-cart-continue:hover { color: #635bff; }
+.md-cart-continue:hover { color: var(--primary); }
 .md-cart-note {
   display: flex;
   gap: 10px;
@@ -249,7 +249,7 @@ const styles = `
   font-size: 11px;
   line-height: 1.6;
 }
-.md-cart-note i { color: #635bff; font-size: 15px; }
+.md-cart-note i { color: var(--primary); font-size: 15px; }
 .md-cart-empty {
   max-width: 620px;
   margin: 30px auto;
@@ -268,7 +268,7 @@ const styles = `
   margin: 0 auto 20px;
   border-radius: 50%;
   background: #f0efff;
-  color: #635bff;
+  color: var(--primary);
   font-size: 30px;
 }
 .md-cart-empty h2 { margin: 0 0 10px; color: #172033; font-size: 23px; font-weight: 850; }
@@ -281,7 +281,7 @@ const styles = `
   min-height: 45px;
   padding: 11px 18px;
   border-radius: 9px;
-  background: #635bff;
+  background: var(--primary);
   color: #fff !important;
   font-size: 12px;
   font-weight: 800;

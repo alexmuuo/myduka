@@ -28,7 +28,7 @@ const styles = `
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 1.2px;
@@ -66,8 +66,8 @@ const styles = `
 }
 
 .md-order-details-back:hover {
-  border-color: var(--accent-color, #635bff);
-  color: var(--accent-color, #635bff);
+  border-color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #0b8a5f);
 }
 
 .md-order-details-card {
@@ -99,7 +99,7 @@ const styles = `
 
 .md-order-details-number {
   margin-top: 6px;
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 20px;
   font-weight: 900;
   overflow-wrap: anywhere;
@@ -202,7 +202,7 @@ const styles = `
 }
 
 .md-order-details-total strong {
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 21px;
   font-weight: 900;
 }
@@ -231,7 +231,7 @@ const styles = `
   margin: 0 auto 19px;
   border-radius: 21px;
   background: var(--surface-secondary, #f1f5f9);
-  color: var(--accent-color, #635bff);
+  color: var(--accent-color, #0b8a5f);
   font-size: 27px;
 }
 
@@ -273,14 +273,14 @@ const styles = `
 }
 
 .md-order-details-button.primary {
-  border-color: var(--accent-color, #635bff);
-  background: var(--accent-color, #635bff);
+  border-color: var(--accent-color, #0b8a5f);
+  background: var(--accent-color, #0b8a5f);
   color: #fff;
 }
 
 .md-order-details-button:hover {
-  border-color: var(--accent-color, #635bff);
-  color: var(--accent-color, #635bff);
+  border-color: var(--accent-color, #0b8a5f);
+  color: var(--accent-color, #0b8a5f);
 }
 
 .md-order-details-button.primary:hover {

@@ -99,7 +99,7 @@ const styles = `
 }
 .md-reports .mr-input:focus,
 .md-reports .mr-select:focus {
-  border-color: var(--primary-color, #2563eb);
+  border-color: var(--primary-color, #0b8a5f);
 }
 .md-reports .mr-btn {
   display: inline-flex;
@@ -114,8 +114,8 @@ const styles = `
   font-weight: 650;
 }
 .md-reports .mr-primary {
-  background: var(--primary-color, #2563eb);
-  border-color: var(--primary-color, #2563eb);
+  background: var(--primary-color, #0b8a5f);
+  border-color: var(--primary-color, #0b8a5f);
   color: var(--text-inverse);
 }
 .md-reports .mr-btn:disabled {
@@ -260,8 +260,8 @@ const styles = `
   font-weight: 650;
 }
 .md-reports .mr-tab.active {
-  color: var(--primary-color, #2563eb);
-  border-bottom-color: var(--primary-color, #2563eb);
+  color: var(--primary-color, #0b8a5f);
+  border-bottom-color: var(--primary-color, #0b8a5f);
 }
 .md-reports .mr-table-wrap {
   overflow-x: auto;

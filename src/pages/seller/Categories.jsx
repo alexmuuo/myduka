@@ -312,8 +312,8 @@ export default function Categories() {
 
         .md-categories .md-primary {
           color: white;
-          background: var(--primary-color, #2563eb);
-          border: 1px solid var(--primary-color, #2563eb);
+          background: var(--primary-color, #0b8a5f);
+          border: 1px solid var(--primary-color, #0b8a5f);
         }
 
         .md-categories .md-secondary {
@@ -347,8 +347,8 @@ export default function Categories() {
         .md-categories input:focus,
         .md-categories textarea:focus,
         .md-categories select:focus {
-          border-color: var(--primary-color, #2563eb);
-          box-shadow: 0 0 0 3px rgba(37,99,235,.09);
+          border-color: var(--primary-color, #0b8a5f);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
           outline: none;
         }
 
@@ -650,7 +650,7 @@ export default function Categories() {
               style={{
                 border: 0,
                 background: "transparent",
-                color: "var(--primary-color, #2563eb)",
+                color: "var(--primary-color, #0b8a5f)",
                 fontWeight: 650,
                 fontSize: 12,
               }}

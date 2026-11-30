@@ -387,8 +387,8 @@ export default function Deliveries() {
 
         .md-deliveries-btn.primary {
           color: #fff;
-          background: #2563eb;
-          border-color: #2563eb;
+          background: var(--primary);
+          border-color: var(--primary);
         }
 
         .md-deliveries-btn:disabled {
@@ -531,7 +531,7 @@ export default function Deliveries() {
         }
 
         .md-deliveries-reference {
-          color: #2563eb;
+          color: var(--primary);
           font-weight: 750;
           background: none;
           border: 0;
@@ -721,7 +721,7 @@ export default function Deliveries() {
           width: 9px;
           height: 9px;
           border-radius: 50%;
-          background: #2563eb;
+          background: var(--primary);
           left: -23px;
           top: 3px;
         }

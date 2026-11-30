@@ -108,7 +108,7 @@ export default function StorefrontProductDetails() {
     ? "portion"
     : (product?.unit || "unit");
   const total = useMemo(() => selectedPrice * quantity, [selectedPrice, quantity]);
-  const primaryColor = store.primaryColor || "#635bff";
+  const primaryColor = store.primaryColor || "#0b8a5f";
   const image = typeof product?.image === "string" ? product.image : "";
 
   const addProduct = () => {

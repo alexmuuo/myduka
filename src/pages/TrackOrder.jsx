@@ -12,7 +12,7 @@ const styles = `
 .md-track-container { width: min(900px, 100%); margin: auto; }
 .md-track-hero { margin-bottom: 32px; text-align: center; }
 .md-track-eyebrow {
-  color: #635bff;
+  color: var(--primary);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 1.8px;
@@ -82,8 +82,8 @@ const styles = `
   transition: .2s ease;
 }
 .md-track-input:focus {
-  border-color: #635bff;
-  box-shadow: 0 0 0 3px rgba(99,91,255,.1);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .1);
 }
 .md-track-submit {
   display: flex;
@@ -96,14 +96,14 @@ const styles = `
   padding: 12px;
   border: 0;
   border-radius: 9px;
-  background: #635bff;
+  background: var(--primary);
   color: #fff;
   cursor: pointer;
   font-size: 13px;
   font-weight: 850;
   transition: .2s ease;
 }
-.md-track-submit:hover { background: #5148e5; }
+.md-track-submit:hover { background: var(--primary-hover); }
 .md-track-submit:disabled { opacity: .6; cursor: not-allowed; }
 .md-track-notice {
   display: flex;
@@ -119,7 +119,7 @@ const styles = `
 }
 .md-track-notice i {
   flex-shrink: 0;
-  color: #635bff;
+  color: var(--primary);
   font-size: 17px;
 }
 .md-track-help {
@@ -130,7 +130,7 @@ const styles = `
   text-align: center;
 }
 .md-track-help a {
-  color: #635bff;
+  color: var(--primary);
   font-weight: 800;
   text-decoration: none;
 }
@@ -155,7 +155,7 @@ const styles = `
   margin: 0 auto 10px;
   border-radius: 50%;
   background: #f0efff;
-  color: #635bff;
+  color: var(--primary);
   font-size: 16px;
 }
 .md-track-step strong {

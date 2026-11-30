@@ -57,7 +57,7 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 42px;
-  color: #4f46e5;
+  color: var(--primary);
 }
 
 /* =========================================
@@ -83,7 +83,7 @@ body {
   height: 60px;
   border-radius: 12px;
   background-color: #d1e7dd;
-  color: #4f46e5;
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -103,7 +103,7 @@ body {
   height: 55px;
   margin: 0 auto 20px;
   border-radius: 50%;
-  background-color: #4f46e5;
+  background-color: var(--primary);
   color: #ffffff;
   font-size: 22px;
   font-weight: bold;
@@ -117,7 +117,7 @@ body {
 ========================================= */
 
 .cta-section {
-  background-color: #4f46e5;
+  background-color: var(--primary);
   color: #ffffff;
 }
 
@@ -229,13 +229,13 @@ body {
 }
 
 .checkout-option:hover {
-  border-color: #4f46e5;
+  border-color: var(--primary);
   background-color: #f8fff9;
 }
 
 .checkout-option:focus-within {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.1);
 }
 
 .checkout-summary {
@@ -254,7 +254,7 @@ body {
   margin: 0 auto;
   border-radius: 50%;
   background-color: #d1e7dd;
-  color: #4f46e5;
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -307,8 +307,8 @@ body {
 
 .form-control:focus,
 .form-select:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.13);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 0.2rem rgba(var(--primary-rgb), 0.13);
 }
 
 .form-control::placeholder,
@@ -988,7 +988,7 @@ line-height: 1.8;
 display: inline-flex;
 align-items: center;
 gap: 9px;
-color: #4338ca;
+color: var(--primary-hover);
 font-size: 0.82rem;
 font-weight: 800;
 white-space: nowrap;
@@ -1040,7 +1040,7 @@ place-items: center;
 border: 1px solid rgba(255, 255, 255, 0.5);
 border-radius: 50%;
 background: #e9eee4;
-color: #4338ca;
+color: var(--primary-hover);
 font-size: 1.25rem;
 }
 
@@ -1085,7 +1085,7 @@ display: inline-flex;
 align-items: center;
 gap: 10px;
 margin-top: 21px;
-color: #4338ca;
+color: var(--primary-hover);
 font-size: 0.76rem;
 font-weight: 800;
 }
@@ -1133,7 +1133,7 @@ display: grid;
 place-items: center;
 border-radius: 4px;
 background: #e2e9dc;
-color: #4338ca;
+color: var(--primary-hover);
 font-size: 1.3rem;
 }
 
@@ -1239,7 +1239,7 @@ color: #1c2e22;
 }
 
 .hm-footer-brand:hover {
-color: #4338ca;
+color: var(--primary-hover);
 }
 
 .hm-footer-monogram {
@@ -1248,7 +1248,7 @@ height: 43px;
 display: grid;
 place-items: center;
 border: 1px solid #bda16a;
-color: #4338ca;
+color: var(--primary-hover);
 font-family: Georgia, "Times New Roman", serif;
 font-size: 1.55rem;
 font-weight: 700;
@@ -2335,9 +2335,9 @@ animation-duration: 0.01ms !important;
 [data-theme="light"] {
   color-scheme: light;
 
-  --md-primary: #4f46e5;
-  --md-primary-hover: #4338ca;
-  --md-primary-light: #eef2ff;
+  --md-primary: var(--primary);
+  --md-primary-hover: var(--primary-hover);
+  --md-primary-light: var(--primary-light);
 
   --md-background: #f8fafc;
   --md-surface: #ffffff;
@@ -2358,9 +2358,9 @@ animation-duration: 0.01ms !important;
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --md-primary: #818cf8;
-  --md-primary-hover: #a5b4fc;
-  --md-primary-light: #272554;
+  --md-primary: var(--primary);
+  --md-primary-hover: var(--primary-hover);
+  --md-primary-light: var(--primary-light);
 
   --md-background: #0b1120;
   --md-surface: #151e30;
@@ -2383,9 +2383,9 @@ animation-duration: 0.01ms !important;
   [data-theme="system"] {
     color-scheme: dark;
 
-    --md-primary: #818cf8;
-    --md-primary-hover: #a5b4fc;
-    --md-primary-light: #272554;
+    --md-primary: var(--primary);
+    --md-primary-hover: var(--primary-hover);
+    --md-primary-light: var(--primary-light);
 
     --md-background: #0b1120;
     --md-surface: #151e30;
@@ -2480,7 +2480,7 @@ input::placeholder {
 textarea:focus,
 input:focus {
   border-color: var(--md-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.13);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.13);
   outline: none;
 }
 

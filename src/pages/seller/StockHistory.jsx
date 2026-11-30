@@ -280,7 +280,7 @@ export default function StockHistory() {
     <div className="md-stock-history">
       <style>{`
         .md-stock-history {
-          --sh-primary: var(--primary, #2563eb);
+          --sh-primary: var(--primary, #0b8a5f);
           --sh-text: var(--text-primary, #172033);
           --sh-muted: var(--text-secondary, #64748b);
           --sh-border: var(--border-color, #e2e8f0);
@@ -455,7 +455,7 @@ export default function StockHistory() {
         .sh-input:focus,
         .sh-select:focus {
           border-color: var(--sh-primary);
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.09);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.09);
         }
 
         .sh-table-wrap {

@@ -150,7 +150,7 @@ const styles = `
   height:76px;
   margin-bottom:20px;
   border-radius:50%;
-  background:#f1f0ff;
+  background:var(--primary-light);
   color:var(--wishlist-primary);
   font-size:30px;
 }
@@ -268,7 +268,7 @@ export default function Wishlist() {
     window.dispatchEvent(new Event("mydukaWishlistUpdated"));
   };
 
-  const primaryColor = "#635bff";
+  const primaryColor = "#0b8a5f";
 
   return (
     <main

@@ -52,7 +52,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-eyebrow {
       margin: 0 0 9px;
-      color: #635bff;
+      color: var(--primary);
       font-size: 0.75rem;
       font-weight: 800;
       letter-spacing: 0.14em;
@@ -125,7 +125,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-order-number {
       margin-top: 4px;
-      color: #635bff;
+      color: var(--primary);
       font-size: 1.2rem;
       font-weight: 850;
       overflow-wrap: anywhere;
@@ -205,7 +205,7 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-grand-total {
-      color: #635bff;
+      color: var(--primary);
       font-size: 1.55rem;
       font-weight: 900;
       text-align: right;
@@ -224,7 +224,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-info-icon {
       flex-shrink: 0;
-      color: #635bff;
+      color: var(--primary);
       font-size: 1.3rem;
     }
 
@@ -271,14 +271,14 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-btn-primary {
-      background: #635bff;
-      border-color: #635bff;
+      background: var(--primary);
+      border-color: var(--primary);
       color: #fff;
     }
 
     .md-confirmation .md-btn-primary:hover {
-      background: #5148e5;
-      border-color: #5148e5;
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
       color: #fff;
     }
 
@@ -289,8 +289,8 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-btn-secondary:hover {
-      border-color: #635bff;
-      color: #635bff;
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     .md-confirmation .md-empty {
@@ -311,7 +311,7 @@ function OrderConfirmation() {
       margin: 0 auto 20px;
       border-radius: 50%;
       background: #f0f1ff;
-      color: #635bff;
+      color: var(--primary);
       font-size: 2rem;
     }
 
