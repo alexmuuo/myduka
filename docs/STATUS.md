@@ -94,3 +94,9 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 2. Create an account at `/s/<slug>/account`, add two addresses, set one as default.
 3. Add a product to the cart, check out for delivery using a saved address, then see the order under My orders and on the admin Orders page.
 4. Sign out, try a wrong password five times (account locks), and confirm the same phone number can register at a different shop.
+
+## UI, theme and feature audit (30 Nov 2026)
+- Full findings are in `docs/UI_AND_FEATURE_AUDIT.md` and the step-by-step plan, with testing as the last phase, is in `docs/WORK_PLAN.md`.
+- Headlines: the home page was stacking the shop navbar (with a customer **Sign in** that pointed at a removed login) on top of its own header; this is fixed. About, Terms, Privacy and the legacy customer pages still show the shop navbar. About 2,100 hard-coded colours bypass `theme.css`, so dark mode is only partly applied. Eight admin pages (Website Sales, POS Sales, Stock History, Deliveries, Payments, Messages, Subscription, Business profile) are preview-only in production. 32 frontend calls have no backend route (legacy customer pages, shop navbar bell, cashier orders/deliveries/stock history, M-Pesa).
+- `scripts/check_api_contract.py` lists every frontend call with no backend route (`--strict` fails on any); it is meant to join CI once the legacy pages are removed.
+- Not verified: nothing was viewed in a browser, and `npm run build` and ESLint were not run for this change (no packages or network in the sandbox); CI will run the build.

@@ -192,6 +192,11 @@ function App() {
   const isBusinessRegister = pathname === "/business-register";
   const isAcceptInvitation = pathname === "/accept-invitation";
 
+  // The MyDuka marketing home page draws its own header and footer, so the
+  // shop navigation (cart, wishlist, customer sign-in) must not be stacked
+  // on top of it.
+  const isPlatformHome = pathname === "/";
+
   const isAdminPage =
     pathname === "/admin" ||
     pathname.startsWith("/admin/");
@@ -215,6 +220,7 @@ function App() {
     !isSuperAdminLogin &&
     !isBusinessRegister &&
     !isAcceptInvitation &&
+    !isPlatformHome &&
     !isAdminPage &&
     !isCashierWorkspace &&
     !isSuperAdminPage;
