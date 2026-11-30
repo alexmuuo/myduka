@@ -1,8 +1,11 @@
-from flask import Blueprint, jsonify, g
+from flask import Blueprint, jsonify, g, request
 from sqlalchemy import desc
 
 from extensions import db
 from auth import platform_admin_required
+import logging
+import superadmin_analytics
+from routes.storefront_routes import _json_safe
 
 from models.business import Business
 from models.user import Profile
@@ -121,4 +124,37 @@ def superadmin_dashboard():
         return jsonify({
             "status": "error",
             "message": "Unable to load platform dashboard."
+        }), 500
+
+
+# ============================================================
+# PLATFORM ANALYTICS (real numbers, see superadmin_analytics.py)
+# ============================================================
+
+@superadmin_bp.route("/analytics", methods=["GET"])
+@platform_admin_required
+def superadmin_analytics_overview():
+
+    try:
+
+        payload = superadmin_analytics.fetch_analytics(
+            db.session,
+            request.args.get("months")
+        )
+
+        response = jsonify(_json_safe({"status": "success", **payload}))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+    except Exception:
+
+        db.session.rollback()
+        logging.getLogger("myduka.superadmin").exception(
+            "Platform analytics failed."
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load platform analytics."
         }), 500
