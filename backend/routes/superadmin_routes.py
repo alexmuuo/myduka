@@ -5,6 +5,7 @@ from extensions import db
 from auth import platform_admin_required
 import logging
 import superadmin_analytics
+import superadmin_businesses
 from routes.storefront_routes import _json_safe
 
 from models.business import Business
@@ -157,4 +158,96 @@ def superadmin_analytics_overview():
         return jsonify({
             "status": "error",
             "message": "Unable to load platform analytics."
+        }), 500
+
+
+# ============================================================
+# BUSINESSES: LIST, SUSPEND, REACTIVATE
+# ============================================================
+
+@superadmin_bp.route("/businesses", methods=["GET"])
+@platform_admin_required
+def superadmin_list_businesses():
+
+    try:
+
+        payload = superadmin_businesses.list_businesses(
+            db.session,
+            search=request.args.get("search"),
+            status=request.args.get("status"),
+            page=request.args.get("page"),
+            per_page=request.args.get("per_page"),
+        )
+
+        response = jsonify(_json_safe({"status": "success", **payload}))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+    except Exception:
+
+        db.session.rollback()
+        logging.getLogger("myduka.superadmin").exception(
+            "Business list failed."
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load businesses."
+        }), 500
+
+
+@superadmin_bp.route("/businesses/<uuid:business_id>", methods=["PATCH"])
+@platform_admin_required
+def superadmin_update_business(business_id):
+
+    data = request.get_json(silent=True)
+
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("is_active"), bool)
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "Send is_active as true or false."
+        }), 400
+
+    try:
+
+        business, changed = superadmin_businesses.set_business_active(
+            db.session,
+            business_id,
+            data["is_active"],
+            g.current_user_id,
+        )
+
+        if business is None:
+            db.session.rollback()
+            return jsonify({
+                "status": "error",
+                "message": "Business not found."
+            }), 404
+
+        db.session.commit()
+
+        return jsonify(_json_safe({
+            "status": "success",
+            "changed": changed,
+            "business": {
+                "id": business["id"],
+                "name": business["name"],
+                "is_active": business["is_active"],
+            }
+        })), 200
+
+    except Exception:
+
+        db.session.rollback()
+        logging.getLogger("myduka.superadmin").exception(
+            "Business status change failed for %s.", business_id
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to update the business."
         }), 500

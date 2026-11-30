@@ -645,10 +645,7 @@ function App() {
             path="/superadmin/analytics"
             element={
               <AutoPage
-                file={[
-                  "./pages/superadmin/Analytics.jsx",
-                  "./pages/SuperAdminAnalytics.jsx",
-                ]}
+                file="./pages/superadmin/Analytics.jsx"
                 title="Platform analytics"
               />
             }
