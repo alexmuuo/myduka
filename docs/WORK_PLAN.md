@@ -16,12 +16,12 @@ Nothing else can be judged without seeing the app.
 ## Phase 1: Navigation and identity (M)
 Goal: every area has exactly one header, and no platform page shows shop UI.
 - [x] 1.0 Home no longer stacks the shop navbar (done in this commit).
-- [ ] 1.1 New `PlatformHeader` and `PlatformFooter` components (tokens only, with theme switcher). Header: logo, Features, How it works, **Log in** (→ `/admin-login`), **Get started** (→ `/business-register`). Use on `/`, `/about`, `/terms`, `/privacy`, and replace Home's own inline nav and footer with them.
-- [ ] 1.2 The shop navbar appears **only** under `/s/:slug/*`, `/cart`, `/checkout`, `/order-confirmation`, `/wishlist`, `/track-order`. Its **Sign in** goes to `/s/<slug>/account`, never `/login`.
-- [ ] 1.3 Remove the shop navbar's bell and "Help & Support" badge polling (no backend). Re-add when Phase 5 F8/F9 ships.
-- [ ] 1.4 Redirect legacy routes: `/login`, `/register`, `/forgot-password`, `/reset-password` → `/s/<lastShop>/account` if a shop is known, else `/`. `/account/*` the same. `/products`, `/products/:id` → the shop. Delete the legacy pages in Phase 6.
-- [ ] 1.5 Unlist `/backend-test` from production routes (keep behind `import.meta.env.DEV`).
-- [ ] 1.6 Show the theme switcher on the shop navbar and platform header (customers currently get the theme applied but cannot change it).
+- [x] 1.1 New `PlatformHeader` and `PlatformFooter` components (tokens only, with theme switcher). Header: logo, Features, How it works, **Log in** (→ `/admin-login`), **Get started** (→ `/business-register`). Use on `/`, `/about`, `/terms`, `/privacy`, and replace Home's own inline nav and footer with them.
+- [x] 1.2 The shop navbar appears **only** under `/s/:slug/*`, `/cart`, `/checkout`, `/order-confirmation`, `/wishlist`, `/track-order`. Its **Sign in** goes to `/s/<slug>/account`, never `/login`.
+- [x] 1.3 Remove the shop navbar's bell and "Help & Support" badge polling (no backend). Re-add when Phase 5 F8/F9 ships.
+- [x] 1.4 Redirect legacy routes: `/login`, `/register`, `/forgot-password`, `/reset-password` → `/s/<lastShop>/account` if a shop is known, else `/`. `/account/*` the same. `/products`, `/products/:id` → the shop. Delete the legacy pages in Phase 6.
+- [x] 1.5 Unlist `/backend-test` from production routes (keep behind `import.meta.env.DEV`).
+- [x] 1.6 Show the theme switcher on the shop navbar and platform header (customers currently get the theme applied but cannot change it).
 - **Acceptance:** each route in the matrix has one header; no link anywhere targets a removed route; `check_api_contract.py` reports nothing from `Navbar.jsx`.
 
 ## Phase 2: Theme foundation (M)
@@ -43,10 +43,10 @@ For each file: replace hex/rgba with tokens, swap local button/card/table styles
 - **Acceptance:** `check_theme` allow-list is empty; every route passes the screenshot matrix with no white-on-dark or dark-on-dark text; WCAG AA contrast on body text and buttons in both themes.
 
 ## Phase 4: Remove preview mode (S)
-- [ ] 4.1 Delete `FRONTEND_DEMO_MODE` and the three route-gate wrappers in `App.jsx`; use the real protected routes always.
-- [ ] 4.2 Delete the `PREVIEW_MODE` block and demo data from `AdminDashboard.jsx`.
+- [x] 4.1 Delete `FRONTEND_DEMO_MODE` and the three route-gate wrappers in `App.jsx`; use the real protected routes always.
+- [x] 4.2 Delete the `PREVIEW_MODE` block and demo data from `AdminDashboard.jsx`.
 - [ ] 4.3 For local UI work without a backend, document one opt-in path (`VITE_UI_FIXTURES=true`, off by default, never on in Vercel) **or** point developers at a test Supabase project. **DECIDE** which.
-- [ ] 4.4 Rename `*-preview` CSS classes that are really notice banners.
+- [x] 4.4 Rename `*-preview` CSS classes that are really notice banners.
 - **Acceptance:** `grep -ri "preview mode\|demo" src` returns nothing user-visible; `npm run dev` requires sign-in like production.
 
 ## Phase 5: Finish the unfinished features (roadmap)
@@ -54,13 +54,13 @@ Ordered by value and effort. Each item = backend route (+ tests) → page wired 
 
 | # | Feature | Today | Work | Size |
 |---|---|---|---|---|
-| F1 | **Business profile** (`/admin/profile`) | preview, not saved | wire to `GET/PATCH /api/profile/me` and business `PUT`; avatar upload to Supabase Storage | S |
-| F2 | **POS Sales** (admin) | preview, empty | wire to `GET /pos/sales`, detail, and void (permissions already enforced) | S–M |
-| F3 | **Website Sales** | preview, empty | list online orders confirmed or later from the orders endpoint; totals, date filter, CSV export (UI exists) | S |
-| F4 | **Dashboard KPIs** | only branch and team counts | today's sales (POS + online), pending online orders, low stock, top products, from `/reports/overview`; branch selector already exists | M |
-| F5 | **Stock History** | preview | new `GET /inventory/movements` over `stock_movements` (filters: product, branch, type, date) + tests; wire page | M |
-| F6 | **Payments** | preview | new list route over `online_order_payments` and `pos_sale_payments`; methods screen becomes read-only until M-Pesa; remove "preview" actions | M |
-| F7 | **Subscription & Billing** | preview | read-only `GET /businesses/:id/subscription` (plan, status, trial end) from `subscriptions`; billing/checkout later. **DECIDE** pricing and plan limits | S read-only, L billing |
+| F1 | **Business profile** (`/admin/profile`) | **done, not browser-tested** | wire to `GET/PATCH /api/profile/me` and business `PUT`; avatar upload to Supabase Storage | S |
+| F2 | **POS Sales** (admin) | **done, not browser-tested** | wire to `GET /pos/sales`, detail, and void (permissions already enforced) | S–M |
+| F3 | **Website Sales** | **done, not browser-tested** | list online orders confirmed or later from the orders endpoint; totals, date filter, CSV export (UI exists) | S |
+| F4 | **Dashboard KPIs** | **done, not browser-tested** | today's sales (POS + online), pending online orders, low stock, top products, from `/reports/overview`; branch selector already exists | M |
+| F5 | **Stock History** | **done, not browser-tested** | new `GET /inventory/movements` over `stock_movements` (filters: product, branch, type, date) + tests; wire page | M |
+| F6 | **Payments** | **done, not browser-tested** | new list route over `online_order_payments` and `pos_sale_payments`; methods screen becomes read-only until M-Pesa; remove "preview" actions | M |
+| F7 | **Subscription & Billing** | **read-only done**; billing later | read-only `GET /businesses/:id/subscription` (plan, status, trial end) from `subscriptions`; billing/checkout later. **DECIDE** pricing and plan limits | S read-only, L billing |
 | F8 | **Deliveries** | preview | MVP: a view of delivery-type online orders with status actions through the existing status endpoint (no new tables). Driver assignment needs columns on `online_orders` (**DECIDE** if wanted) | M |
 | F9 | **Stock adjustments** (Inventory "coming soon") | missing | Postgres function writing `adjustment`/`damage`/`correction` movements against a batch, route, modal; reuses F5 for the audit trail | M |
 | F10 | **Messages / customer support** | preview (no table) | **DECIDE:** build (new `messages` table, storefront contact form, owner inbox, unread badge) **or** replace with the shop's contact phone and email on the storefront and hide the admin item. Recommended: hide now, build after email/SMS provider is chosen | L / S |
@@ -74,7 +74,7 @@ Ordered by value and effort. Each item = backend route (+ tests) → page wired 
 Owner-only steps: add the first `platform_admins` row; set `CUSTOMER_AUTH_SECRET`, `MAIL_*`, `FRONTEND_URL` on the backend; delete the `pending/next-batch` branch.
 
 ## Phase 6: Clean-up (S)
-- [ ] Delete dead code listed in the audit (2.4): `seller/Dashboard.jsx`, `MyMessages.jsx`, `AdminRouteGate.jsx`, `ProductCard.jsx`, `Footer.jsx`, `AdminOrderDetails.jsx` and its route, legacy customer pages and `/account/*`, cashier orphan pages and routes, M-Pesa calls that reach missing routes (keep the disabled option with a clear "coming soon" until F16), unused `config/store.js` values.
+- [x] Delete dead code listed in the audit (2.4): `seller/Dashboard.jsx`, `MyMessages.jsx`, `AdminRouteGate.jsx`, `ProductCard.jsx`, `Footer.jsx`, `AdminOrderDetails.jsx` and its route, legacy customer pages and `/account/*`, cashier orphan pages and routes, M-Pesa calls that reach missing routes (keep the disabled option with a clear "coming soon" until F16), unused `config/store.js` values.
 - [ ] Remove stale ORM models for tables the app no longer uses, or mark them read-only.
 - [ ] Switch `check_api_contract.py` to `--strict` in CI.
 - **Acceptance:** contract check reports **0** unmatched calls.
@@ -117,3 +117,7 @@ Owner-only steps: add the first `platform_admins` row; set `CUSTOMER_AUTH_SECRET
 ## Suggested order and checkpoints
 `0 → 1 → 2 → 3.1–3.3 (visitor and customer see the polish first) → 4 → 5 F1–F4 → 3.4–3.6 → 5 F5–F9 → 6 → 7`.
 Checkpoints for the owner: after Phase 1 (navigation), after 3.3 (storefront), after Phase 5 F4 (dashboard), and at Phase 7.4.
+
+## Progress log
+
+- 2026-12-01: Phase 1 and 4 done; F1 to F7 (read-only) wired. New backend routes: `/inventory/movements`, `/payments`, `/subscription` (PR #18, CI green). Not verified: nothing viewed in a browser; ESLint and `npm run build` ran only in CI. Remaining: F8 deliveries, Phase 2/3 theme migration, CI lint and `--strict`, Phase 7 tests.
