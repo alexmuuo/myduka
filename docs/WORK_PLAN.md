@@ -35,7 +35,7 @@ Goal: every area has exactly one header, and no platform page shows shop UI.
 For each file: replace hex/rgba with tokens, swap local button/card/table styles for the shared ones, remove Georgia, then check light and dark at 390 and 1280 px. Tick the file off in the allow-list from 2.3.
 
 1. [x] 3.1 **Public:** Home (also align `#635bdb` to `--primary`; background and text to tokens; make the dashboard preview card theme-aware), About/Terms/Privacy.
-2. [x] 3.2 **Sign-in and registration, unified layout** (one `AuthLayout` component): AdminLogin, BusinessRegister, CashierLogin, SuperAdminLogin, AcceptInvitation. Delete legacy customer Login/Register/Forgot/Reset in Phase 6.
+2. [ ] 3.2 **Sign-in and registration, unified layout** (one `AuthLayout` component): AdminLogin, BusinessRegister, CashierLogin, SuperAdminLogin, AcceptInvitation. Delete legacy customer Login/Register/Forgot/Reset in Phase 6.
 3. [x] 3.3 **Storefront (what customers see):** StorefrontHome, StorefrontProductDetails, StorefrontAccount, Cart, Checkout, OrderConfirmation, TrackOrder, Wishlist, shop Navbar, ProductDetails serif removal. Highest customer-visible value.
 4. [x] 3.4 **Business admin:** AdminNavbar, AdminDashboard, then seller pages by size of the problem: Products (93 hex), Categories, Orders, Sales, POSSales, Messages, Customers, Deliveries, Payments, Profile, Settings, Subscription, Reports, Cashiers, Branches (known hard-coded colours), Inventory, StockHistory, StockTransfers.
 5. [x] 3.5 **Cashier:** CashierPOS, CashierNavbar, SalesHistory, CashierStock (the orphan Orders/Deliveries/StockHistory are deleted in Phase 6, not migrated).
