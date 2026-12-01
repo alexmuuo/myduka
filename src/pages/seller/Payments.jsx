@@ -1,6 +1,22 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
-const INITIAL_TRANSACTIONS = [];
+const PAGE_SIZE = 200;
+const MAX_PAGES = 5;
+
+// API payment -> the shape this page shows. "reversed" is shown as refunded.
+const toTransaction = (payment) => ({
+  id: `${payment.source}-${payment.id}`,
+  reference: payment.reference,
+  transactionReference: payment.transaction_reference,
+  date: payment.paid_at,
+  customer: payment.customer_name,
+  source: payment.source === "online" ? "Online Order" : "POS Sale",
+  method: String(payment.payment_method || "").toLowerCase(),
+  amount: payment.amount,
+  status: payment.status === "reversed" ? "refunded" : payment.status,
+  branch: payment.branch_name,
+});
 
 const INITIAL_METHODS = [
   {
@@ -45,6 +61,7 @@ const STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
   { value: "failed", label: "Failed" },
   { value: "refunded", label: "Refunded" },
+  { value: "voided", label: "Voided sale" },
 ];
 
 const EMPTY_METHOD = {
@@ -97,6 +114,7 @@ const styles = `
   line-height: 1.5;
   margin-bottom: 20px;
 }
+.md-payments .mp-load-error { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
 .md-payments .mp-btn {
   display: inline-flex;
   justify-content: center;
@@ -237,10 +255,11 @@ const styles = `
   font-weight: 700;
   white-space: nowrap;
 }
-.md-payments .mp-completed { background: #dcfce7; color: #166534; }
-.md-payments .mp-pending { background: #fef3c7; color: #92400e; }
-.md-payments .mp-failed { background: #fee2e2; color: #991b1b; }
-.md-payments .mp-refunded { background: #e0e7ff; color: #3730a3; }
+.md-payments .mp-completed { background: var(--success-bg); color: var(--success); }
+.md-payments .mp-pending { background: var(--info-bg); color: var(--info); }
+.md-payments .mp-failed { background: var(--danger-bg); color: var(--danger); }
+.md-payments .mp-voided { background: var(--danger-bg); color: var(--danger); }
+.md-payments .mp-refunded { background: var(--surface-secondary); color: var(--text-secondary); }
 
 .md-payments .mp-empty {
   padding: 55px 20px;
@@ -522,7 +541,12 @@ function downloadCSV(transactions) {
 }
 
 export default function Payments() {
-  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
+  const businessId = localStorage.getItem("mydukaBusinessId");
+
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [truncated, setTruncated] = useState(false);
   const [methods, setMethods] = useState(INITIAL_METHODS);
   const [activeTab, setActiveTab] = useState("transactions");
 
@@ -536,6 +560,48 @@ export default function Payments() {
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [methodForm, setMethodForm] = useState(EMPTY_METHOD);
   const [error, setError] = useState("");
+
+  const loadPayments = useCallback(async () => {
+    if (!businessId) {
+      setLoadError("Choose a business first by signing in again.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const rows = [];
+      let total = 0;
+
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const { data } = await api.get(
+          "/businesses/" + businessId + "/payments",
+          { params: { limit: PAGE_SIZE, offset: page * PAGE_SIZE } }
+        );
+
+        total = Number(data?.total) || 0;
+        rows.push(...(Array.isArray(data?.payments) ? data.payments : []));
+
+        if (rows.length >= total || !data?.payments?.length) break;
+      }
+
+      setTransactions(rows.map(toTransaction));
+      setTruncated(rows.length < total);
+    } catch (requestError) {
+      setLoadError(
+        requestError?.response?.data?.message ||
+          "Could not load payments. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadPayments();
+  }, [loadPayments]);
 
   const stats = useMemo(() => {
     const completed = transactions.filter(
@@ -642,30 +708,6 @@ export default function Payments() {
     );
   }
 
-  function changeTransactionStatus(transaction, status) {
-    if (
-      status === "refunded" &&
-      transaction.status !== "completed"
-    ) {
-      window.alert("Only completed payments can be marked as refunded.");
-      return;
-    }
-
-    setTransactions((current) =>
-      current.map((item) =>
-        item.id === transaction.id
-          ? { ...item, status, updatedAt: new Date().toISOString() }
-          : item
-      )
-    );
-
-    setSelectedTransaction((current) =>
-      current?.id === transaction.id
-        ? { ...current, status }
-        : current
-    );
-  }
-
   return (
     <div className="md-payments">
       <style>{styles}</style>
@@ -679,12 +721,23 @@ export default function Payments() {
         </div>
       </div>
 
-      <div className="mp-preview">
-        <strong>Frontend preview:</strong> Payment transactions will eventually
-        come from online orders and POS sales. No real payments are processed
-        or recorded here yet. Payment method settings are temporary and will
-        not be saved after refreshing this page.
-      </div>
+      {loadError && (
+        <div className="mp-preview mp-load-error" role="alert">
+          <strong>Something went wrong:</strong> {loadError}
+        </div>
+      )}
+
+      {loading && (
+        <div className="mp-preview" role="status">
+          <strong>Loading payments…</strong>
+        </div>
+      )}
+
+      {truncated && (
+        <div className="mp-preview" role="status">
+          <strong>Showing the latest {transactions.length} payments.</strong>
+        </div>
+      )}
 
       <div className="mp-stats">
         <div className="mp-stat">
@@ -772,8 +825,7 @@ export default function Payments() {
               <option value="all">All sources</option>
               <option value="Online Order">Online Orders</option>
               <option value="POS Sale">POS Sales</option>
-              <option value="Manual">Manual Records</option>
-            </select>
+                          </select>
 
             <button
               className="mp-btn"
@@ -1085,34 +1137,11 @@ export default function Payments() {
             </div>
 
             <div className="mp-notice">
-              Changing a payment status here is only a preview action.
-              Actual payment verification and refunds must be handled through
-              the payment provider and backend.
+              Payments are recorded automatically from POS sales and online
+              orders. To reverse a sale, void it from Sales.
             </div>
 
             <div className="mp-modal-footer">
-              {selectedTransaction.status === "pending" && (
-                <button
-                  className="mp-btn"
-                  onClick={() =>
-                    changeTransactionStatus(selectedTransaction, "completed")
-                  }
-                >
-                  Mark Completed
-                </button>
-              )}
-
-              {selectedTransaction.status === "completed" && (
-                <button
-                  className="mp-btn mp-danger"
-                  onClick={() =>
-                    changeTransactionStatus(selectedTransaction, "refunded")
-                  }
-                >
-                  Mark Refunded
-                </button>
-              )}
-
               <button
                 className="mp-btn mp-primary"
                 onClick={() => setModal(null)}
