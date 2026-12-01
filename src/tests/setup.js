@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
+import React from "react";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
+
+// The app uses the automatic JSX runtime; make React available to any file
+// that the test transform compiles with the classic one.
+globalThis.React = React;
 
 afterEach(() => {
   cleanup();
