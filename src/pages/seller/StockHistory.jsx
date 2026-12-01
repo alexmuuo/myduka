@@ -1,4 +1,28 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
+
+const PAGE_SIZE = 200;
+const MAX_PAGES = 5;
+
+// The API's movement fields mapped onto the names this page uses.
+// `signed` keeps the direction: positive adds stock, negative removes it.
+const toRow = (movement) => ({
+  id: movement.id,
+  createdAt: movement.created_at,
+  product: movement.product_name,
+  branch: movement.branch_name,
+  type: movement.movement_type,
+  signed: Number(movement.quantity_changed) || 0,
+  quantity: Math.abs(Number(movement.quantity_changed) || 0),
+  previousQuantity: movement.previous_stock,
+  newQuantity: movement.new_stock,
+  reference: movement.reference,
+  reason: "",
+  notes: movement.notes,
+  recordedBy: movement.performed_by_name,
+});
+
+const directionOf = (item) => (item.signed < 0 ? "out" : "in");
 
 const money = (value) =>
   Number(value || 0).toLocaleString("en-KE", {
@@ -36,67 +60,36 @@ const formatDateTime = (value) => {
 
 const transactionTypes = [
   { value: "all", label: "All transactions" },
-  { value: "stock_in", label: "Stock received" },
+  { value: "opening", label: "Opening stock" },
+  { value: "purchase", label: "Stock received" },
   { value: "sale", label: "Sales" },
   { value: "return", label: "Returns" },
   { value: "transfer_in", label: "Transfer received" },
   { value: "transfer_out", label: "Transfer sent" },
-  { value: "adjustment_in", label: "Stock increase" },
-  { value: "adjustment_out", label: "Stock decrease" },
-  { value: "damaged", label: "Damaged stock" },
-  { value: "expired", label: "Expired stock" },
+  { value: "adjustment", label: "Adjustments" },
+  { value: "correction", label: "Corrections" },
+  { value: "damage", label: "Damaged stock" },
 ];
 
 const typeDetails = {
-  stock_in: {
-    label: "Stock received",
-    color: "blue",
-    direction: "in",
-  },
-  sale: {
-    label: "Sale",
-    color: "red",
-    direction: "out",
-  },
-  return: {
-    label: "Customer return",
-    color: "green",
-    direction: "in",
-  },
-  transfer_in: {
-    label: "Transfer received",
-    color: "green",
-    direction: "in",
-  },
-  transfer_out: {
-    label: "Transfer sent",
-    color: "orange",
-    direction: "out",
-  },
-  adjustment_in: {
-    label: "Stock increase",
-    color: "green",
-    direction: "in",
-  },
-  adjustment_out: {
-    label: "Stock decrease",
-    color: "orange",
-    direction: "out",
-  },
-  damaged: {
-    label: "Damaged stock",
-    color: "red",
-    direction: "out",
-  },
-  expired: {
-    label: "Expired stock",
-    color: "red",
-    direction: "out",
-  },
+  opening: { label: "Opening stock", color: "blue" },
+  purchase: { label: "Stock received", color: "blue" },
+  sale: { label: "Sale", color: "red" },
+  return: { label: "Customer return", color: "green" },
+  transfer_in: { label: "Transfer received", color: "green" },
+  transfer_out: { label: "Transfer sent", color: "orange" },
+  adjustment: { label: "Adjustment", color: "orange" },
+  correction: { label: "Correction", color: "orange" },
+  damage: { label: "Damaged stock", color: "red" },
 };
 
 export default function StockHistory() {
-  const [transactions] = useState([]);
+  const businessId = localStorage.getItem("mydukaBusinessId");
+
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [truncated, setTruncated] = useState(false);
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -106,6 +99,48 @@ export default function StockHistory() {
   const [endDate, setEndDate] = useState("");
 
   const [selectedTransaction, setSelectedTransaction] = useState(null);
+
+  const loadMovements = useCallback(async () => {
+    if (!businessId) {
+      setError("Choose a business first by signing in again.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const rows = [];
+      let total = 0;
+
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const { data } = await api.get(
+          "/businesses/" + businessId + "/inventory/movements",
+          { params: { limit: PAGE_SIZE, offset: page * PAGE_SIZE } }
+        );
+
+        total = Number(data?.total) || 0;
+        rows.push(...(Array.isArray(data?.movements) ? data.movements : []));
+
+        if (rows.length >= total || !data?.movements?.length) break;
+      }
+
+      setTransactions(rows.map(toRow));
+      setTruncated(rows.length < total);
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          "Could not load stock history. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadMovements();
+  }, [loadMovements]);
 
   const branches = useMemo(
     () =>
@@ -171,19 +206,19 @@ export default function StockHistory() {
 
   const summary = useMemo(() => {
     const stockIn = transactions
-      .filter((item) => typeDetails[item.type]?.direction === "in")
+      .filter((item) => directionOf(item) === "in")
       .reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
     const stockOut = transactions
-      .filter((item) => typeDetails[item.type]?.direction === "out")
+      .filter((item) => directionOf(item) === "out")
       .reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
     const receiptCount = transactions.filter(
-      (item) => item.type === "stock_in"
+      (item) => item.type === "purchase"
     ).length;
 
     const adjustmentCount = transactions.filter((item) =>
-      ["adjustment_in", "adjustment_out"].includes(item.type)
+      ["adjustment", "correction", "damage"].includes(item.type)
     ).length;
 
     return {
@@ -268,12 +303,9 @@ export default function StockHistory() {
   };
 
   const getMovement = (item) => {
-    const direction = typeDetails[item.type]?.direction;
-
-    if (direction === "in") return `+${qty(item.quantity)}`;
-    if (direction === "out") return `-${qty(item.quantity)}`;
-
-    return qty(item.quantity);
+    return directionOf(item) === "in"
+      ? `+${qty(item.quantity)}`
+      : `-${qty(item.quantity)}`;
   };
 
   return (
@@ -362,6 +394,12 @@ export default function StockHistory() {
           font-size: 12px;
           line-height: 1.6;
           margin-bottom: 21px;
+        }
+
+        .sh-notice-error {
+          border-color: var(--danger);
+          background: var(--danger-bg);
+          color: var(--danger);
         }
 
         .sh-preview strong {
@@ -761,16 +799,34 @@ export default function StockHistory() {
         </button>
       </div>
 
-      <div className="sh-preview">
-        <span>ⓘ</span>
-        <div>
-          <strong>Audit history preview</strong>
-          This page is currently a frontend preview and contains no seeded
-          transactions. Once backend integration is complete, it will read
-          actual stock movements recorded by Inventory, POS sales, returns,
-          transfers and other stock operations.
+      {error && (
+        <div className="sh-preview sh-notice-error" role="alert">
+          <span>ⓘ</span>
+          <div>
+            <strong>Something went wrong</strong>
+            {error}
+          </div>
         </div>
-      </div>
+      )}
+
+      {loading && (
+        <div className="sh-preview" role="status">
+          <span>ⓘ</span>
+          <div>
+            <strong>Loading stock history…</strong>
+          </div>
+        </div>
+      )}
+
+      {truncated && (
+        <div className="sh-preview" role="status">
+          <span>ⓘ</span>
+          <div>
+            <strong>Showing the latest {transactions.length} movements</strong>
+            Filter by date or branch in Inventory for older records.
+          </div>
+        </div>
+      )}
 
       <div className="sh-stats">
         <div className="sh-stat">
@@ -932,7 +988,7 @@ export default function StockHistory() {
 
                       <td
                         className={
-                          type.direction === "in" ? "sh-in" : "sh-out"
+                          directionOf(item) === "in" ? "sh-in" : "sh-out"
                         }
                       >
                         {getMovement(item)}

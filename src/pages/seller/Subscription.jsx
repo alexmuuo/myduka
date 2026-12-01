@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
 const styles = `
 .md-subscription {
@@ -335,8 +336,71 @@ const styles = `
 
 const EMPTY_VALUE = "Not available";
 
+const titleCase = (value) =>
+  String(value || "")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const formatDay = (value) => {
+  if (!value) return EMPTY_VALUE;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? EMPTY_VALUE
+    : date.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+};
+
 export default function Subscription() {
+  const businessId = localStorage.getItem("mydukaBusinessId");
+
   const [activeTab, setActiveTab] = useState("overview");
+  const [subscription, setSubscription] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      if (!businessId) {
+        setError("Choose a business first by signing in again.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const { data } = await api.get(
+          "/businesses/" + businessId + "/subscription"
+        );
+        if (!cancelled) setSubscription(data?.subscription || null);
+      } catch (requestError) {
+        if (!cancelled) {
+          setError(
+            requestError?.response?.data?.message ||
+              "Could not load your subscription. Please try again."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId]);
+
+  const planName = subscription ? titleCase(subscription.plan) : "—";
+  const statusName = subscription ? titleCase(subscription.status) : "—";
+  const renewal =
+    subscription?.status === "trialing" || subscription?.status === "trial"
+      ? subscription?.trial_ends_at
+      : subscription?.current_period_end;
 
   const tabs = useMemo(
     () => [
@@ -359,39 +423,37 @@ export default function Subscription() {
 
         <div className="sub-badge">
           <span className="sub-dot" />
-          Subscription not connected
+          {loading ? "Loading…" : subscription ? statusName : "No subscription"}
         </div>
       </div>
 
-      <div className="sub-banner">
-        <div className="sub-banner-icon">ⓘ</div>
-        <div>
-          <strong>Subscription management is awaiting backend integration</strong>
-          <p>
-            This page is currently a frontend preview. Subscription status,
-            plan pricing, invoices and payment information will appear here
-            once the subscription service is connected.
-          </p>
+      {error && (
+        <div className="sub-banner" role="alert">
+          <div className="sub-banner-icon">ⓘ</div>
+          <div>
+            <strong>Something went wrong</strong>
+            <p>{error}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="sub-grid">
         <div className="sub-card">
           <div className="sub-stat-label">Current plan</div>
-          <div className="sub-stat-value">—</div>
-          <div className="sub-stat-note">No plan information available</div>
+          <div className="sub-stat-value">{planName}</div>
+          <div className="sub-stat-note">{subscription ? "Your MyDuka plan" : "No plan information available"}</div>
         </div>
 
         <div className="sub-card">
           <div className="sub-stat-label">Subscription status</div>
-          <div className="sub-stat-value">—</div>
-          <div className="sub-stat-note">Awaiting subscription connection</div>
+          <div className="sub-stat-value">{statusName}</div>
+          <div className="sub-stat-note">{subscription ? "Current state" : "No subscription found"}</div>
         </div>
 
         <div className="sub-card">
           <div className="sub-stat-label">Next billing date</div>
-          <div className="sub-stat-value">—</div>
-          <div className="sub-stat-note">No billing schedule available</div>
+          <div className="sub-stat-value">{subscription ? formatDay(renewal) : "—"}</div>
+          <div className="sub-stat-note">{subscription ? "Trial end or renewal" : "No billing schedule available"}</div>
         </div>
       </div>
 
@@ -419,46 +481,38 @@ export default function Subscription() {
             </div>
 
             <div className="sub-section-body">
-              <div className="sub-empty">
-                <div className="sub-empty-icon">◈</div>
-                <h3>No active subscription information</h3>
-                <p>
-                  Your subscription details will appear here after the
-                  subscription service is connected. You will be able to
-                  view your plan, billing cycle, renewal date and account
-                  limits.
-                </p>
-              </div>
+              {!loading && !subscription && !error && (
+                <div className="sub-empty">
+                  <div className="sub-empty-icon">◈</div>
+                  <h3>No subscription on record</h3>
+                  <p>Contact MyDuka support if you expected a plan here.</p>
+                </div>
+              )}
 
               <div className="sub-details">
                 <div className="sub-detail">
                   <div className="sub-detail-label">Plan name</div>
-                  <div className="sub-detail-value">{EMPTY_VALUE}</div>
+                  <div className="sub-detail-value">{subscription ? planName : EMPTY_VALUE}</div>
                 </div>
 
                 <div className="sub-detail">
-                  <div className="sub-detail-label">Billing cycle</div>
-                  <div className="sub-detail-value">{EMPTY_VALUE}</div>
+                  <div className="sub-detail-label">Status</div>
+                  <div className="sub-detail-value">{subscription ? statusName : EMPTY_VALUE}</div>
                 </div>
 
                 <div className="sub-detail">
                   <div className="sub-detail-label">Subscription start</div>
-                  <div className="sub-detail-value">{EMPTY_VALUE}</div>
+                  <div className="sub-detail-value">{formatDay(subscription?.current_period_start || subscription?.created_at)}</div>
                 </div>
 
                 <div className="sub-detail">
                   <div className="sub-detail-label">Next renewal</div>
-                  <div className="sub-detail-value">{EMPTY_VALUE}</div>
+                  <div className="sub-detail-value">{formatDay(subscription?.current_period_end)}</div>
                 </div>
 
                 <div className="sub-detail">
-                  <div className="sub-detail-label">Branches allowed</div>
-                  <div className="sub-detail-value">{EMPTY_VALUE}</div>
-                </div>
-
-                <div className="sub-detail">
-                  <div className="sub-detail-label">Staff accounts allowed</div>
-                  <div className="sub-detail-value">{EMPTY_VALUE}</div>
+                  <div className="sub-detail-label">Trial ends</div>
+                  <div className="sub-detail-value">{formatDay(subscription?.trial_ends_at)}</div>
                 </div>
               </div>
             </div>
@@ -474,10 +528,10 @@ export default function Subscription() {
 
             <div className="sub-empty">
               <div className="sub-empty-icon">▤</div>
-              <h3>No payment method connected</h3>
+              <h3>Online billing is not switched on yet</h3>
               <p>
-                Once billing is enabled, you will be able to manage your
-                supported payment methods securely.
+                MyDuka does not take subscription payments in the app yet.
+                We will contact you before your trial or period ends.
               </p>
             </div>
           </section>
@@ -496,26 +550,13 @@ export default function Subscription() {
           <div className="sub-section-body">
             <div className="sub-empty">
               <div className="sub-empty-icon">◇</div>
-              <h3>Subscription plans are not published yet</h3>
+              <h3>Plan changes are handled by MyDuka support</h3>
               <p>
-                MyDuka plan names, features, limits and prices will be
-                configured through the Super Admin subscription management
-                system. Published plans will appear here automatically.
+                Contact us to move to a different plan. Self-service plan
+                selection will appear here once pricing is published.
               </p>
             </div>
 
-            <div className="sub-help">
-              <div className="sub-help-icon">💡</div>
-              <div>
-                <strong>How plan selection will work</strong>
-                <p>
-                  You will be able to compare available plans, review their
-                  features and limits, select a billing cycle and request or
-                  complete an upgrade. No payment will be initiated from
-                  this preview.
-                </p>
-              </div>
-            </div>
           </div>
         </section>
       )}
@@ -553,8 +594,7 @@ export default function Subscription() {
                       <div className="sub-empty-icon">▤</div>
                       <h3>No billing records</h3>
                       <p>
-                        Your subscription invoices and payment history
-                        will appear here once billing is connected.
+                        Invoices will appear here once online billing is switched on.
                       </p>
                     </div>
                   </td>
@@ -565,17 +605,6 @@ export default function Subscription() {
         </section>
       )}
 
-      <div className="sub-help">
-        <div className="sub-help-icon">🔒</div>
-        <div>
-          <strong>Secure subscription management</strong>
-          <p>
-            Actual subscription payments, invoices, plan changes and
-            billing records will be handled by the backend. Payment
-            credentials will not be stored directly in this frontend.
-          </p>
-        </div>
-      </div>
     </div>
   );
 }
