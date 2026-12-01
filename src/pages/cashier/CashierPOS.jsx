@@ -1722,7 +1722,7 @@ const receiptStyles = `
   max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
-  background: #fff;
+  background: var(--surface);
   border-radius: 14px;
   padding: 28px;
   box-sizing: border-box;
@@ -1737,7 +1737,7 @@ const receiptStyles = `
   border-bottom: 1px solid #eee;
 }
 .pos-receipt-muted {
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 13px;
   margin-top: 4px;
 }
@@ -1750,7 +1750,7 @@ const receiptStyles = `
 }
 .pos-receipt-warning {
   padding: 12px;
-  background: #fef3c7;
+  background: var(--warning-bg);
   color: #92400e;
   border-radius: 6px;
   font-size: 13px;
@@ -1758,8 +1758,8 @@ const receiptStyles = `
 }
 .pos-receipt-paid {
   padding: 10px;
-  background: #dcfce7;
-  color: #166534;
+  background: var(--success-bg);
+  color: var(--success);
   border-radius: 6px;
   font-weight: 600;
   text-align: center;
@@ -1783,7 +1783,7 @@ const receiptStyles = `
   font-weight: 600;
 }
 .pos-print-button { background: var(--primary); color: var(--text-inverse); }
-.pos-new-sale-button { background: #e2e8f0; color: #1f2937; }
+.pos-new-sale-button { background: var(--border); color: #1f2937; }
 @media print {
   body * { visibility: hidden !important; }
   .pos-receipt-overlay,
@@ -1885,7 +1885,7 @@ const styles = {
     padding: "10px 16px",
     background: "var(--surface)",
     color: "var(--danger)",
-    border: "1px solid #fecaca",
+    border: "1px solid var(--danger-bg)",
     borderRadius: "8px",
     cursor: "pointer",
     fontWeight: "600",
@@ -1949,7 +1949,7 @@ const styles = {
     width: "100%",
     padding: "13px",
     marginBottom: "22px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-strong)",
     borderRadius: "8px",
     boxSizing: "border-box",
     fontSize: "14px",
@@ -1962,7 +1962,7 @@ const styles = {
   },
   productCard: {
     padding: "17px",
-    border: "1px solid #e2e8f0",
+    border: "1px solid var(--border)",
     borderRadius: "12px",
     display: "flex",
     flexDirection: "column",
@@ -2020,7 +2020,7 @@ const styles = {
     width: "100%",
     marginTop: "8px",
     padding: "10px",
-    border: "1px solid #bfdbfe",
+    border: "1px solid var(--info-bg)",
     borderRadius: "7px",
     background: "var(--primary-light)",
     color: "var(--primary-hover)",
@@ -2053,7 +2053,7 @@ const styles = {
     display: "flex",
     justifyContent: "space-between",
     padding: "16px 0",
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "1px solid var(--border)",
   },
   cartItemInfo: {
     width: "100%",
@@ -2078,7 +2078,7 @@ const styles = {
   unitSelect: {
     width: "100%",
     padding: "9px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-strong)",
     borderRadius: "7px",
     background: "var(--surface)",
     boxSizing: "border-box",
@@ -2096,7 +2096,7 @@ const styles = {
   quantityButton: {
     width: "32px",
     height: "32px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-strong)",
     borderRadius: "6px",
     background: "var(--surface)",
     cursor: "pointer",
@@ -2106,7 +2106,7 @@ const styles = {
     width: "80px",
     minWidth: 0,
     padding: "7px 4px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-strong)",
     borderRadius: "6px",
     textAlign: "center",
     boxSizing: "border-box",
@@ -2121,7 +2121,7 @@ const styles = {
   summary: {
     marginTop: "24px",
     paddingTop: "18px",
-    borderTop: "1px solid #e2e8f0",
+    borderTop: "1px solid var(--border)",
   },
   paymentLabel: {
     display: "block",
@@ -2132,7 +2132,7 @@ const styles = {
     width: "100%",
     padding: "12px",
     marginBottom: "20px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-strong)",
     borderRadius: "8px",
     background: "var(--surface)",
     fontSize: "14px",
@@ -2144,7 +2144,7 @@ const styles = {
   phoneInput: {
     width: "100%",
     padding: "12px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-strong)",
     borderRadius: "8px",
     fontSize: "15px",
     boxSizing: "border-box",
@@ -2184,7 +2184,7 @@ const styles = {
     width: "100%",
     marginTop: "10px",
     padding: "11px",
-    border: "1px solid #fecaca",
+    border: "1px solid var(--danger-bg)",
     borderRadius: "8px",
     background: "var(--surface)",
     color: "var(--danger)",

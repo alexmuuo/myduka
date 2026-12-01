@@ -9,46 +9,46 @@ import {
 } from "../../api/storefrontApi";
 
 const styles = `
-.md-store-product { min-height: 75vh; padding: 34px 20px 70px; background: #f8fafc; color: #172033; }
+.md-store-product { min-height: 75vh; padding: 34px 20px 70px; background: var(--surface-secondary); color: var(--text-primary); }
 .md-store-product * { box-sizing: border-box; }
 .md-store-product button, .md-store-product input { font: inherit; }
 .md-store-product-inner { width: min(1120px, 100%); margin: 0 auto; }
-.md-store-product-crumbs { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:25px; color:#7b8798; font-size:13px; }
+.md-store-product-crumbs { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:25px; color:var(--text-muted); font-size:13px; }
 .md-store-product-crumbs a { color:var(--product-primary); text-decoration:none; font-weight:650; }
 .md-store-product-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:48px; align-items:start; }
-.md-store-product-image { min-height:460px; display:grid; place-items:center; padding:30px; overflow:hidden; border:1px solid #e7ebf2; border-radius:22px; background:#fff; }
+.md-store-product-image { min-height:460px; display:grid; place-items:center; padding:30px; overflow:hidden; border:1px solid var(--border); border-radius:22px; background:var(--surface); }
 .md-store-product-image img { width:100%; height:400px; object-fit:contain; }
 .md-store-product-image-placeholder { color:#aab4c2; font-size:70px; }
 .md-store-product-info { padding:10px 0; }
 .md-store-product-category { display:inline-flex; padding:7px 12px; border-radius:30px; background:color-mix(in srgb,var(--product-primary) 9%,white); color:var(--product-primary); font-size:12px; font-weight:750; }
-.md-store-product-info h1 { margin:17px 0 0; color:#172033; font-size:clamp(30px,4vw,43px); line-height:1.12; letter-spacing:-1.2px; overflow-wrap:anywhere; }
+.md-store-product-info h1 { margin:17px 0 0; color:var(--text-primary); font-size:clamp(30px,4vw,43px); line-height:1.12; letter-spacing:-1.2px; overflow-wrap:anywhere; }
 .md-store-product-price { margin-top:20px; color:var(--product-primary); font-size:30px; font-weight:850; letter-spacing:-.8px; }
 .md-store-product-unit { color:#7c8797; font-size:14px; font-weight:500; }
-.md-store-product-description { margin-top:25px; padding-top:22px; border-top:1px solid #e7ebf2; }
+.md-store-product-description { margin-top:25px; padding-top:22px; border-top:1px solid var(--border); }
 .md-store-product-description h2 { margin:0 0 9px; font-size:14px; font-weight:800; }
 .md-store-product-description p { margin:0; color:#667386; font-size:14px; line-height:1.85; white-space:pre-line; }
 .md-store-product-options { margin-top:24px; }
-.md-store-product-options-label { display:block; margin-bottom:10px; color:#344054; font-size:13px; font-weight:800; }
+.md-store-product-options-label { display:block; margin-bottom:10px; color:var(--text-primary); font-size:13px; font-weight:800; }
 .md-store-product-option-list { display:flex; flex-wrap:wrap; gap:9px; }
-.md-store-product-option { padding:11px 15px; border:1px solid #dce2eb; border-radius:10px; background:#fff; color:#344054; cursor:pointer; font-size:13px; font-weight:700; }
+.md-store-product-option { padding:11px 15px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text-primary); cursor:pointer; font-size:13px; font-weight:700; }
 .md-store-product-option.active { border-color:var(--product-primary); background:color-mix(in srgb,var(--product-primary) 8%,white); color:var(--product-primary); box-shadow:0 0 0 2px color-mix(in srgb,var(--product-primary) 12%,transparent); }
-.md-store-product-quantity { display:flex; align-items:center; width:150px; height:46px; margin-top:22px; overflow:hidden; border:1px solid #dce2eb; border-radius:10px; background:#fff; }
-.md-store-product-quantity button { width:46px; height:100%; border:0; background:transparent; color:#344054; cursor:pointer; font-size:20px; }
+.md-store-product-quantity { display:flex; align-items:center; width:150px; height:46px; margin-top:22px; overflow:hidden; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+.md-store-product-quantity button { width:46px; height:100%; border:0; background:transparent; color:var(--text-primary); cursor:pointer; font-size:20px; }
 .md-store-product-quantity button:disabled { color:#b8c0cc; cursor:not-allowed; }
-.md-store-product-quantity input { width:100%; min-width:0; border:0; outline:0; color:#172033; text-align:center; font-weight:750; appearance:textfield; }
+.md-store-product-quantity input { width:100%; min-width:0; border:0; outline:0; color:var(--text-primary); text-align:center; font-weight:750; appearance:textfield; }
 .md-store-product-quantity input::-webkit-inner-spin-button,.md-store-product-quantity input::-webkit-outer-spin-button { appearance:none; margin:0; }
-.md-store-product-add { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:54px; margin-top:18px; border:0; border-radius:11px; background:var(--product-primary); color:#fff; cursor:pointer; font-size:14px; font-weight:800; transition:transform .2s,opacity .2s; }
+.md-store-product-add { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:54px; margin-top:18px; border:0; border-radius:11px; background:var(--product-primary); color:var(--text-inverse); cursor:pointer; font-size:14px; font-weight:800; transition:transform .2s,opacity .2s; }
 .md-store-product-add:disabled { background:#b8c0cc; cursor:not-allowed; transform:none; }
 .md-store-product-add:hover { transform:translateY(-1px); opacity:.93; }
 .md-store-product-success { margin-top:13px; padding:14px; border:1px solid #b7e4c7; border-radius:10px; background:#effbf3; color:#176b38; font-size:13px; }
 .md-store-product-success a { display:inline-block; margin-left:7px; color:#176b38; font-weight:800; }
 .md-store-product-trust { display:flex; flex-wrap:wrap; gap:17px; margin-top:22px; color:#7a8797; font-size:12px; }
 .md-store-product-trust span { display:flex; align-items:center; gap:7px; }
-.md-store-product-empty { min-height:420px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:35px; border:1px solid #e7ebf2; border-radius:18px; background:#fff; text-align:center; }
+.md-store-product-empty { min-height:420px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:35px; border:1px solid var(--border); border-radius:18px; background:var(--surface); text-align:center; }
 .md-store-product-empty i { margin-bottom:15px; color:var(--product-primary); font-size:38px; }
 .md-store-product-empty h1 { margin:0 0 10px; font-size:25px; }
-.md-store-product-empty p { max-width:450px; margin:0 0 20px; color:#7b8798; font-size:14px; line-height:1.7; }
-.md-store-product-back { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:9px; background:var(--product-primary); color:#fff; font-size:13px; font-weight:750; text-decoration:none; }
+.md-store-product-empty p { max-width:450px; margin:0 0 20px; color:var(--text-muted); font-size:14px; line-height:1.7; }
+.md-store-product-back { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:9px; background:var(--product-primary); color:var(--text-inverse); font-size:13px; font-weight:750; text-decoration:none; }
 @media(max-width:760px) { .md-store-product { padding:22px 14px 48px; } .md-store-product-grid { grid-template-columns:1fr; gap:25px; } .md-store-product-image { min-height:300px; padding:20px; border-radius:15px; } .md-store-product-image img { height:270px; } .md-store-product-info { padding:0 2px; } .md-store-product-info h1 { font-size:31px; } .md-store-product-price { font-size:26px; } }
 `;
 
@@ -108,7 +108,7 @@ export default function StorefrontProductDetails() {
     ? "portion"
     : (product?.unit || "unit");
   const total = useMemo(() => selectedPrice * quantity, [selectedPrice, quantity]);
-  const primaryColor = store.primaryColor || "#635bff";
+  const primaryColor = store.primaryColor || "var(--primary)";
   const image = typeof product?.image === "string" ? product.image : "";
 
   const addProduct = () => {

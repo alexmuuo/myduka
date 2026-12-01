@@ -31,6 +31,12 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Theme colours (no new hard-coded colours)
+        run: python3 scripts/check_theme.py
+
+      - name: Frontend and backend routes line up (informational)
+        run: python3 scripts/check_api_contract.py || true
+
   backend:
     name: Backend syntax and tests
     runs-on: ubuntu-latest

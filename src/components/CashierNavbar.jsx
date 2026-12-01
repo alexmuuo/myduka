@@ -259,7 +259,7 @@ function CashierNavbar() {
         }
 
         .md-cashier-nav-link.md-cashier-pos-link {
-          color: #fff;
+          color: var(--text-inverse);
           background: var(--primary);
           padding-left: 15px;
           padding-right: 15px;
@@ -268,7 +268,7 @@ function CashierNavbar() {
 
         .md-cashier-nav-link.md-cashier-pos-link:hover,
         .md-cashier-nav-link.md-cashier-pos-link.active {
-          color: #fff;
+          color: var(--text-inverse);
           background: var(--primary-hover);
         }
 

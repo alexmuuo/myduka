@@ -378,12 +378,12 @@ export default function Inventory() {
     <div className="md-inventory">
       <style>{`
         .md-inventory {
-          --inv-primary: var(--primary, #635bff);
-          --inv-text: var(--text-primary, #172033);
-          --inv-muted: var(--text-secondary, #64748b);
-          --inv-border: var(--border-color, #e2e8f0);
-          --inv-card: var(--card-bg, #ffffff);
-          --inv-bg: var(--background, #f8fafc);
+          --inv-primary: var(--primary);
+          --inv-text: var(--text-primary);
+          --inv-muted: var(--text-secondary);
+          --inv-border: var(--border-color);
+          --inv-card: var(--card-bg);
+          --inv-bg: var(--background);
           color: var(--inv-text);
           width: 100%;
           min-width: 0;
@@ -666,17 +666,17 @@ export default function Inventory() {
         }
 
         .inv-badge-green {
-          background: #dcfce7;
-          color: #166534;
+          background: var(--success-bg);
+          color: var(--success);
         }
 
         .inv-badge-red {
-          background: #fee2e2;
-          color: #991b1b;
+          background: var(--danger-bg);
+          color: var(--danger);
         }
 
         .inv-badge-blue {
-          background: #dbeafe;
+          background: var(--info-bg);
           color: var(--info);
         }
 
@@ -712,7 +712,7 @@ export default function Inventory() {
         .inv-modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(15, 23, 42, 0.55);
+          background: var(--overlay);
           z-index: 9999;
           display: flex;
           align-items: center;
@@ -820,8 +820,8 @@ export default function Inventory() {
         .inv-error {
           padding: 10px 12px;
           border-radius: 8px;
-          background: #fee2e2;
-          color: #991b1b;
+          background: var(--danger-bg);
+          color: var(--danger);
           font-size: 11px;
           margin-bottom: 14px;
         }
@@ -839,7 +839,7 @@ export default function Inventory() {
           right: 22px;
           bottom: 22px;
           z-index: 10001;
-          background: #166534;
+          background: var(--success);
           color: white;
           padding: 13px 17px;
           border-radius: 10px;

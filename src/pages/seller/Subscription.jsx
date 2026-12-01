@@ -4,7 +4,7 @@ import api from "../../api/api";
 const styles = `
 .md-subscription {
   width: 100%;
-  color: var(--text-primary, #172033);
+  color: var(--text-primary);
   padding: 4px 0 30px;
 }
 
@@ -30,7 +30,7 @@ const styles = `
 
 .md-subscription .sub-header p {
   margin: 0;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
@@ -38,9 +38,9 @@ const styles = `
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid var(--border-color, #e2e8f0);
-  background: var(--surface-secondary, #f8fafc);
-  color: var(--text-secondary, #64748b);
+  border: 1px solid var(--border-color);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
   border-radius: 30px;
   padding: 8px 13px;
   font-size: 12px;
@@ -51,7 +51,7 @@ const styles = `
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #94a3b8;
+  background: var(--text-muted);
 }
 
 .md-subscription .sub-banner {
@@ -60,10 +60,10 @@ const styles = `
   gap: 13px;
   padding: 16px;
   margin-bottom: 23px;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
+  border: 1px solid var(--info-bg);
+  background: var(--info-bg);
   border-radius: 13px;
-  color: #1e40af;
+  color: var(--info);
 }
 
 .md-subscription .sub-banner-icon {
@@ -72,7 +72,7 @@ const styles = `
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: #dbeafe;
+  background: var(--info-bg);
   border-radius: 10px;
   font-size: 17px;
 }
@@ -97,15 +97,15 @@ const styles = `
 }
 
 .md-subscription .sub-card {
-  background: var(--surface-color, #fff);
-  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-color, var(--surface));
+  border: 1px solid var(--border-color);
   border-radius: 15px;
   padding: 19px;
   min-width: 0;
 }
 
 .md-subscription .sub-stat-label {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 12px;
   margin-bottom: 10px;
 }
@@ -117,13 +117,13 @@ const styles = `
 }
 
 .md-subscription .sub-stat-note {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
 }
 
 .md-subscription .sub-section {
-  background: var(--surface-color, #fff);
-  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-color, var(--surface));
+  border: 1px solid var(--border-color);
   border-radius: 15px;
   margin-bottom: 22px;
   overflow: hidden;
@@ -131,7 +131,7 @@ const styles = `
 
 .md-subscription .sub-section-head {
   padding: 19px 20px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -147,7 +147,7 @@ const styles = `
 
 .md-subscription .sub-section-head p {
   font-size: 12px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   margin: 0;
 }
 
@@ -166,7 +166,7 @@ const styles = `
   display: grid;
   place-items: center;
   margin: 0 auto 14px;
-  background: var(--surface-secondary, #f1f5f9);
+  background: var(--surface-secondary);
   border-radius: 15px;
   font-size: 23px;
 }
@@ -181,7 +181,7 @@ const styles = `
   margin: 0 auto;
   font-size: 12px;
   line-height: 1.7;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
 }
 
 .md-subscription .sub-details {
@@ -192,11 +192,11 @@ const styles = `
 
 .md-subscription .sub-detail {
   padding-bottom: 13px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .md-subscription .sub-detail-label {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
   margin-bottom: 7px;
 }
@@ -210,7 +210,7 @@ const styles = `
   display: flex;
   gap: 5px;
   padding: 5px;
-  background: var(--surface-secondary, #f1f5f9);
+  background: var(--surface-secondary);
   border-radius: 10px;
   width: fit-content;
   margin-bottom: 20px;
@@ -219,7 +219,7 @@ const styles = `
 .md-subscription .sub-tab {
   border: 0;
   background: transparent;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   padding: 9px 14px;
   border-radius: 7px;
   font-size: 12px;
@@ -228,8 +228,8 @@ const styles = `
 }
 
 .md-subscription .sub-tab.active {
-  background: var(--surface-color, #fff);
-  color: var(--text-primary, #172033);
+  background: var(--surface-color, var(--surface));
+  color: var(--text-primary);
   box-shadow: 0 1px 3px rgba(0,0,0,.08);
 }
 
@@ -247,21 +247,21 @@ const styles = `
 .md-subscription th {
   text-align: left;
   padding: 12px 15px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 700;
-  background: var(--surface-secondary, #f8fafc);
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .md-subscription td {
   padding: 14px 15px;
   font-size: 12px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .md-subscription .sub-muted {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
 }
 
 .md-subscription .sub-help {
@@ -269,8 +269,8 @@ const styles = `
   gap: 12px;
   align-items: flex-start;
   padding: 17px;
-  border: 1px solid var(--border-color, #e2e8f0);
-  background: var(--surface-secondary, #f8fafc);
+  border: 1px solid var(--border-color);
+  background: var(--surface-secondary);
   border-radius: 12px;
   margin-top: 20px;
 }
@@ -286,16 +286,16 @@ const styles = `
 }
 
 .md-subscription .sub-help p {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
   line-height: 1.6;
   margin: 0;
 }
 
 .md-subscription .sub-btn {
-  border: 1px solid var(--border-color, #cbd5e1);
-  color: var(--text-primary, #172033);
-  background: var(--surface-color, #fff);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  background: var(--surface-color, var(--surface));
   border-radius: 9px;
   padding: 9px 13px;
   font-size: 12px;

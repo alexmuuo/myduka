@@ -354,7 +354,7 @@ export default function Customers() {
           width: 100%;
           min-width: 0;
           padding: 4px 0 28px;
-          color: var(--text-primary, #172033);
+          color: var(--text-primary);
           font-family: inherit;
         }
 
@@ -390,7 +390,7 @@ export default function Customers() {
 
         .md-customers-subtitle {
           margin: 7px 0 0;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 13px;
           line-height: 1.6;
         }
@@ -403,10 +403,10 @@ export default function Customers() {
 
         .md-customers-btn {
           padding: 10px 14px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           font-size: 12px;
           font-weight: 700;
         }
@@ -414,13 +414,13 @@ export default function Customers() {
         .md-customers-btn.primary {
           border-color: var(--primary);
           background: var(--primary);
-          color: #fff;
+          color: var(--text-inverse);
         }
 
         .md-customers-btn.danger {
-          border-color: #fecaca;
-          color: #dc2626;
-          background: #fff;
+          border-color: var(--danger-bg);
+          color: var(--danger);
+          background: var(--surface);
         }
 
         .md-customers-btn:disabled {
@@ -457,8 +457,8 @@ export default function Customers() {
           margin-bottom: 15px;
           border: 1px solid #a7f3d0;
           border-radius: 9px;
-          background: #ecfdf5;
-          color: #047857;
+          background: var(--success-bg);
+          color: var(--success);
           font-size: 12px;
         }
 
@@ -479,13 +479,13 @@ export default function Customers() {
         .md-customers-stat {
           min-width: 0;
           padding: 16px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 12px;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-customers-stat-label {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
           font-weight: 600;
         }
@@ -498,7 +498,7 @@ export default function Customers() {
 
         .md-customers-stat-hint {
           margin-top: 4px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 10px;
         }
 
@@ -520,10 +520,10 @@ export default function Customers() {
           width: 100%;
           min-width: 0;
           padding: 10px 12px;
-          border: 1px solid var(--border-color, #cbd5e1);
+          border: 1px solid var(--border-color);
           border-radius: 8px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           outline: none;
           font-size: 12px;
         }
@@ -537,9 +537,9 @@ export default function Customers() {
 
         .md-customers-table-wrap {
           overflow-x: auto;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 12px;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-customers-table {
@@ -551,8 +551,8 @@ export default function Customers() {
 
         .md-customers-table th {
           padding: 13px 14px;
-          background: var(--surface-secondary, #f8fafc);
-          color: var(--text-secondary, #64748b);
+          background: var(--surface-secondary);
+          color: var(--text-secondary);
           font-size: 10px;
           font-weight: 750;
           text-transform: uppercase;
@@ -562,13 +562,13 @@ export default function Customers() {
 
         .md-customers-table td {
           padding: 14px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           font-size: 12px;
           vertical-align: middle;
         }
 
         .md-customers-table tbody tr:hover {
-          background: var(--surface-secondary, #f8fafc);
+          background: var(--surface-secondary);
         }
 
         .md-customers-code {
@@ -582,7 +582,7 @@ export default function Customers() {
 
         .md-customers-secondary {
           margin-top: 4px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 10px;
         }
 
@@ -599,7 +599,7 @@ export default function Customers() {
         .md-customers-empty {
           padding: 55px 20px;
           text-align: center;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-customers-empty-icon {
@@ -609,13 +609,13 @@ export default function Customers() {
           height: 52px;
           margin: 0 auto 14px;
           border-radius: 15px;
-          background: var(--surface-secondary, #f1f5f9);
+          background: var(--surface-secondary);
           font-size: 23px;
         }
 
         .md-customers-empty h3 {
           margin: 0 0 7px;
-          color: var(--text-primary, #172033);
+          color: var(--text-primary);
           font-size: 15px;
         }
 
@@ -632,7 +632,7 @@ export default function Customers() {
           z-index: 1000;
           display: flex;
           justify-content: flex-end;
-          background: rgba(15,23,42,.48);
+          background: var(--overlay);
         }
 
         .md-customers-panel {
@@ -640,8 +640,8 @@ export default function Customers() {
           height: 100%;
           overflow-y: auto;
           padding: 24px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           box-shadow: -10px 0 35px rgba(0,0,0,.12);
         }
 
@@ -661,7 +661,7 @@ export default function Customers() {
         .md-customers-close {
           width: 34px;
           height: 34px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 8px;
           background: transparent;
           color: inherit;
@@ -690,7 +690,7 @@ export default function Customers() {
         }
 
         .md-customers-required {
-          color: #dc2626;
+          color: var(--danger);
         }
 
         .md-customers-textarea {
@@ -700,7 +700,7 @@ export default function Customers() {
 
         .md-customers-error {
           grid-column: 1 / -1;
-          color: #dc2626;
+          color: var(--danger);
           font-size: 12px;
         }
 
@@ -722,14 +722,14 @@ export default function Customers() {
         .md-customers-detail-item {
           min-width: 0;
           padding: 13px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
         }
 
         .md-customers-detail-item span {
           display: block;
           margin-bottom: 6px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 10px;
         }
 
@@ -747,7 +747,7 @@ export default function Customers() {
 
         .md-customers-notes {
           padding: 14px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
           font-size: 12px;
           line-height: 1.7;
@@ -988,12 +988,12 @@ export default function Customers() {
                       style={{
                         background:
                           customer.status === "active"
-                            ? "#dcfce7"
-                            : "#f1f5f9",
+                            ? "var(--success-bg)"
+                            : "var(--surface-hover)",
                         color:
                           customer.status === "active"
-                            ? "#15803d"
-                            : "#64748b",
+                            ? "var(--success)"
+                            : "var(--text-secondary)",
                       }}
                     >
                       {customer.status === "active"
@@ -1198,12 +1198,12 @@ export default function Customers() {
               style={{
                 background:
                   selectedCustomer.status === "active"
-                    ? "#dcfce7"
-                    : "#f1f5f9",
+                    ? "var(--success-bg)"
+                    : "var(--surface-hover)",
                 color:
                   selectedCustomer.status === "active"
-                    ? "#15803d"
-                    : "#64748b",
+                    ? "var(--success)"
+                    : "var(--text-secondary)",
               }}
             >
               {selectedCustomer.status === "active"

@@ -2,20 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import api from "../../api/api";
 
 const COLORS = [
-  "#2563eb",
-  "#7c3aed",
-  "#059669",
-  "#ea580c",
+  "var(--info)",
+  "var(--primary)",
+  "var(--success)",
+  "var(--warning)",
   "#db2777",
   "#0891b2",
   "#ca8a04",
-  "#64748b",
+  "var(--text-secondary)",
 ];
 
 const EMPTY_FORM = {
   name: "",
   description: "",
-  color: "#2563eb",
+  color: "var(--info)",
   is_active: true,
 };
 
@@ -251,10 +251,10 @@ export default function Categories() {
   const inputStyle = {
     width: "100%",
     padding: "11px 13px",
-    border: "1px solid var(--border-color, #e2e8f0)",
+    border: "1px solid var(--border-color)",
     borderRadius: 9,
-    background: "var(--input-bg, var(--card-bg, #fff))",
-    color: "var(--text-primary, #0f172a)",
+    background: "var(--input-bg, var(--card-bg))",
+    color: "var(--text-primary)",
     fontSize: 13,
     outline: "none",
     boxSizing: "border-box",
@@ -265,7 +265,7 @@ export default function Categories() {
     fontSize: 12,
     fontWeight: 650,
     marginBottom: 7,
-    color: "var(--text-secondary, #475569)",
+    color: "var(--text-secondary)",
   };
 
   return (
@@ -274,7 +274,7 @@ export default function Categories() {
         .md-categories {
           width: 100%;
           min-width: 0;
-          color: var(--text-primary, #0f172a);
+          color: var(--text-primary);
         }
 
         .md-categories * {
@@ -293,8 +293,8 @@ export default function Categories() {
         }
 
         .md-categories .md-card {
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
         }
 
@@ -312,14 +312,14 @@ export default function Categories() {
 
         .md-categories .md-primary {
           color: white;
-          background: var(--primary-color, #635bff);
-          border: 1px solid var(--primary-color, #635bff);
+          background: var(--primary-color);
+          border: 1px solid var(--primary-color);
         }
 
         .md-categories .md-secondary {
-          color: var(--text-primary, #0f172a);
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          color: var(--text-primary);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
         }
 
         .md-categories .md-button:hover {
@@ -332,7 +332,7 @@ export default function Categories() {
         }
 
         .md-categories .md-stat-label {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           font-weight: 600;
         }
@@ -347,7 +347,7 @@ export default function Categories() {
         .md-categories input:focus,
         .md-categories textarea:focus,
         .md-categories select:focus {
-          border-color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
           outline: none;
         }
@@ -363,9 +363,9 @@ export default function Categories() {
         }
 
         .md-categories .md-action {
-          border: 1px solid var(--border-color, #e2e8f0);
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #0f172a);
+          border: 1px solid var(--border-color);
+          background: var(--card-bg);
+          color: var(--text-primary);
           padding: 7px 10px;
           border-radius: 7px;
           font-size: 12px;
@@ -373,14 +373,14 @@ export default function Categories() {
         }
 
         .md-categories .md-action:hover {
-          background: var(--hover-bg, #f1f5f9);
+          background: var(--hover-bg, var(--surface-hover));
         }
 
         .md-categories .md-overlay {
           position: fixed;
           inset: 0;
           z-index: 1000;
-          background: rgba(15,23,42,.58);
+          background: var(--overlay);
           display: flex;
           justify-content: center;
           align-items: center;
@@ -393,15 +393,15 @@ export default function Categories() {
           max-width: 520px;
           max-height: 94vh;
           overflow-y: auto;
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 16px;
           box-shadow: 0 25px 80px rgba(0,0,0,.22);
         }
 
         .md-categories .md-modal-header {
           padding: 19px 22px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -413,7 +413,7 @@ export default function Categories() {
 
         .md-categories .md-modal-footer {
           padding: 16px 22px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           display: flex;
           justify-content: flex-end;
           gap: 10px;
@@ -433,16 +433,16 @@ export default function Categories() {
         }
 
         .md-categories .md-color.selected {
-          outline: 2px solid var(--text-primary, #0f172a);
+          outline: 2px solid var(--text-primary);
           outline-offset: 3px;
         }
 
         .md-categories .md-preview-banner {
           padding: 12px 14px;
-          border: 1px solid #bfdbfe;
+          border: 1px solid var(--info-bg);
           border-radius: 10px;
-          background: #eff6ff;
-          color: #1e40af;
+          background: var(--info-bg);
+          color: var(--info);
           font-size: 12px;
           line-height: 1.5;
         }
@@ -514,7 +514,7 @@ export default function Categories() {
           <p
             style={{
               fontSize: 13,
-              color: "var(--text-secondary, #64748b)",
+              color: "var(--text-secondary)",
               margin: "6px 0 0",
             }}
           >
@@ -564,7 +564,7 @@ export default function Categories() {
           <div className="md-stat-label">
             Active categories
           </div>
-          <div className="md-stat-value" style={{ color: "#059669" }}>
+          <div className="md-stat-value" style={{ color: "var(--success)" }}>
             {activeCount}
           </div>
         </div>
@@ -573,7 +573,7 @@ export default function Categories() {
           <div className="md-stat-label">
             Inactive categories
           </div>
-          <div className="md-stat-value" style={{ color: "#64748b" }}>
+          <div className="md-stat-value" style={{ color: "var(--text-secondary)" }}>
             {inactiveCount}
           </div>
         </div>
@@ -638,7 +638,7 @@ export default function Categories() {
               justifyContent: "space-between",
               marginTop: 12,
               fontSize: 12,
-              color: "var(--text-secondary, #64748b)",
+              color: "var(--text-secondary)",
             }}
           >
             <span>
@@ -650,7 +650,7 @@ export default function Categories() {
               style={{
                 border: 0,
                 background: "transparent",
-                color: "var(--primary-color, #635bff)",
+                color: "var(--primary-color)",
                 fontWeight: 650,
                 fontSize: 12,
               }}
@@ -671,7 +671,7 @@ export default function Categories() {
               borderRadius: 18,
               display: "grid",
               placeItems: "center",
-              background: "var(--hover-bg, #f1f5f9)",
+              background: "var(--hover-bg, var(--surface-hover))",
               margin: "0 auto 16px",
               fontSize: 27,
             }}
@@ -688,7 +688,7 @@ export default function Categories() {
           <p
             style={{
               fontSize: 13,
-              color: "var(--text-secondary, #64748b)",
+              color: "var(--text-secondary)",
               maxWidth: 350,
               lineHeight: 1.6,
               margin: "0 auto 18px",
@@ -760,11 +760,11 @@ export default function Categories() {
                     fontSize: 10,
                     fontWeight: 750,
                     background: category.is_active
-                      ? "#ecfdf5"
-                      : "#f1f5f9",
+                      ? "var(--success-bg)"
+                      : "var(--surface-hover)",
                     color: category.is_active
-                      ? "#047857"
-                      : "#64748b",
+                      ? "var(--success)"
+                      : "var(--text-secondary)",
                   }}
                 >
                   {category.is_active ? "ACTIVE" : "INACTIVE"}
@@ -787,7 +787,7 @@ export default function Categories() {
                   minHeight: 38,
                   fontSize: 12,
                   lineHeight: 1.6,
-                  color: "var(--text-secondary, #64748b)",
+                  color: "var(--text-secondary)",
                   margin: "0 0 15px",
                 }}
               >
@@ -797,8 +797,8 @@ export default function Categories() {
               <div
                 style={{
                   padding: "11px 0",
-                  borderTop: "1px solid var(--border-color, #e2e8f0)",
-                  borderBottom: "1px solid var(--border-color, #e2e8f0)",
+                  borderTop: "1px solid var(--border-color)",
+                  borderBottom: "1px solid var(--border-color)",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -807,7 +807,7 @@ export default function Categories() {
                 <span
                   style={{
                     fontSize: 12,
-                    color: "var(--text-secondary, #64748b)",
+                    color: "var(--text-secondary)",
                   }}
                 >
                   Products
@@ -850,7 +850,7 @@ export default function Categories() {
                 <button
                   className="md-action"
                   onClick={() => deleteCategory(category)}
-                  style={{ color: "#dc2626" }}
+                  style={{ color: "var(--danger)" }}
                 >
                   Delete
                 </button>
@@ -887,7 +887,7 @@ export default function Categories() {
                   style={{
                     margin: "5px 0 0",
                     fontSize: 12,
-                    color: "var(--text-secondary, #64748b)",
+                    color: "var(--text-secondary)",
                   }}
                 >
                   Organise products in your business.
@@ -898,8 +898,8 @@ export default function Categories() {
                 onClick={closeModal}
                 style={{
                   border: 0,
-                  background: "var(--hover-bg, #f1f5f9)",
-                  color: "var(--text-primary, #0f172a)",
+                  background: "var(--hover-bg, var(--surface-hover))",
+                  color: "var(--text-primary)",
                   borderRadius: 8,
                   width: 33,
                   height: 33,
@@ -917,9 +917,9 @@ export default function Categories() {
                     style={{
                       padding: 11,
                       borderRadius: 9,
-                      background: "#fef2f2",
-                      border: "1px solid #fecaca",
-                      color: "#b91c1c",
+                      background: "var(--danger-bg)",
+                      border: "1px solid var(--danger-bg)",
+                      color: "var(--danger)",
                       fontSize: 12,
                       marginBottom: 16,
                     }}
@@ -994,7 +994,7 @@ export default function Categories() {
 
                 <div
                   style={{
-                    border: "1px solid var(--border-color, #e2e8f0)",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 10,
                     padding: 13,
                     display: "flex",
@@ -1012,7 +1012,7 @@ export default function Categories() {
                       style={{
                         margin: "4px 0 0",
                         fontSize: 11,
-                        color: "var(--text-secondary, #64748b)",
+                        color: "var(--text-secondary)",
                       }}
                     >
                       Inactive categories should not be available
@@ -1044,15 +1044,15 @@ export default function Categories() {
                     marginTop: 17,
                     padding: 14,
                     borderRadius: 10,
-                    background: "var(--hover-bg, #f8fafc)",
-                    border: "1px solid var(--border-color, #e2e8f0)",
+                    background: "var(--hover-bg, var(--surface-secondary))",
+                    border: "1px solid var(--border-color)",
                   }}
                 >
                   <div
                     style={{
                       fontSize: 10,
                       fontWeight: 750,
-                      color: "var(--text-secondary, #64748b)",
+                      color: "var(--text-secondary)",
                       marginBottom: 10,
                       textTransform: "uppercase",
                       letterSpacing: ".5px",
@@ -1091,7 +1091,7 @@ export default function Categories() {
                       <div
                         style={{
                           fontSize: 11,
-                          color: "var(--text-secondary, #64748b)",
+                          color: "var(--text-secondary)",
                           marginTop: 3,
                         }}
                       >
@@ -1143,8 +1143,8 @@ export default function Categories() {
                 onClick={() => setSelectedCategory(null)}
                 style={{
                   border: 0,
-                  background: "var(--hover-bg, #f1f5f9)",
-                  color: "var(--text-primary, #0f172a)",
+                  background: "var(--hover-bg, var(--surface-hover))",
+                  color: "var(--text-primary)",
                   borderRadius: 8,
                   width: 33,
                   height: 33,
@@ -1188,8 +1188,8 @@ export default function Categories() {
                     style={{
                       fontSize: 11,
                       color: selectedCategory.is_active
-                        ? "#059669"
-                        : "#64748b",
+                        ? "var(--success)"
+                        : "var(--text-secondary)",
                     }}
                   >
                     {selectedCategory.is_active
@@ -1202,7 +1202,7 @@ export default function Categories() {
               <div
                 style={{
                   padding: 13,
-                  background: "var(--hover-bg, #f8fafc)",
+                  background: "var(--hover-bg, var(--surface-secondary))",
                   borderRadius: 9,
                   marginBottom: 12,
                 }}
@@ -1210,7 +1210,7 @@ export default function Categories() {
                 <div
                   style={{
                     fontSize: 11,
-                    color: "var(--text-secondary, #64748b)",
+                    color: "var(--text-secondary)",
                     marginBottom: 5,
                   }}
                 >
@@ -1225,14 +1225,14 @@ export default function Categories() {
               <div
                 style={{
                   padding: 13,
-                  background: "var(--hover-bg, #f8fafc)",
+                  background: "var(--hover-bg, var(--surface-secondary))",
                   borderRadius: 9,
                 }}
               >
                 <div
                   style={{
                     fontSize: 11,
-                    color: "var(--text-secondary, #64748b)",
+                    color: "var(--text-secondary)",
                     marginBottom: 5,
                   }}
                 >

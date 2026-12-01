@@ -901,13 +901,13 @@ function AdminDashboard() {
 
 const dashboardStyles = `
 .md-dashboard-page {
-  --md-dash-bg: var(--background, #f5f7fb);
-  --md-dash-card: var(--surface, #ffffff);
-  --md-dash-text: var(--text-primary, #172033);
-  --md-dash-muted: var(--text-muted, #8490a5);
-  --md-dash-border: var(--border, #e7eaf0);
-  --md-dash-primary: var(--primary, #635bff);
-  --md-dash-primary-light: var(--primary-light, #eeedff);
+  --md-dash-bg: var(--background);
+  --md-dash-card: var(--surface);
+  --md-dash-text: var(--text-primary);
+  --md-dash-muted: var(--text-muted);
+  --md-dash-border: var(--border);
+  --md-dash-primary: var(--primary);
+  --md-dash-primary-light: var(--primary-light);
 
   min-height: calc(100vh - 72px);
   padding: 30px clamp(16px, 3vw, 38px) 45px;
@@ -1112,8 +1112,8 @@ const dashboardStyles = `
   gap: 6px;
   padding: 5px 9px;
   border-radius: 20px;
-  background: #ecfdf3;
-  color: #15803d;
+  background: var(--success-bg);
+  color: var(--success);
   font-size: 10px;
   font-weight: 750;
   white-space: nowrap;
@@ -1123,16 +1123,16 @@ const dashboardStyles = `
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #16a34a;
+  background: var(--success);
 }
 
 .md-dashboard-status.inactive {
-  background: #fff1f2;
+  background: var(--danger-bg);
   color: #be123c;
 }
 
 .md-dashboard-status.inactive > span {
-  background: #e11d48;
+  background: var(--danger);
 }
 
 .md-dashboard-business-edit {
@@ -1240,20 +1240,20 @@ const dashboardStyles = `
 
 .md-dashboard-stat-icon.green,
 .operation-icon.green {
-  background: #ecfdf3;
-  color: #16a34a;
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .md-dashboard-stat-icon.blue,
 .operation-icon.blue {
-  background: #eff6ff;
+  background: var(--info-bg);
   color: var(--primary);
 }
 
 .md-dashboard-stat-icon.orange,
 .operation-icon.orange {
-  background: #fff7ed;
-  color: #ea580c;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .md-dashboard-stat-label {
@@ -1519,11 +1519,11 @@ const dashboardStyles = `
   height: 8px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #16a34a;
+  background: var(--success);
 }
 
 .md-dashboard-team-status.inactive {
-  background: #e11d48;
+  background: var(--danger);
 }
 
 .md-dashboard-add-staff {
@@ -1683,8 +1683,8 @@ const dashboardStyles = `
   align-items: center;
   justify-content: center;
   padding: 25px;
-  background: var(--background, #f5f7fb);
-  color: var(--text-primary, #172033);
+  background: var(--background);
+  color: var(--text-primary);
   text-align: center;
 }
 
@@ -1692,8 +1692,8 @@ const dashboardStyles = `
   width: 36px;
   height: 36px;
   margin-bottom: 17px;
-  border: 3px solid var(--border, #e7eaf0);
-  border-top-color: var(--primary, #635bff);
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: md-dashboard-spin .8s linear infinite;
 }
@@ -1713,7 +1713,7 @@ const dashboardStyles = `
 .md-dashboard-error p {
   max-width: 440px;
   margin: 8px 0 0;
-  color: var(--text-muted, #8490a5);
+  color: var(--text-muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -1725,8 +1725,8 @@ const dashboardStyles = `
   place-items: center;
   margin-bottom: 16px;
   border-radius: 50%;
-  background: #fff1f2;
-  color: #e11d48;
+  background: var(--danger-bg);
+  color: var(--danger);
   font-size: 23px;
 }
 
@@ -1747,15 +1747,15 @@ const dashboardStyles = `
 }
 
 .md-dashboard-primary-button {
-  border: 1px solid var(--primary, #635bff);
-  background: var(--primary, #635bff);
+  border: 1px solid var(--primary);
+  background: var(--primary);
   color: white;
 }
 
 .md-dashboard-secondary-button {
-  border: 1px solid var(--border, #e7eaf0);
+  border: 1px solid var(--border);
   background: var(--surface, white);
-  color: var(--text-primary, #172033);
+  color: var(--text-primary);
 }
 
 @media (max-width: 1050px) {

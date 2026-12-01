@@ -378,12 +378,12 @@ export default function StockTransfers() {
     <div className="md-stock-transfers">
       <style>{`
         .md-stock-transfers {
-          --st-primary: var(--primary, #635bff);
-          --st-text: var(--text-primary, #172033);
-          --st-muted: var(--text-secondary, #64748b);
-          --st-border: var(--border-color, #e2e8f0);
-          --st-card: var(--card-bg, #ffffff);
-          --st-bg: var(--background, #f8fafc);
+          --st-primary: var(--primary);
+          --st-text: var(--text-primary);
+          --st-muted: var(--text-secondary);
+          --st-border: var(--border-color);
+          --st-card: var(--card-bg);
+          --st-bg: var(--background);
           width: 100%;
           min-width: 0;
           color: var(--st-text);
@@ -655,22 +655,22 @@ export default function StockTransfers() {
 
         .st-orange {
           color: #9a3412;
-          background: #ffedd5;
+          background: var(--warning-bg);
         }
 
         .st-blue {
           color: var(--info);
-          background: #dbeafe;
+          background: var(--info-bg);
         }
 
         .st-green {
-          color: #166534;
-          background: #dcfce7;
+          color: var(--success);
+          background: var(--success-bg);
         }
 
         .st-red {
-          color: #991b1b;
-          background: #fee2e2;
+          color: var(--danger);
+          background: var(--danger-bg);
         }
 
         .st-empty {
@@ -716,7 +716,7 @@ export default function StockTransfers() {
           position: fixed;
           inset: 0;
           z-index: 9999;
-          background: rgba(15,23,42,.55);
+          background: var(--overlay);
           display: flex;
           justify-content: center;
           align-items: center;
@@ -811,8 +811,8 @@ export default function StockTransfers() {
         }
 
         .st-error {
-          background: #fee2e2;
-          color: #991b1b;
+          background: var(--danger-bg);
+          color: var(--danger);
           border-radius: 8px;
           padding: 10px 12px;
           font-size: 11px;
@@ -906,7 +906,7 @@ export default function StockTransfers() {
           right: 22px;
           bottom: 22px;
           z-index: 10001;
-          background: #166534;
+          background: var(--success);
           color: white;
           padding: 13px 17px;
           border-radius: 10px;

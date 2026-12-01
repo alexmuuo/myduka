@@ -15,8 +15,8 @@ function OrderConfirmation() {
     .md-confirmation {
       min-height: 100vh;
       padding: 48px 18px 70px;
-      background: #f6f7fb;
-      color: #172033;
+      background: var(--background);
+      color: var(--text-primary);
       font-family: inherit;
     }
 
@@ -45,7 +45,7 @@ function OrderConfirmation() {
       justify-content: center;
       margin: 0 auto 20px;
       border-radius: 50%;
-      background: #e7f8ef;
+      background: var(--success-bg);
       color: #159957;
       font-size: 2.3rem;
     }
@@ -61,7 +61,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-heading {
       margin: 0 0 12px;
-      color: #172033;
+      color: var(--text-primary);
       font-size: clamp(2rem, 5vw, 2.8rem);
       font-weight: 850;
       letter-spacing: -0.045em;
@@ -79,15 +79,15 @@ function OrderConfirmation() {
     .md-confirmation .md-panel {
       overflow: hidden;
       margin-bottom: 18px;
-      border: 1px solid #e7eaf0;
+      border: 1px solid var(--border);
       border-radius: 17px;
-      background: #fff;
+      background: var(--surface);
       box-shadow: 0 8px 28px rgba(23, 32, 51, 0.045);
     }
 
     .md-confirmation .md-panel-header {
       padding: 20px 24px;
-      border-bottom: 1px solid #edf0f5;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -101,7 +101,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-section-title {
       margin: 0;
-      color: #172033;
+      color: var(--text-primary);
       font-size: 1rem;
       font-weight: 800;
     }
@@ -117,7 +117,7 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-value {
-      color: #172033;
+      color: var(--text-primary);
       font-size: 0.94rem;
       font-weight: 650;
       overflow-wrap: anywhere;
@@ -143,7 +143,7 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-success {
-      background: #e7f8ef;
+      background: var(--success-bg);
       color: #13834c;
     }
 
@@ -163,7 +163,7 @@ function OrderConfirmation() {
       align-items: flex-start;
       gap: 16px;
       padding: 15px 0;
-      border-bottom: 1px solid #edf0f5;
+      border-bottom: 1px solid var(--border);
     }
 
     .md-confirmation .md-item:last-child {
@@ -171,7 +171,7 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-item-name {
-      color: #172033;
+      color: var(--text-primary);
       font-size: 0.93rem;
       font-weight: 750;
       overflow-wrap: anywhere;
@@ -184,7 +184,7 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-item-total {
-      color: #172033;
+      color: var(--text-primary);
       font-size: 0.9rem;
       font-weight: 800;
       white-space: nowrap;
@@ -194,7 +194,7 @@ function OrderConfirmation() {
       height: 1px;
       margin: 20px 0;
       border: 0;
-      background: #e9edf3;
+      background: var(--border);
     }
 
     .md-confirmation .md-total-row {
@@ -219,7 +219,7 @@ function OrderConfirmation() {
       margin-bottom: 22px;
       border: 1px solid #e2e6ff;
       border-radius: 15px;
-      background: #f0f1ff;
+      background: var(--primary-light);
     }
 
     .md-confirmation .md-info-icon {
@@ -273,19 +273,19 @@ function OrderConfirmation() {
     .md-confirmation .md-btn-primary {
       background: var(--primary);
       border-color: var(--primary);
-      color: #fff;
+      color: var(--text-inverse);
     }
 
     .md-confirmation .md-btn-primary:hover {
       background: var(--primary-hover);
       border-color: var(--primary-hover);
-      color: #fff;
+      color: var(--text-inverse);
     }
 
     .md-confirmation .md-btn-secondary {
-      background: #fff;
+      background: var(--surface);
       border-color: #e0e4ec;
-      color: #344054;
+      color: var(--text-primary);
     }
 
     .md-confirmation .md-btn-secondary:hover {
@@ -295,9 +295,9 @@ function OrderConfirmation() {
 
     .md-confirmation .md-empty {
       padding: 55px 24px;
-      border: 1px solid #e7eaf0;
+      border: 1px solid var(--border);
       border-radius: 18px;
-      background: #fff;
+      background: var(--surface);
       text-align: center;
       box-shadow: 0 8px 28px rgba(23, 32, 51, 0.045);
     }
@@ -310,7 +310,7 @@ function OrderConfirmation() {
       justify-content: center;
       margin: 0 auto 20px;
       border-radius: 50%;
-      background: #f0f1ff;
+      background: var(--primary-light);
       color: var(--primary);
       font-size: 2rem;
     }
@@ -345,7 +345,7 @@ function OrderConfirmation() {
     @media print {
       .md-confirmation {
         padding: 0;
-        background: #fff;
+        background: var(--surface);
       }
 
       .md-confirmation .md-panel,

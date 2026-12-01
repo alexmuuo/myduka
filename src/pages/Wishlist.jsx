@@ -8,8 +8,8 @@ const styles = `
 .md-wishlist {
   min-height:70vh;
   padding:38px 20px 70px;
-  background:#f8fafc;
-  color:#172033;
+  background:var(--surface-secondary);
+  color:var(--text-primary);
 }
 .md-wishlist * { box-sizing:border-box; }
 .md-wishlist-inner { width:min(1120px,100%); margin:0 auto; }
@@ -28,15 +28,15 @@ const styles = `
 }
 .md-wishlist-heading p {
   margin:8px 0 0;
-  color:#7b8798;
+  color:var(--text-muted);
   font-size:14px;
 }
 .md-wishlist-count {
   padding:8px 13px;
   border:1px solid #e5e9f0;
   border-radius:30px;
-  background:#fff;
-  color:#64748b;
+  background:var(--surface);
+  color:var(--text-secondary);
   font-size:12px;
   font-weight:750;
   white-space:nowrap;
@@ -48,9 +48,9 @@ const styles = `
 }
 .md-wishlist-card {
   overflow:hidden;
-  border:1px solid #e7ebf2;
+  border:1px solid var(--border);
   border-radius:16px;
-  background:#fff;
+  background:var(--surface);
   transition:transform .2s,box-shadow .2s;
 }
 .md-wishlist-card:hover {
@@ -63,7 +63,7 @@ const styles = `
   place-items:center;
   height:220px;
   padding:18px;
-  background:#f8fafc;
+  background:var(--surface-secondary);
 }
 .md-wishlist-image img {
   width:100%;
@@ -84,7 +84,7 @@ const styles = `
   height:36px;
   border:1px solid #f1d5dc;
   border-radius:50%;
-  background:#fff;
+  background:var(--surface);
   color:#df4565;
   cursor:pointer;
   font-size:16px;
@@ -102,7 +102,7 @@ const styles = `
 }
 .md-wishlist-content h2 {
   margin:8px 0;
-  color:#172033;
+  color:var(--text-primary);
   font-size:16px;
   font-weight:800;
   line-height:1.4;
@@ -122,13 +122,13 @@ const styles = `
   min-height:43px;
   border-radius:9px;
   background:var(--wishlist-primary);
-  color:#fff;
+  color:var(--text-inverse);
   font-size:13px;
   font-weight:800;
   text-decoration:none;
 }
 .md-wishlist-view:hover {
-  color:#fff;
+  color:var(--text-inverse);
   opacity:.92;
 }
 .md-wishlist-empty {
@@ -138,9 +138,9 @@ const styles = `
   justify-content:center;
   min-height:380px;
   padding:35px 20px;
-  border:1px solid #e7ebf2;
+  border:1px solid var(--border);
   border-radius:18px;
-  background:#fff;
+  background:var(--surface);
   text-align:center;
 }
 .md-wishlist-empty-icon {
@@ -156,14 +156,14 @@ const styles = `
 }
 .md-wishlist-empty h2 {
   margin:0 0 9px;
-  color:#172033;
+  color:var(--text-primary);
   font-size:23px;
   font-weight:850;
 }
 .md-wishlist-empty p {
   max-width:420px;
   margin:0 0 22px;
-  color:#7b8798;
+  color:var(--text-muted);
   font-size:14px;
   line-height:1.7;
 }
@@ -174,12 +174,12 @@ const styles = `
   padding:12px 18px;
   border-radius:9px;
   background:var(--wishlist-primary);
-  color:#fff;
+  color:var(--text-inverse);
   font-size:13px;
   font-weight:800;
   text-decoration:none;
 }
-.md-wishlist-shop:hover { color:#fff; opacity:.92; }
+.md-wishlist-shop:hover { color:var(--text-inverse); opacity:.92; }
 @media(max-width:850px) {
   .md-wishlist-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
@@ -268,7 +268,7 @@ export default function Wishlist() {
     window.dispatchEvent(new Event("mydukaWishlistUpdated"));
   };
 
-  const primaryColor = "#635bff";
+  const primaryColor = "var(--primary)";
 
   return (
     <main

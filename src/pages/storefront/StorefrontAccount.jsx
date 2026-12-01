@@ -72,12 +72,12 @@ const EMPTY_ADDRESS = {
 const styles = `
 .md-account {
   --acct-primary: var(--primary);
-  --acct-text: #172033;
+  --acct-text: var(--text-primary);
   --acct-muted: #667085;
   --acct-border: #e4e7ec;
   min-height: 80vh;
   padding: 32px 16px 70px;
-  background: #f8fafc;
+  background: var(--surface-secondary);
   color: var(--acct-text);
 }
 .md-account-inner { width: min(860px, 100%); margin: auto; }
@@ -90,21 +90,21 @@ const styles = `
 .md-account h1 { margin: 0 0 4px; font-size: 28px; font-weight: 850; letter-spacing: -.8px; }
 .md-account-sub { margin: 0 0 22px; color: var(--acct-muted); font-size: 14px; }
 .md-account-card {
-  background: #fff; border: 1px solid var(--acct-border);
+  background: var(--surface); border: 1px solid var(--acct-border);
   border-radius: 14px; padding: 22px;
 }
 .md-account-tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
 .md-account-tab {
-  border: 1px solid var(--acct-border); background: #fff; color: var(--acct-muted);
+  border: 1px solid var(--acct-border); background: var(--surface); color: var(--acct-muted);
   border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 750; cursor: pointer;
 }
 .md-account-tab[aria-selected="true"] {
-  background: var(--acct-primary); border-color: var(--acct-primary); color: #fff;
+  background: var(--acct-primary); border-color: var(--acct-primary); color: var(--text-inverse);
 }
 .md-account label { display: block; margin: 0 0 5px; font-size: 12px; font-weight: 750; }
 .md-account input, .md-account textarea {
   width: 100%; border: 1px solid #d0d5dd; border-radius: 9px;
-  padding: 10px 12px; font: inherit; font-size: 14px; background: #fff;
+  padding: 10px 12px; font: inherit; font-size: 14px; background: var(--surface);
 }
 .md-account input:focus, .md-account textarea:focus {
   outline: 2px solid color-mix(in srgb, var(--acct-primary) 35%, transparent);
@@ -118,21 +118,21 @@ const styles = `
 .md-account-link { background: none; border: 0; padding: 0; color: var(--acct-primary); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .md-account-button {
   border: 0; border-radius: 10px; padding: 11px 18px; background: var(--acct-primary);
-  color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+  color: var(--text-inverse); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
 }
 .md-account-button:disabled { opacity: .6; cursor: not-allowed; }
 .md-account-button.secondary {
-  background: #fff; color: var(--acct-text); border: 1px solid #d0d5dd;
+  background: var(--surface); color: var(--acct-text); border: 1px solid #d0d5dd;
 }
 .md-account-button.link {
   background: none; color: var(--acct-primary); padding: 4px 6px; font-weight: 750;
 }
-.md-account-button.danger { background: none; color: #b42318; padding: 4px 6px; font-weight: 750; }
+.md-account-button.danger { background: none; color: var(--danger); padding: 4px 6px; font-weight: 750; }
 .md-account-alert {
   margin-bottom: 16px; padding: 11px 13px; border-radius: 9px; font-size: 13px;
 }
-.md-account-alert.error { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
-.md-account-alert.success { background: #ecfdf3; color: #067647; border: 1px solid #abefc6; }
+.md-account-alert.error { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-bg); }
+.md-account-alert.success { background: var(--success-bg); color: #067647; border: 1px solid #abefc6; }
 .md-account-row {
   display: flex; justify-content: space-between; align-items: flex-start;
   gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--acct-border);

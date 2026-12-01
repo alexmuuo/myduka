@@ -36,11 +36,11 @@ const readableSlug = (slug = "") =>
 const styles = `
 .md-checkout {
   --checkout-primary: var(--primary);
-  --checkout-bg: #f6f7fb;
-  --checkout-surface: #ffffff;
-  --checkout-text: #172033;
+  --checkout-bg: var(--background);
+  --checkout-surface: var(--surface);
+  --checkout-text: var(--text-primary);
   --checkout-muted: #778397;
-  --checkout-border: #e7eaf0;
+  --checkout-border: var(--border);
   min-height: 80vh;
   padding: 38px 18px 75px;
   background: var(--checkout-bg);
@@ -175,7 +175,7 @@ const styles = `
   flex: 0 0 40px;
   place-items: center;
   border-radius: 10px;
-  background: #f0efff;
+  background: var(--primary-light);
   color: var(--checkout-primary);
   font-size: 17px;
 }
@@ -533,7 +533,7 @@ const styles = `
   margin: 0 auto 18px;
   place-items: center;
   border-radius: 19px;
-  background: #f0efff;
+  background: var(--primary-light);
   color: var(--checkout-primary);
   font-size: 30px;
 }

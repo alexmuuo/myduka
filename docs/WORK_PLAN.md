@@ -27,8 +27,8 @@ Goal: every area has exactly one header, and no platform page shows shop UI.
 ## Phase 2: Theme foundation (M)
 - [ ] 2.1 Extend `theme.css` with what pages are missing: `--on-primary` (text on brand), `--overlay`, `--radius-sm/md/lg`, `--space-*`, `--font-heading`/`--font-body` (Inter only), chart/status palette.
 - [ ] 2.2 Move the shared primitives out of per-page `<style>` blocks into `theme.css` or one `components.css`: button (primary, secondary, danger, ghost), card, table, badge, input/select/textarea, modal, page header, empty state, notice banner (`info`, `success`, `warning`, `danger`), loading spinner (indigo, not Bootstrap green).
-- [ ] 2.3 Add `scripts/check_theme.py` (or an ESLint/stylelint rule): **fail CI on any new hex or `rgb()` literal outside `theme.css`**, with an allow-list file listing current offenders so the number can only go down.
-- [ ] 2.4 Delete the unused `hm-*` block and the `--md-*` compatibility layer once pages stop using it.
+- [x] 2.3 Add `scripts/check_theme.py` (or an ESLint/stylelint rule): **fail CI on any new hex or `rgb()` literal outside `theme.css`**, with an allow-list file listing current offenders so the number can only go down.
+- [x] 2.4 Delete the unused `hm-*` block and the `--md-*` compatibility layer once pages stop using it.
 - **Acceptance:** the checker runs in CI; primitives documented in a short `docs/DESIGN_SYSTEM.md` (token table and one example per component).
 
 ## Phase 3: Page migration to tokens (L, in this order)
@@ -122,3 +122,4 @@ Checkpoints for the owner: after Phase 1 (navigation), after 3.3 (storefront), a
 
 - 2026-12-01: Phase 1 and 4 done; F1 to F7 (read-only) wired. New backend routes: `/inventory/movements`, `/payments`, `/subscription` (PR #18, CI green). Not verified: nothing viewed in a browser; ESLint and `npm run build` ran only in CI. Remaining: F8 deliveries, Phase 2/3 theme migration, CI lint and `--strict`, Phase 7 tests.
 - 2026-12-01: F8 Deliveries now lists delivery-type online orders and advances them (ready, dispatch, delivered) through the existing order status endpoint. Driver assignment still needs a DECIDE.
+- 2026-12-01: Theme codemod (`scripts/migrate_theme_colors.py`) moved about 1,200 hard-coded colours to tokens across 42 files; `scripts/check_theme.py` plus `theme_allowlist.json` now fail CI when colours grow (173 left in 35 files, mostly storefront cart/checkout, super admin login, status colours without a token). App.css pruned from 1,100 lines of unused legacy rules to the live ones. Not verified visually in light or dark.

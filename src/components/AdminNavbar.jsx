@@ -527,7 +527,7 @@ function AdminNavbar() {
           border-radius: 11px;
 
           background: var(--primary);
-          color: #fff;
+          color: var(--text-inverse);
 
           font-size: 17px;
         }
@@ -742,7 +742,7 @@ function AdminNavbar() {
           border-radius: 5px;
 
           background: rgba(34, 197, 94, 0.12);
-          color: #16a34a;
+          color: var(--success);
 
           font-size: 9px;
           font-weight: 800;
@@ -763,7 +763,7 @@ function AdminNavbar() {
           border-radius: 20px;
 
           background: var(--danger);
-          color: #fff;
+          color: var(--text-inverse);
 
           font-size: 10px;
           font-weight: 800;

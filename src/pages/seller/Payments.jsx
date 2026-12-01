@@ -77,7 +77,7 @@ const styles = `
   max-width: 1500px;
   margin: 0 auto;
   padding: 24px;
-  color: var(--text-primary, #172033);
+  color: var(--text-primary);
 }
 .md-payments * { box-sizing: border-box; }
 .md-payments button,
@@ -101,7 +101,7 @@ const styles = `
 }
 .md-payments .mp-subtitle {
   margin: 0;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 14px;
 }
 .md-payments .mp-preview {
@@ -121,15 +121,15 @@ const styles = `
   align-items: center;
   gap: 7px;
   padding: 10px 14px;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1px solid var(--border-color);
   border-radius: 9px;
-  background: var(--card-bg, #fff);
-  color: var(--text-primary, #172033);
+  background: var(--card-bg);
+  color: var(--text-primary);
   font-weight: 650;
 }
 .md-payments .mp-primary {
-  background: var(--primary-color, #635bff);
-  border-color: var(--primary-color, #635bff);
+  background: var(--primary-color);
+  border-color: var(--primary-color);
   color: white;
 }
 .md-payments .mp-danger { color: var(--danger); }
@@ -146,13 +146,13 @@ const styles = `
 }
 .md-payments .mp-stat {
   padding: 17px;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
-  background: var(--card-bg, #fff);
+  background: var(--card-bg);
   min-width: 0;
 }
 .md-payments .mp-stat-label {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 .md-payments .mp-stat-value {
@@ -163,14 +163,14 @@ const styles = `
 }
 .md-payments .mp-stat-note {
   margin-top: 5px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
 }
 
 .md-payments .mp-tabs {
   display: flex;
   gap: 7px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
   margin-bottom: 20px;
   overflow-x: auto;
 }
@@ -179,13 +179,13 @@ const styles = `
   border-bottom: 2px solid transparent;
   padding: 12px 16px;
   background: transparent;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   white-space: nowrap;
   font-weight: 650;
 }
 .md-payments .mp-tab.active {
-  color: var(--primary-color, #635bff);
-  border-bottom-color: var(--primary-color, #635bff);
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
 }
 
 .md-payments .mp-toolbar {
@@ -200,25 +200,25 @@ const styles = `
   width: 100%;
   min-width: 0;
   padding: 10px 11px;
-  border: 1px solid var(--border-color, #cbd5e1);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   outline: none;
-  background: var(--input-bg, var(--card-bg, #fff));
-  color: var(--text-primary, #172033);
+  background: var(--input-bg, var(--card-bg));
+  color: var(--text-primary);
 }
 .md-payments .mp-input:focus,
 .md-payments .mp-select:focus,
 .md-payments .mp-textarea:focus {
-  border-color: var(--primary-color, #635bff);
+  border-color: var(--primary-color);
 }
 .md-payments .mp-search { flex: 1 1 260px; }
 .md-payments .mp-filter { flex: 0 1 180px; }
 
 .md-payments .mp-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
-  background: var(--card-bg, #fff);
+  background: var(--card-bg);
 }
 .md-payments table {
   width: 100%;
@@ -228,13 +228,13 @@ const styles = `
 .md-payments th,
 .md-payments td {
   padding: 14px 15px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
   text-align: left;
   font-size: 13px;
 }
 .md-payments th {
-  background: var(--surface-bg, #f8fafc);
-  color: var(--text-secondary, #64748b);
+  background: var(--surface-bg);
+  color: var(--text-secondary);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -242,7 +242,7 @@ const styles = `
 .md-payments .mp-reference { font-weight: 700; }
 .md-payments .mp-muted {
   margin-top: 3px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
 }
 .md-payments .mp-amount { font-weight: 750; white-space: nowrap; }
@@ -270,7 +270,7 @@ const styles = `
 .md-payments .mp-empty p {
   max-width: 430px;
   margin: 0 auto 17px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -282,9 +282,9 @@ const styles = `
 }
 .md-payments .mp-method-card {
   padding: 19px;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
-  background: var(--card-bg, #fff);
+  background: var(--card-bg);
 }
 .md-payments .mp-method-top {
   display: flex;
@@ -307,7 +307,7 @@ const styles = `
 }
 .md-payments .mp-method-card p {
   margin: 0;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -315,7 +315,7 @@ const styles = `
   margin-top: 15px;
   padding: 11px;
   border-radius: 8px;
-  background: var(--surface-bg, #f8fafc);
+  background: var(--surface-bg);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -341,7 +341,7 @@ const styles = `
   position: absolute;
   inset: 0;
   border-radius: 20px;
-  background: #cbd5e1;
+  background: var(--border-strong);
   transition: .2s;
 }
 .md-payments .mp-slider::before {
@@ -356,7 +356,7 @@ const styles = `
   transition: .2s;
 }
 .md-payments .mp-switch input:checked + .mp-slider {
-  background: #16a34a;
+  background: var(--success);
 }
 .md-payments .mp-switch input:checked + .mp-slider::before {
   transform: translateX(19px);
@@ -371,7 +371,7 @@ const styles = `
   align-items: center;
   padding: 18px;
   overflow-y: auto;
-  background: rgba(15,23,42,.55);
+  background: var(--overlay);
 }
 .md-payments .mp-modal {
   width: 100%;
@@ -380,8 +380,8 @@ const styles = `
   overflow-y: auto;
   padding: 22px;
   border-radius: 14px;
-  background: var(--card-bg, #fff);
-  color: var(--text-primary, #172033);
+  background: var(--card-bg);
+  color: var(--text-primary);
   box-shadow: 0 20px 60px rgba(0,0,0,.2);
 }
 .md-payments .mp-modal-header {
@@ -413,7 +413,7 @@ const styles = `
   font-weight: 700;
 }
 .md-payments .mp-field small {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
 }
 .md-payments .mp-full { grid-column: 1 / -1; }
@@ -430,7 +430,7 @@ const styles = `
   gap: 15px;
 }
 .md-payments .mp-detail-label {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
   margin-bottom: 5px;
 }
@@ -443,7 +443,7 @@ const styles = `
   margin-top: 16px;
   padding: 11px;
   border-radius: 8px;
-  background: var(--surface-bg, #f8fafc);
+  background: var(--surface-bg);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1100,7 +1100,7 @@ export default function Payments() {
             </div>
 
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 12, color: "var(--text-secondary, #64748b)" }}>
+              <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                 Payment amount
               </div>
               <div style={{ fontSize: 27, fontWeight: 800, marginTop: 5 }}>

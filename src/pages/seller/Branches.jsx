@@ -272,7 +272,7 @@ const styles = `
 .mb-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15,23,42,.55);
+  background: var(--overlay);
   z-index: 1000;
   display: flex;
   justify-content: center;

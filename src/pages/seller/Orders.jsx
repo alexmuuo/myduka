@@ -403,7 +403,7 @@ export default function Orders() {
         .md-orders-page {
           width: 100%;
           min-width: 0;
-          color: var(--text-primary, #172033);
+          color: var(--text-primary);
           padding: 4px 0 30px;
         }
 
@@ -430,7 +430,7 @@ export default function Orders() {
           margin: 7px 0 0;
           font-size: 13px;
           line-height: 1.6;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-orders-actions {
@@ -440,7 +440,7 @@ export default function Orders() {
 
         .md-orders-help {
           margin: 0 0 10px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           line-height: 1.6;
         }
@@ -452,18 +452,18 @@ export default function Orders() {
           gap: 8px;
           min-height: 40px;
           padding: 9px 14px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           font-size: 12px;
           font-weight: 650;
           cursor: pointer;
         }
 
         .md-orders-btn:hover:not(:disabled) {
-          border-color: var(--primary-color, #635bff);
-          color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
+          color: var(--primary-color);
         }
 
         .md-orders-btn:disabled {
@@ -472,13 +472,13 @@ export default function Orders() {
         }
 
         .md-orders-btn-primary {
-          background: var(--primary-color, #635bff);
-          border-color: var(--primary-color, #635bff);
+          background: var(--primary-color);
+          border-color: var(--primary-color);
           color: white;
         }
 
         .md-orders-btn-primary:hover:not(:disabled) {
-          background: var(--primary-hover, #5148e5);
+          background: var(--primary-hover);
           color: white;
         }
 
@@ -503,15 +503,15 @@ export default function Orders() {
 
         .md-orders-preview p {
           margin: 0;
-          color: #1d4ed8;
+          color: var(--info);
         }
 
         .md-orders-notice {
           margin-bottom: 15px;
           padding: 11px 14px;
           border-radius: 9px;
-          background: #ecfdf5;
-          color: #047857;
+          background: var(--success-bg);
+          color: var(--success);
           border: 1px solid #a7f3d0;
           font-size: 12px;
         }
@@ -526,8 +526,8 @@ export default function Orders() {
         .md-orders-stat {
           min-width: 0;
           padding: 17px;
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
         }
 
@@ -540,7 +540,7 @@ export default function Orders() {
         }
 
         .md-orders-stat-label {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           font-weight: 550;
         }
@@ -551,8 +551,8 @@ export default function Orders() {
           display: grid;
           place-items: center;
           border-radius: 9px;
-          background: var(--hover-bg, #f1f5f9);
-          color: var(--primary-color, #635bff);
+          background: var(--hover-bg, var(--surface-hover));
+          color: var(--primary-color);
         }
 
         .md-orders-stat-value {
@@ -562,7 +562,7 @@ export default function Orders() {
 
         .md-orders-stat-note {
           margin-top: 5px;
-          color: var(--text-secondary, #94a3b8);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -587,7 +587,7 @@ export default function Orders() {
           left: 12px;
           top: 50%;
           transform: translateY(-50%);
-          color: var(--text-secondary, #94a3b8);
+          color: var(--text-secondary);
         }
 
         .md-orders-input,
@@ -595,10 +595,10 @@ export default function Orders() {
           width: 100%;
           min-height: 41px;
           padding: 9px 11px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
-          background: var(--input-bg, var(--card-bg, #fff));
-          color: var(--text-primary, #172033);
+          background: var(--input-bg, var(--card-bg));
+          color: var(--text-primary);
           font-size: 12px;
           outline: none;
         }
@@ -609,7 +609,7 @@ export default function Orders() {
 
         .md-orders-input:focus,
         .md-orders-select:focus {
-          border-color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
         }
 
@@ -631,24 +631,24 @@ export default function Orders() {
           gap: 12px;
           padding: 15px;
           margin-bottom: 14px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 11px;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-orders-filter-field label {
           display: block;
           margin-bottom: 6px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
           font-weight: 650;
         }
 
         .md-orders-table-card {
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
           overflow: hidden;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-orders-table-heading {
@@ -657,7 +657,7 @@ export default function Orders() {
           justify-content: space-between;
           gap: 12px;
           padding: 17px 18px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .md-orders-table-heading h3 {
@@ -668,7 +668,7 @@ export default function Orders() {
 
         .md-orders-table-heading span {
           font-size: 11px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-orders-table-wrap {
@@ -685,8 +685,8 @@ export default function Orders() {
 
         .md-orders-table th {
           padding: 12px 15px;
-          background: var(--table-header-bg, var(--hover-bg, #f8fafc));
-          color: var(--text-secondary, #64748b);
+          background: var(--table-header-bg, var(--hover-bg, var(--surface-secondary)));
+          color: var(--text-secondary);
           font-size: 10px;
           font-weight: 700;
           letter-spacing: .5px;
@@ -696,17 +696,17 @@ export default function Orders() {
 
         .md-orders-table td {
           padding: 14px 15px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           font-size: 12px;
           white-space: nowrap;
         }
 
         .md-orders-table tbody tr:hover {
-          background: var(--hover-bg, #f8fafc);
+          background: var(--hover-bg, var(--surface-secondary));
         }
 
         .md-orders-number {
-          color: var(--primary-color, #635bff);
+          color: var(--primary-color);
           font-weight: 700;
         }
 
@@ -716,7 +716,7 @@ export default function Orders() {
 
         .md-orders-muted {
           margin-top: 4px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -746,19 +746,19 @@ export default function Orders() {
 
         .md-orders-status-pending,
         .md-orders-payment-pending {
-          color: #a16207;
-          background: #fef3c7;
+          color: var(--warning);
+          background: var(--warning-bg);
         }
 
         .md-orders-status-confirmed,
         .md-orders-status-processing {
-          color: #1d4ed8;
-          background: #dbeafe;
+          color: var(--info);
+          background: var(--info-bg);
         }
 
         .md-orders-status-ready {
-          color: #7e22ce;
-          background: #f3e8ff;
+          color: var(--primary);
+          background: var(--primary-light);
         }
 
         .md-orders-status-dispatched {
@@ -768,19 +768,19 @@ export default function Orders() {
 
         .md-orders-status-delivered,
         .md-orders-payment-paid {
-          color: #15803d;
-          background: #dcfce7;
+          color: var(--success);
+          background: var(--success-bg);
         }
 
         .md-orders-status-cancelled,
         .md-orders-payment-refunded {
-          color: #b91c1c;
-          background: #fee2e2;
+          color: var(--danger);
+          background: var(--danger-bg);
         }
 
         .md-orders-payment-partially_paid {
-          color: #1d4ed8;
-          background: #dbeafe;
+          color: var(--info);
+          background: var(--info-bg);
         }
 
         .md-orders-icon-btn {
@@ -788,16 +788,16 @@ export default function Orders() {
           height: 32px;
           display: grid;
           place-items: center;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 8px;
           background: transparent;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           cursor: pointer;
         }
 
         .md-orders-icon-btn:hover {
-          color: var(--primary-color, #635bff);
-          border-color: var(--primary-color, #635bff);
+          color: var(--primary-color);
+          border-color: var(--primary-color);
         }
 
         .md-orders-empty {
@@ -812,8 +812,8 @@ export default function Orders() {
           place-items: center;
           margin: 0 auto 14px;
           border-radius: 15px;
-          background: var(--hover-bg, #f1f5f9);
-          color: var(--text-secondary, #64748b);
+          background: var(--hover-bg, var(--surface-hover));
+          color: var(--text-secondary);
         }
 
         .md-orders-empty h3 {
@@ -824,7 +824,7 @@ export default function Orders() {
         .md-orders-empty p {
           max-width: 370px;
           margin: 0 auto;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           line-height: 1.6;
         }
@@ -833,8 +833,8 @@ export default function Orders() {
           display: flex;
           justify-content: space-between;
           padding: 13px 17px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
-          color: var(--text-secondary, #64748b);
+          border-top: 1px solid var(--border-color);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -846,7 +846,7 @@ export default function Orders() {
           align-items: center;
           justify-content: center;
           padding: 16px;
-          background: rgba(15,23,42,.55);
+          background: var(--overlay);
         }
 
         .md-orders-modal {
@@ -855,8 +855,8 @@ export default function Orders() {
           max-height: 90vh;
           overflow-y: auto;
           border-radius: 15px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           box-shadow: 0 20px 60px rgba(0,0,0,.2);
         }
 
@@ -866,7 +866,7 @@ export default function Orders() {
           align-items: flex-start;
           gap: 12px;
           padding: 19px 21px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .md-orders-modal-header h3 {
@@ -876,7 +876,7 @@ export default function Orders() {
 
         .md-orders-modal-header p {
           margin: 5px 0 0;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -892,7 +892,7 @@ export default function Orders() {
 
         .md-orders-detail-label {
           margin-bottom: 5px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 10px;
         }
 
@@ -905,7 +905,7 @@ export default function Orders() {
         .md-orders-modal-section {
           margin-top: 20px;
           padding-top: 17px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
         }
 
         .md-orders-modal-section h4 {
@@ -924,7 +924,7 @@ export default function Orders() {
         .md-orders-line-total {
           margin-top: 7px;
           padding-top: 13px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           font-size: 14px;
           font-weight: 750;
         }
@@ -1431,7 +1431,7 @@ export default function Orders() {
                       margin: 0,
                       fontSize: 12,
                       lineHeight: 1.6,
-                      color: "var(--text-secondary, #64748b)",
+                      color: "var(--text-secondary)",
                     }}
                   >
                     {selectedOrder.notes}
@@ -1469,7 +1469,7 @@ export default function Orders() {
                 )}
 
                 {pageError && (
-                  <p className="md-orders-help" role="alert" style={{ color: "#b91c1c" }}>
+                  <p className="md-orders-help" role="alert" style={{ color: "var(--danger)" }}>
                     {pageError}
                   </p>
                 )}

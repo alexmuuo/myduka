@@ -444,7 +444,7 @@ export default function Sales() {
     <div className="md-sales-page">
       <style>{`
         .md-sales-page {
-          color: var(--text-primary, #172033);
+          color: var(--text-primary);
           width: 100%;
           min-width: 0;
           padding: 4px 0 30px;
@@ -470,7 +470,7 @@ export default function Sales() {
         }
 
         .md-sales-subtitle {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 13px;
           margin: 7px 0 0;
           line-height: 1.6;
@@ -488,12 +488,12 @@ export default function Sales() {
           align-items: center;
           justify-content: center;
           gap: 8px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
           padding: 10px 14px;
           min-height: 40px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           font-size: 12px;
           font-weight: 650;
           cursor: pointer;
@@ -501,8 +501,8 @@ export default function Sales() {
         }
 
         .md-sales-btn:hover:not(:disabled) {
-          border-color: var(--primary-color, #635bff);
-          color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
+          color: var(--primary-color);
         }
 
         .md-sales-btn:disabled {
@@ -511,14 +511,14 @@ export default function Sales() {
         }
 
         .md-sales-btn-primary {
-          background: var(--primary-color, #635bff);
-          color: #fff;
-          border-color: var(--primary-color, #635bff);
+          background: var(--primary-color);
+          color: var(--text-inverse);
+          border-color: var(--primary-color);
         }
 
         .md-sales-btn-primary:hover:not(:disabled) {
-          background: var(--primary-hover, #5148e5);
-          color: #fff;
+          background: var(--primary-hover);
+          color: var(--text-inverse);
         }
 
         .md-sales-notice {
@@ -560,8 +560,8 @@ export default function Sales() {
 
         .md-sales-stat {
           padding: 17px;
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
           min-width: 0;
         }
@@ -576,7 +576,7 @@ export default function Sales() {
 
         .md-sales-stat-label {
           font-size: 12px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-weight: 550;
         }
 
@@ -586,8 +586,8 @@ export default function Sales() {
           display: grid;
           place-items: center;
           border-radius: 9px;
-          background: var(--hover-bg, #f1f5f9);
-          color: var(--primary-color, #635bff);
+          background: var(--hover-bg, var(--surface-hover));
+          color: var(--primary-color);
         }
 
         .md-sales-stat-value {
@@ -598,7 +598,7 @@ export default function Sales() {
         }
 
         .md-sales-stat-note {
-          color: var(--text-secondary, #94a3b8);
+          color: var(--text-secondary);
           font-size: 11px;
           margin-top: 5px;
         }
@@ -624,18 +624,18 @@ export default function Sales() {
           top: 50%;
           left: 12px;
           transform: translateY(-50%);
-          color: var(--text-secondary, #94a3b8);
+          color: var(--text-secondary);
         }
 
         .md-sales-input,
         .md-sales-select {
           width: 100%;
           min-height: 41px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
           padding: 9px 11px;
-          background: var(--input-bg, var(--card-bg, #fff));
-          color: var(--text-primary, #172033);
+          background: var(--input-bg, var(--card-bg));
+          color: var(--text-primary);
           font-size: 12px;
           outline: none;
         }
@@ -646,7 +646,7 @@ export default function Sales() {
 
         .md-sales-input:focus,
         .md-sales-select:focus {
-          border-color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.09);
         }
 
@@ -669,8 +669,8 @@ export default function Sales() {
           flex-wrap: wrap;
           padding: 15px;
           margin-bottom: 14px;
-          border: 1px solid var(--border-color, #e2e8f0);
-          background: var(--card-bg, #fff);
+          border: 1px solid var(--border-color);
+          background: var(--card-bg);
           border-radius: 11px;
         }
 
@@ -683,15 +683,15 @@ export default function Sales() {
           display: block;
           font-size: 11px;
           font-weight: 650;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           margin-bottom: 6px;
         }
 
         .md-sales-table-card {
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
           overflow: hidden;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-sales-table-heading {
@@ -700,7 +700,7 @@ export default function Sales() {
           justify-content: space-between;
           align-items: center;
           gap: 12px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .md-sales-table-heading h3 {
@@ -711,7 +711,7 @@ export default function Sales() {
 
         .md-sales-table-heading span {
           font-size: 11px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-sales-table-wrap {
@@ -727,8 +727,8 @@ export default function Sales() {
         }
 
         .md-sales-table th {
-          background: var(--table-header-bg, var(--hover-bg, #f8fafc));
-          color: var(--text-secondary, #64748b);
+          background: var(--table-header-bg, var(--hover-bg, var(--surface-secondary)));
+          color: var(--text-secondary);
           padding: 12px 15px;
           font-size: 10px;
           text-transform: uppercase;
@@ -739,18 +739,18 @@ export default function Sales() {
 
         .md-sales-table td {
           padding: 14px 15px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           font-size: 12px;
           white-space: nowrap;
         }
 
         .md-sales-table tbody tr:hover {
-          background: var(--hover-bg, #f8fafc);
+          background: var(--hover-bg, var(--surface-secondary));
         }
 
         .md-sales-sale-number {
           font-weight: 700;
-          color: var(--primary-color, #635bff);
+          color: var(--primary-color);
         }
 
         .md-sales-customer {
@@ -758,7 +758,7 @@ export default function Sales() {
         }
 
         .md-sales-muted {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
           margin-top: 4px;
         }
@@ -789,29 +789,29 @@ export default function Sales() {
 
         .md-sales-status-paid,
         .md-sales-status-completed {
-          color: #15803d;
-          background: #dcfce7;
+          color: var(--success);
+          background: var(--success-bg);
         }
 
         .md-sales-status-pending,
         .md-sales-status-processing {
-          color: #a16207;
-          background: #fef3c7;
+          color: var(--warning);
+          background: var(--warning-bg);
         }
 
         .md-sales-status-partially_paid {
-          color: #1d4ed8;
-          background: #dbeafe;
+          color: var(--info);
+          background: var(--info-bg);
         }
 
         .md-sales-status-refunded {
-          color: #7e22ce;
-          background: #f3e8ff;
+          color: var(--primary);
+          background: var(--primary-light);
         }
 
         .md-sales-status-cancelled {
-          color: #b91c1c;
-          background: #fee2e2;
+          color: var(--danger);
+          background: var(--danger-bg);
         }
 
         .md-sales-channel-online {
@@ -825,9 +825,9 @@ export default function Sales() {
         }
 
         .md-sales-icon-btn {
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           background: transparent;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           width: 32px;
           height: 32px;
           border-radius: 8px;
@@ -837,8 +837,8 @@ export default function Sales() {
         }
 
         .md-sales-icon-btn:hover {
-          color: var(--primary-color, #635bff);
-          border-color: var(--primary-color, #635bff);
+          color: var(--primary-color);
+          border-color: var(--primary-color);
         }
 
         .md-sales-empty {
@@ -853,8 +853,8 @@ export default function Sales() {
           place-items: center;
           margin: 0 auto 14px;
           border-radius: 15px;
-          color: var(--text-secondary, #64748b);
-          background: var(--hover-bg, #f1f5f9);
+          color: var(--text-secondary);
+          background: var(--hover-bg, var(--surface-hover));
         }
 
         .md-sales-empty h3 {
@@ -867,7 +867,7 @@ export default function Sales() {
           max-width: 360px;
           font-size: 12px;
           line-height: 1.6;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-sales-pagination {
@@ -875,8 +875,8 @@ export default function Sales() {
           justify-content: space-between;
           align-items: center;
           padding: 13px 17px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
-          color: var(--text-secondary, #64748b);
+          border-top: 1px solid var(--border-color);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -884,7 +884,7 @@ export default function Sales() {
           position: fixed;
           inset: 0;
           z-index: 1000;
-          background: rgba(15, 23, 42, 0.55);
+          background: var(--overlay);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -897,8 +897,8 @@ export default function Sales() {
           max-height: 90vh;
           overflow-y: auto;
           border-radius: 15px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           box-shadow: 0 20px 60px rgba(0,0,0,0.2);
         }
 
@@ -907,7 +907,7 @@ export default function Sales() {
           justify-content: space-between;
           align-items: flex-start;
           padding: 19px 21px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .md-sales-modal-header h3 {
@@ -917,7 +917,7 @@ export default function Sales() {
 
         .md-sales-modal-header p {
           margin: 5px 0 0;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -933,7 +933,7 @@ export default function Sales() {
         }
 
         .md-sales-detail-label {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 10px;
           margin-bottom: 5px;
         }
@@ -945,7 +945,7 @@ export default function Sales() {
         }
 
         .md-sales-modal-section {
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           padding-top: 17px;
           margin-top: 17px;
         }
@@ -964,7 +964,7 @@ export default function Sales() {
         }
 
         .md-sales-line-total {
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           padding-top: 13px;
           margin-top: 7px;
           font-weight: 750;
@@ -1214,7 +1214,7 @@ export default function Sales() {
             <Icon name="filter" size={15} />
             Dates
             {activeFilters && (
-              <span style={{ color: "var(--primary-color, #635bff)" }}>
+              <span style={{ color: "var(--primary-color)" }}>
                 •
               </span>
             )}
@@ -1529,7 +1529,7 @@ export default function Sales() {
                       margin: 0,
                       fontSize: 12,
                       lineHeight: 1.6,
-                      color: "var(--text-secondary, #64748b)",
+                      color: "var(--text-secondary)",
                     }}
                   >
                     {selectedSale.notes}

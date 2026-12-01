@@ -3,51 +3,51 @@ import api from "../../api/api";
 import OnlineShopSettings from "./OnlineShopSettings";
 
 const styles = `
-.md-settings{width:100%;padding-bottom:30px;color:var(--text-primary,#172033)}
+.md-settings{width:100%;padding-bottom:30px;color:var(--text-primary)}
 .md-settings *{box-sizing:border-box}
 .md-settings .settings-header{margin-bottom:24px}
 .md-settings .settings-header h1{font-size:25px;font-weight:750;margin:0 0 7px}
-.md-settings .settings-header p{color:var(--text-secondary,#64748b);font-size:14px;margin:0}
+.md-settings .settings-header p{color:var(--text-secondary);font-size:14px;margin:0}
 .md-settings .settings-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
-.md-settings .settings-nav{background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:13px;padding:8px;position:sticky;top:15px}
-.md-settings .settings-nav button{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:12px;border:0;border-radius:9px;background:transparent;color:var(--text-secondary,#64748b);cursor:pointer;font-size:12px;font-weight:650}
-.md-settings .settings-nav button.active{background:var(--surface-secondary,#f1f5f9);color:var(--text-primary,#172033)}
-.md-settings .settings-nav button:hover{background:var(--surface-secondary,#f8fafc)}
+.md-settings .settings-nav{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:8px;position:sticky;top:15px}
+.md-settings .settings-nav button{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:12px;border:0;border-radius:9px;background:transparent;color:var(--text-secondary);cursor:pointer;font-size:12px;font-weight:650}
+.md-settings .settings-nav button.active{background:var(--surface-secondary);color:var(--text-primary)}
+.md-settings .settings-nav button:hover{background:var(--surface-secondary)}
 .md-settings .nav-icon{font-size:16px;width:20px;text-align:center}
 .md-settings .settings-content{min-width:0}
-.md-settings .settings-panel{background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:14px;margin-bottom:18px;overflow:hidden}
-.md-settings .panel-heading{padding:19px 20px;border-bottom:1px solid var(--border,#e2e8f0)}
+.md-settings .settings-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:18px;overflow:hidden}
+.md-settings .panel-heading{padding:19px 20px;border-bottom:1px solid var(--border)}
 .md-settings .panel-heading h2{font-size:15px;font-weight:750;margin:0 0 5px}
-.md-settings .panel-heading p{color:var(--text-secondary,#64748b);font-size:12px;margin:0;line-height:1.5}
+.md-settings .panel-heading p{color:var(--text-secondary);font-size:12px;margin:0;line-height:1.5}
 .md-settings .panel-body{padding:20px}
 .md-settings .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
 .md-settings .field{min-width:0}
 .md-settings .field.full{grid-column:1/-1}
-.md-settings label{display:block;color:var(--text-primary,#334155);font-size:12px;font-weight:650;margin-bottom:7px}
-.md-settings input,.md-settings select,.md-settings textarea{width:100%;border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:var(--text-primary,#172033);border-radius:9px;padding:11px 12px;font-size:13px;outline:none}
-.md-settings input:focus,.md-settings select:focus,.md-settings textarea:focus{border-color:var(--accent, #635bff);box-shadow:0 0 0 3px rgba(var(--primary-rgb), .10)}
+.md-settings label{display:block;color:var(--text-primary);font-size:12px;font-weight:650;margin-bottom:7px}
+.md-settings input,.md-settings select,.md-settings textarea{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);border-radius:9px;padding:11px 12px;font-size:13px;outline:none}
+.md-settings input:focus,.md-settings select:focus,.md-settings textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--primary-rgb), .10)}
 .md-settings input:disabled{opacity:.65;cursor:not-allowed}
-.md-settings .field-hint{font-size:11px;color:var(--text-secondary,#64748b);margin-top:6px;line-height:1.5}
-.md-settings .panel-footer{padding:15px 20px;border-top:1px solid var(--border,#e2e8f0);display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
-.md-settings .btn{border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:var(--text-primary,#172033);border-radius:9px;padding:10px 15px;font-size:12px;font-weight:650;cursor:pointer}
-.md-settings .btn-primary{border-color:var(--accent, #635bff);background:var(--accent, #635bff);color:white}
+.md-settings .field-hint{font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5}
+.md-settings .panel-footer{padding:15px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
+.md-settings .btn{border:1px solid var(--border);background:var(--surface);color:var(--text-primary);border-radius:9px;padding:10px 15px;font-size:12px;font-weight:650;cursor:pointer}
+.md-settings .btn-primary{border-color:var(--accent);background:var(--accent);color:white}
 .md-settings .btn:disabled{opacity:.5;cursor:not-allowed}
 .md-settings .message{padding:12px 15px;border-radius:9px;font-size:13px;line-height:1.5;margin-bottom:16px}
-.md-settings .message.error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
-.md-settings .message.success{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
-.md-settings .loading{padding:45px 20px;text-align:center;color:var(--text-secondary,#64748b)}
-.md-settings .status-label{font-size:11px;color:var(--text-secondary,#64748b);margin-top:5px}
-.md-settings .setting-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:15px 0;border-bottom:1px solid var(--border,#e2e8f0)}
+.md-settings .message.error{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-bg)}
+.md-settings .message.success{background:var(--success-bg);color:var(--success);border:1px solid #bbf7d0}
+.md-settings .loading{padding:45px 20px;text-align:center;color:var(--text-secondary)}
+.md-settings .status-label{font-size:11px;color:var(--text-secondary);margin-top:5px}
+.md-settings .setting-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:15px 0;border-bottom:1px solid var(--border)}
 .md-settings .setting-row:last-child{border-bottom:0}
 .md-settings .setting-row strong{display:block;font-size:13px;font-weight:650;margin-bottom:4px}
-.md-settings .setting-row small{display:block;font-size:11px;color:var(--text-secondary,#64748b);line-height:1.5}
+.md-settings .setting-row small{display:block;font-size:11px;color:var(--text-secondary);line-height:1.5}
 .md-settings .switch{position:relative;width:43px;height:24px;flex-shrink:0}
 .md-settings .switch input{opacity:0;width:0;height:0}
-.md-settings .switch span{position:absolute;inset:0;border-radius:30px;background:#cbd5e1;cursor:pointer;transition:.2s}
+.md-settings .switch span{position:absolute;inset:0;border-radius:30px;background:var(--border-strong);cursor:pointer;transition:.2s}
 .md-settings .switch span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
 .md-settings .switch input:checked+span{background:var(--primary)}
 .md-settings .switch input:checked+span:before{transform:translateX(19px)}
-.md-settings .empty-note{padding:15px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;color:var(--text-secondary,#64748b);font-size:12px;line-height:1.6}
+.md-settings .empty-note{padding:15px;border:1px dashed var(--border);border-radius:10px;color:var(--text-secondary);font-size:12px;line-height:1.6}
 @media(max-width:760px){.md-settings .settings-layout{grid-template-columns:1fr}.md-settings .settings-nav{position:static;display:flex;overflow-x:auto;gap:4px}.md-settings .settings-nav button{width:auto;flex-shrink:0;white-space:nowrap}}
 @media(max-width:520px){.md-settings .form-grid{grid-template-columns:1fr}.md-settings .field.full{grid-column:auto}.md-settings .panel-body{padding:15px}.md-settings .panel-heading{padding:16px}.md-settings .settings-header h1{font-size:22px}}
 `;
@@ -86,8 +86,8 @@ const DEFAULT_SETTINGS = {
     storeEmail: "",
     storePhone: "",
     storeDescription: "",
-    primaryColor: "#635bff",
-    secondaryColor: "#0f172a",
+    primaryColor: "var(--primary)",
+    secondaryColor: "var(--secondary)",
   },
   orders: {
     orderPrefix: "ORD",
@@ -630,7 +630,7 @@ export default function Settings() {
             type="text"
             value={store.primaryColor}
             onChange={(value) => updateSetting("store", "primaryColor", value)}
-            placeholder="#635bff"
+            placeholder="var(--primary)"
           />
 
           <Field
@@ -638,7 +638,7 @@ export default function Settings() {
             type="text"
             value={store.secondaryColor}
             onChange={(value) => updateSetting("store", "secondaryColor", value)}
-            placeholder="#0f172a"
+            placeholder="var(--secondary)"
           />
 
           <div className="field full">

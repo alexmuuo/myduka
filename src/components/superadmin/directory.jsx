@@ -91,10 +91,10 @@ export function LoadError({ error, onRetry }) {
 
 export const directoryStyles = `
 .sd-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.sd-search, .sd-select { padding: 10px 12px; border: 1px solid var(--border-strong, #d8dee9); border-radius: 10px; font: inherit; font-size: 13px; background: var(--surface, #fff); color: inherit; }
+.sd-search, .sd-select { padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; }
 .sd-search { flex: 1; min-width: 220px; }
-.sd-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--text-muted, #64748b); }
-.sd-count { margin: 12px 0 0; font-size: 12px; color: var(--text-muted, #64748b); }
+.sd-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+.sd-count { margin: 12px 0 0; font-size: 12px; color: var(--text-muted); }
 .sd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sd-chips .sa-tag { margin-left: 0; }
 `;

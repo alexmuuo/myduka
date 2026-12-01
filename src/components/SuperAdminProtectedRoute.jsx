@@ -113,8 +113,8 @@ function SuperAdminProtectedRoute() {
           justifyContent: "center",
           flexDirection: "column",
           gap: "15px",
-          background: "var(--background, #f5f7fb)",
-          color: "var(--text-secondary, #7b8495)",
+          background: "var(--background)",
+          color: "var(--text-secondary)",
           fontFamily: "inherit",
         }}
       >
@@ -122,8 +122,8 @@ function SuperAdminProtectedRoute() {
           style={{
             width: "38px",
             height: "38px",
-            border: "3px solid var(--border, #e5e7eb)",
-            borderTopColor: "#635bdb",
+            border: "3px solid var(--border)",
+            borderTopColor: "var(--primary-hover)",
             borderRadius: "50%",
             animation: "superAdminSpin 0.8s linear infinite",
           }}

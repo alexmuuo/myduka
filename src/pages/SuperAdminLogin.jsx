@@ -93,8 +93,8 @@ function SuperAdminLogin() {
           align-items: center;
           justify-content: center;
           padding: 25px;
-          background: var(--background, #f5f7fb);
-          color: var(--text-primary, #172033);
+          background: var(--background);
+          color: var(--text-primary);
           position: relative;
           overflow: hidden;
         }
@@ -142,8 +142,8 @@ function SuperAdminLogin() {
         }
 
         .login-card {
-          background: var(--surface, #ffffff);
-          border: 1px solid var(--border, #e5e7eb);
+          background: var(--surface);
+          border: 1px solid var(--border);
           border-radius: 20px;
           padding: 38px;
           box-shadow: var(--shadow-lg, 0 18px 55px rgba(20, 25, 50, 0.08));
@@ -178,7 +178,7 @@ function SuperAdminLogin() {
 
         .login-brand p {
           margin: 6px 0 0;
-          color: var(--text-secondary, #7b8495);
+          color: var(--text-secondary);
           font-size: 12px;
         }
 
@@ -197,7 +197,7 @@ function SuperAdminLogin() {
           margin: 0;
           font-size: 13px;
           line-height: 1.6;
-          color: var(--text-secondary, #7b8495);
+          color: var(--text-secondary);
         }
 
         .login-field {
@@ -215,10 +215,10 @@ function SuperAdminLogin() {
           width: 100%;
           min-height: 49px;
           padding: 12px 14px;
-          border: 1px solid var(--border, #e5e7eb);
+          border: 1px solid var(--border);
           border-radius: 9px;
-          background: var(--input-bg, var(--surface, #ffffff));
-          color: var(--text-primary, #172033);
+          background: var(--input-bg, var(--surface));
+          color: var(--text-primary);
           font-family: inherit;
           font-size: 13px;
           outline: none;
@@ -226,12 +226,12 @@ function SuperAdminLogin() {
         }
 
         .login-field input:focus {
-          border-color: #635bdb;
+          border-color: var(--primary-hover);
           box-shadow: 0 0 0 3px rgba(99, 91, 219, 0.12);
         }
 
         .login-field input::placeholder {
-          color: var(--text-secondary, #9ca3af);
+          color: var(--text-secondary);
         }
 
         .password-wrapper {
@@ -249,7 +249,7 @@ function SuperAdminLogin() {
           transform: translateY(-50%);
           border: none;
           background: transparent;
-          color: var(--text-secondary, #7b8495);
+          color: var(--text-secondary);
           font-size: 11px;
           font-weight: 750;
           cursor: pointer;
@@ -296,30 +296,30 @@ function SuperAdminLogin() {
           justify-content: center;
           gap: 7px;
           margin-top: 23px;
-          color: var(--text-secondary, #7b8495);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
         .login-security span {
-          color: #16a36a;
+          color: var(--success);
         }
 
         .login-footer {
           text-align: center;
           margin-top: 23px;
           padding-top: 19px;
-          border-top: 1px solid var(--border, #e5e7eb);
+          border-top: 1px solid var(--border);
         }
 
         .login-footer a {
-          color: var(--text-secondary, #7b8495);
+          color: var(--text-secondary);
           font-size: 12px;
           text-decoration: none;
           transition: 0.2s;
         }
 
         .login-footer a:hover {
-          color: #635bdb;
+          color: var(--primary-hover);
         }
 
         @media (max-width: 520px) {

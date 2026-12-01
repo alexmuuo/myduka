@@ -223,11 +223,11 @@ export default function SuperAdminBusinesses() {
 
 const styles = `
 .sb-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.sb-search { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--border-strong, #d8dee9); border-radius: 10px; font: inherit; font-size: 13px; background: var(--surface, #fff); color: inherit; }
-.sb-filters { display: inline-flex; border: 1px solid var(--border, #e7eaf0); border-radius: 10px; overflow: hidden; }
+.sb-search { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; }
+.sb-filters { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .sb-filters button { border: 0; background: transparent; padding: 9px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: inherit; }
-.sb-filters button[aria-pressed="true"] { background: var(--primary, #635bff); color: #fff; }
-.sb-notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #e7f6ef; color: #0f7a4d; font-size: 13px; }
-.sb-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--text-muted, #64748b); }
-.sb-count { margin: 12px 0 0; font-size: 12px; color: var(--text-muted, #64748b); }
+.sb-filters button[aria-pressed="true"] { background: var(--primary); color: var(--text-inverse); }
+.sb-notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--success-bg); color: var(--success); font-size: 13px; }
+.sb-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+.sb-count { margin: 12px 0 0; font-size: 12px; color: var(--text-muted); }
 `;

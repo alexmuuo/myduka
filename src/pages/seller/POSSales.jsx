@@ -404,7 +404,7 @@ export default function POSSales() {
         .md-pos-sales {
           width: 100%;
           min-width: 0;
-          color: var(--text-primary, #172033);
+          color: var(--text-primary);
           padding: 4px 0 30px;
         }
 
@@ -429,7 +429,7 @@ export default function POSSales() {
 
         .md-pos-subtitle {
           margin: 7px 0 0;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 13px;
           line-height: 1.6;
         }
@@ -446,18 +446,18 @@ export default function POSSales() {
           justify-content: center;
           gap: 8px;
           padding: 9px 14px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           font-size: 12px;
           font-weight: 650;
           cursor: pointer;
         }
 
         .md-pos-btn:hover:not(:disabled) {
-          border-color: var(--primary-color, #635bff);
-          color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
+          color: var(--primary-color);
         }
 
         .md-pos-btn:disabled {
@@ -466,13 +466,13 @@ export default function POSSales() {
         }
 
         .md-pos-btn-primary {
-          background: var(--primary-color, #635bff);
+          background: var(--primary-color);
           color: white;
-          border-color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
         }
 
         .md-pos-btn-primary:hover:not(:disabled) {
-          background: var(--primary-hover, #5148e5);
+          background: var(--primary-hover);
           color: white;
         }
 
@@ -515,8 +515,8 @@ export default function POSSales() {
         .md-pos-stat {
           min-width: 0;
           padding: 17px;
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
         }
 
@@ -529,7 +529,7 @@ export default function POSSales() {
         }
 
         .md-pos-stat-label {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           font-weight: 550;
         }
@@ -540,8 +540,8 @@ export default function POSSales() {
           display: grid;
           place-items: center;
           border-radius: 9px;
-          background: var(--hover-bg, #f1f5f9);
-          color: var(--primary-color, #635bff);
+          background: var(--hover-bg, var(--surface-hover));
+          color: var(--primary-color);
         }
 
         .md-pos-stat-value {
@@ -552,7 +552,7 @@ export default function POSSales() {
         }
 
         .md-pos-stat-note {
-          color: var(--text-secondary, #94a3b8);
+          color: var(--text-secondary);
           font-size: 11px;
           margin-top: 5px;
         }
@@ -578,7 +578,7 @@ export default function POSSales() {
           top: 50%;
           left: 12px;
           transform: translateY(-50%);
-          color: var(--text-secondary, #94a3b8);
+          color: var(--text-secondary);
         }
 
         .md-pos-input,
@@ -586,10 +586,10 @@ export default function POSSales() {
           width: 100%;
           min-height: 41px;
           padding: 9px 11px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 9px;
-          background: var(--input-bg, var(--card-bg, #fff));
-          color: var(--text-primary, #172033);
+          background: var(--input-bg, var(--card-bg));
+          color: var(--text-primary);
           outline: none;
           font-size: 12px;
         }
@@ -600,7 +600,7 @@ export default function POSSales() {
 
         .md-pos-input:focus,
         .md-pos-select:focus {
-          border-color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.09);
         }
 
@@ -621,25 +621,25 @@ export default function POSSales() {
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 12px;
           padding: 15px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 11px;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
           margin-bottom: 14px;
         }
 
         .md-pos-filter-field label {
           display: block;
           margin-bottom: 6px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
           font-weight: 650;
         }
 
         .md-pos-table-card {
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
           overflow: hidden;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-pos-table-heading {
@@ -648,7 +648,7 @@ export default function POSSales() {
           justify-content: space-between;
           gap: 12px;
           padding: 17px 18px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .md-pos-table-heading h3 {
@@ -659,7 +659,7 @@ export default function POSSales() {
 
         .md-pos-table-heading span {
           font-size: 11px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-pos-table-wrap {
@@ -676,8 +676,8 @@ export default function POSSales() {
 
         .md-pos-table th {
           padding: 12px 15px;
-          background: var(--table-header-bg, var(--hover-bg, #f8fafc));
-          color: var(--text-secondary, #64748b);
+          background: var(--table-header-bg, var(--hover-bg, var(--surface-secondary)));
+          color: var(--text-secondary);
           font-size: 10px;
           font-weight: 700;
           letter-spacing: .5px;
@@ -687,17 +687,17 @@ export default function POSSales() {
 
         .md-pos-table td {
           padding: 14px 15px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           font-size: 12px;
           white-space: nowrap;
         }
 
         .md-pos-table tbody tr:hover {
-          background: var(--hover-bg, #f8fafc);
+          background: var(--hover-bg, var(--surface-secondary));
         }
 
         .md-pos-sale-number {
-          color: var(--primary-color, #635bff);
+          color: var(--primary-color);
           font-weight: 700;
         }
 
@@ -707,7 +707,7 @@ export default function POSSales() {
 
         .md-pos-muted {
           margin-top: 4px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -728,41 +728,41 @@ export default function POSSales() {
 
         .md-pos-status-completed,
         .md-pos-status-paid {
-          background: #dcfce7;
-          color: #15803d;
+          background: var(--success-bg);
+          color: var(--success);
         }
 
         .md-pos-status-pending,
         .md-pos-status-partially_paid {
-          background: #fef3c7;
-          color: #a16207;
+          background: var(--warning-bg);
+          color: var(--warning);
         }
 
         .md-pos-status-voided,
         .md-pos-status-cancelled {
-          background: #fee2e2;
-          color: #b91c1c;
+          background: var(--danger-bg);
+          color: var(--danger);
         }
 
         .md-pos-status-refunded {
-          background: #f3e8ff;
-          color: #7e22ce;
+          background: var(--primary-light);
+          color: var(--primary);
         }
 
         .md-pos-payment-cash {
-          background: #dcfce7;
-          color: #15803d;
+          background: var(--success-bg);
+          color: var(--success);
         }
 
         .md-pos-payment-mpesa {
           background: #d1fae5;
-          color: #047857;
+          color: var(--success);
         }
 
         .md-pos-payment-card,
         .md-pos-payment-bank {
-          background: #dbeafe;
-          color: #1d4ed8;
+          background: var(--info-bg);
+          color: var(--info);
         }
 
         .md-pos-icon-btn {
@@ -770,16 +770,16 @@ export default function POSSales() {
           place-items: center;
           width: 32px;
           height: 32px;
-          border: 1px solid var(--border-color, #e2e8f0);
+          border: 1px solid var(--border-color);
           border-radius: 8px;
           background: transparent;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           cursor: pointer;
         }
 
         .md-pos-icon-btn:hover {
-          color: var(--primary-color, #635bff);
-          border-color: var(--primary-color, #635bff);
+          color: var(--primary-color);
+          border-color: var(--primary-color);
         }
 
         .md-pos-empty {
@@ -794,8 +794,8 @@ export default function POSSales() {
           place-items: center;
           margin: 0 auto 14px;
           border-radius: 15px;
-          background: var(--hover-bg, #f1f5f9);
-          color: var(--text-secondary, #64748b);
+          background: var(--hover-bg, var(--surface-hover));
+          color: var(--text-secondary);
         }
 
         .md-pos-empty h3 {
@@ -806,7 +806,7 @@ export default function POSSales() {
         .md-pos-empty p {
           max-width: 370px;
           margin: 0 auto;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           line-height: 1.6;
         }
@@ -815,8 +815,8 @@ export default function POSSales() {
           display: flex;
           justify-content: space-between;
           padding: 13px 17px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
-          color: var(--text-secondary, #64748b);
+          border-top: 1px solid var(--border-color);
+          color: var(--text-secondary);
           font-size: 11px;
         }
 
@@ -828,7 +828,7 @@ export default function POSSales() {
           align-items: center;
           justify-content: center;
           padding: 16px;
-          background: rgba(15,23,42,.55);
+          background: var(--overlay);
         }
 
         .md-pos-modal {
@@ -837,8 +837,8 @@ export default function POSSales() {
           max-height: 90vh;
           overflow-y: auto;
           border-radius: 15px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #172033);
+          background: var(--card-bg);
+          color: var(--text-primary);
           box-shadow: 0 20px 60px rgba(0,0,0,.2);
         }
 
@@ -847,7 +847,7 @@ export default function POSSales() {
           justify-content: space-between;
           align-items: flex-start;
           padding: 19px 21px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .md-pos-modal-header h3 {
@@ -858,7 +858,7 @@ export default function POSSales() {
         .md-pos-modal-header p {
           margin: 5px 0 0;
           font-size: 11px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
         }
 
         .md-pos-modal-body {
@@ -873,7 +873,7 @@ export default function POSSales() {
 
         .md-pos-detail-label {
           margin-bottom: 5px;
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 10px;
         }
 
@@ -886,7 +886,7 @@ export default function POSSales() {
         .md-pos-modal-section {
           margin-top: 20px;
           padding-top: 17px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
         }
 
         .md-pos-modal-section h4 {
@@ -905,7 +905,7 @@ export default function POSSales() {
         .md-pos-line-total {
           margin-top: 7px;
           padding-top: 13px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           font-size: 14px;
           font-weight: 750;
         }
@@ -1467,7 +1467,7 @@ export default function POSSales() {
                       margin: "0 0 8px",
                       fontSize: 12,
                       lineHeight: 1.6,
-                      color: "var(--text-secondary, #64748b)",
+                      color: "var(--text-secondary)",
                     }}
                   >
                     Voiding returns the items to the batches they were sold
@@ -1500,7 +1500,7 @@ export default function POSSales() {
                       margin: 0,
                       fontSize: 12,
                       lineHeight: 1.6,
-                      color: "var(--text-secondary, #64748b)",
+                      color: "var(--text-secondary)",
                     }}
                   >
                     {selectedSale.notes}

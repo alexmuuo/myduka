@@ -172,7 +172,7 @@ function BusinessRegister() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          color: #fff;
+          color: var(--text-inverse);
           background: var(--primary);
           font-size: 22px;
         }

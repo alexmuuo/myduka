@@ -312,12 +312,12 @@ export default function StockHistory() {
     <div className="md-stock-history">
       <style>{`
         .md-stock-history {
-          --sh-primary: var(--primary, #635bff);
-          --sh-text: var(--text-primary, #172033);
-          --sh-muted: var(--text-secondary, #64748b);
-          --sh-border: var(--border-color, #e2e8f0);
-          --sh-card: var(--card-bg, #ffffff);
-          --sh-bg: var(--background, #f8fafc);
+          --sh-primary: var(--primary);
+          --sh-text: var(--text-primary);
+          --sh-muted: var(--text-secondary);
+          --sh-border: var(--border-color);
+          --sh-card: var(--card-bg);
+          --sh-bg: var(--background);
           color: var(--sh-text);
           width: 100%;
           min-width: 0;
@@ -551,26 +551,26 @@ export default function StockHistory() {
 
         .sh-blue {
           color: var(--info);
-          background: #dbeafe;
+          background: var(--info-bg);
         }
 
         .sh-green {
-          color: #166534;
-          background: #dcfce7;
+          color: var(--success);
+          background: var(--success-bg);
         }
 
         .sh-red {
-          color: #991b1b;
-          background: #fee2e2;
+          color: var(--danger);
+          background: var(--danger-bg);
         }
 
         .sh-orange {
           color: #9a3412;
-          background: #ffedd5;
+          background: var(--warning-bg);
         }
 
         .sh-in {
-          color: #15803d;
+          color: var(--success);
           font-weight: 750;
         }
 
@@ -622,7 +622,7 @@ export default function StockHistory() {
           position: fixed;
           inset: 0;
           z-index: 9999;
-          background: rgba(15, 23, 42, 0.55);
+          background: var(--overlay);
           display: flex;
           align-items: center;
           justify-content: center;

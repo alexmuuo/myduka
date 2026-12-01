@@ -276,9 +276,9 @@ button {
   --bs-btn-active-bg: var(--primary-hover);
   --bs-btn-active-border-color: var(--primary-hover);
 
-  --bs-btn-color: #ffffff;
-  --bs-btn-hover-color: #ffffff;
-  --bs-btn-active-color: #ffffff;
+  --bs-btn-color: var(--text-inverse);
+  --bs-btn-hover-color: var(--text-inverse);
+  --bs-btn-active-color: var(--text-inverse);
 }
 
 .btn-outline-primary,
@@ -447,7 +447,7 @@ button {
    ============================================================ */
 
 ::selection {
-  color: #ffffff;
+  color: var(--text-inverse);
   background-color: var(--primary);
 }
 

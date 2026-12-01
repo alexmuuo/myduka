@@ -376,21 +376,21 @@ export default function SuperAdminAnalytics() {
 }
 
 const styles = `
-.sa-periods { display: inline-flex; border: 1px solid var(--border, #e7eaf0); border-radius: 10px; overflow: hidden; background: var(--surface, #fff); }
+.sa-periods { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .sa-periods button { border: 0; background: transparent; padding: 9px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: inherit; }
-.sa-periods button[aria-pressed="true"] { background: var(--primary, #635bff); color: #fff; }
+.sa-periods button[aria-pressed="true"] { background: var(--primary); color: var(--text-inverse); }
 .sa-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 .sa-two .sa-card { margin-bottom: 0; }
 .sa-stack { display: grid; gap: 18px; }
 .sa-chart { width: 100%; height: auto; display: block; }
-.sa-axis { stroke: var(--border-strong, #d8dee9); stroke-width: 1; }
-.sa-grid { stroke: var(--border, #e7eaf0); stroke-dasharray: 4 4; }
-.sa-tick, .sa-label { fill: var(--text-muted, #64748b); font-size: 11px; }
-.sa-bar-pos { fill: var(--primary, #635bff); }
-.sa-bar-online { fill: var(--success, #16a36a); }
-.sa-legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--text-muted, #64748b); }
+.sa-axis { stroke: var(--border-strong); stroke-width: 1; }
+.sa-grid { stroke: var(--border); stroke-dasharray: 4 4; }
+.sa-tick, .sa-label { fill: var(--text-muted); font-size: 11px; }
+.sa-bar-pos { fill: var(--primary); }
+.sa-bar-online { fill: var(--success); }
+.sa-legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
 .sa-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.sa-legend i.sa-bar-pos { background: var(--primary, #635bff); }
-.sa-legend i.sa-bar-online { background: var(--success, #16a36a); }
+.sa-legend i.sa-bar-pos { background: var(--primary); }
+.sa-legend i.sa-bar-online { background: var(--success); }
 @media (max-width: 900px) { .sa-two { grid-template-columns: 1fr; } }
 `;

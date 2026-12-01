@@ -411,10 +411,10 @@ export default function Products() {
   const inputStyle = {
     width: "100%",
     padding: "11px 13px",
-    border: "1px solid var(--border-color, #e2e8f0)",
+    border: "1px solid var(--border-color)",
     borderRadius: "9px",
-    background: "var(--input-bg, var(--card-bg, #fff))",
-    color: "var(--text-primary, #0f172a)",
+    background: "var(--input-bg, var(--card-bg))",
+    color: "var(--text-primary)",
     fontSize: "13px",
     outline: "none",
     boxSizing: "border-box",
@@ -425,7 +425,7 @@ export default function Products() {
     fontSize: "12px",
     fontWeight: 650,
     marginBottom: "7px",
-    color: "var(--text-secondary, #475569)",
+    color: "var(--text-secondary)",
   };
 
   const profit = Number(form.price || 0) -
@@ -440,7 +440,7 @@ export default function Products() {
     <div className="md-products">
       <style>{`
         .md-products {
-          color: var(--text-primary, #0f172a);
+          color: var(--text-primary);
           width: 100%;
           min-width: 0;
         }
@@ -461,21 +461,21 @@ export default function Products() {
         }
 
         .md-products .md-card {
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 13px;
         }
 
         .md-products .md-primary {
-          background: var(--primary-color, #635bff);
+          background: var(--primary-color);
           color: white;
-          border: 1px solid var(--primary-color, #635bff);
+          border: 1px solid var(--primary-color);
         }
 
         .md-products .md-secondary {
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #0f172a);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          color: var(--text-primary);
+          border: 1px solid var(--border-color);
         }
 
         .md-products .md-button {
@@ -501,7 +501,7 @@ export default function Products() {
         }
 
         .md-products .md-stat-label {
-          color: var(--text-secondary, #64748b);
+          color: var(--text-secondary);
           font-size: 12px;
           font-weight: 600;
         }
@@ -530,7 +530,7 @@ export default function Products() {
         .md-products .md-field input:focus,
         .md-products .md-field select:focus,
         .md-products .md-field textarea:focus {
-          border-color: var(--primary-color, #635bff);
+          border-color: var(--primary-color);
           box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .09);
         }
 
@@ -551,15 +551,15 @@ export default function Products() {
           font-size: 11px;
           text-transform: uppercase;
           letter-spacing: .45px;
-          color: var(--text-secondary, #64748b);
-          background: var(--table-header-bg, #f8fafc);
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          color: var(--text-secondary);
+          background: var(--table-header-bg, var(--surface-secondary));
+          border-bottom: 1px solid var(--border-color);
           white-space: nowrap;
         }
 
         .md-products td {
           padding: 14px 16px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
           font-size: 13px;
           vertical-align: middle;
         }
@@ -569,7 +569,7 @@ export default function Products() {
         }
 
         .md-products tbody tr:hover {
-          background: var(--hover-bg, #f8fafc);
+          background: var(--hover-bg, var(--surface-secondary));
         }
 
         .md-products .md-badge {
@@ -584,9 +584,9 @@ export default function Products() {
         }
 
         .md-products .md-action {
-          border: 1px solid var(--border-color, #e2e8f0);
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #0f172a);
+          border: 1px solid var(--border-color);
+          background: var(--card-bg);
+          color: var(--text-primary);
           padding: 7px 10px;
           border-radius: 7px;
           font-size: 12px;
@@ -594,14 +594,14 @@ export default function Products() {
         }
 
         .md-products .md-action:hover {
-          background: var(--hover-bg, #f1f5f9);
+          background: var(--hover-bg, var(--surface-hover));
         }
 
         .md-products .md-overlay {
           position: fixed;
           inset: 0;
           z-index: 1000;
-          background: rgba(15,23,42,.58);
+          background: var(--overlay);
           display: flex;
           justify-content: center;
           align-items: center;
@@ -614,22 +614,22 @@ export default function Products() {
           max-width: 760px;
           max-height: 94vh;
           overflow-y: auto;
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border-color, #e2e8f0);
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
           border-radius: 16px;
           box-shadow: 0 25px 80px rgba(0,0,0,.22);
         }
 
         .md-products .md-modal-header {
           padding: 20px 23px;
-          border-bottom: 1px solid var(--border-color, #e2e8f0);
+          border-bottom: 1px solid var(--border-color);
           display: flex;
           justify-content: space-between;
           align-items: center;
           gap: 12px;
           position: sticky;
           top: 0;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
           z-index: 2;
         }
 
@@ -639,13 +639,13 @@ export default function Products() {
 
         .md-products .md-modal-footer {
           padding: 16px 23px;
-          border-top: 1px solid var(--border-color, #e2e8f0);
+          border-top: 1px solid var(--border-color);
           display: flex;
           justify-content: flex-end;
           gap: 10px;
           position: sticky;
           bottom: 0;
-          background: var(--card-bg, #fff);
+          background: var(--card-bg);
         }
 
         .md-products .md-grid-2 {
@@ -669,7 +669,7 @@ export default function Products() {
           width: 65px;
           height: 65px;
           border-radius: 18px;
-          background: var(--hover-bg, #f1f5f9);
+          background: var(--hover-bg, var(--surface-hover));
           display: grid;
           place-items: center;
           margin: 0 auto 16px;
@@ -679,7 +679,7 @@ export default function Products() {
         .md-products .md-upload {
           width: 100%;
           min-height: 125px;
-          border: 1.5px dashed var(--border-color, #cbd5e1);
+          border: 1.5px dashed var(--border-color);
           border-radius: 11px;
           display: flex;
           align-items: center;
@@ -687,8 +687,8 @@ export default function Products() {
           flex-direction: column;
           gap: 7px;
           cursor: pointer;
-          color: var(--text-secondary, #64748b);
-          background: var(--hover-bg, #f8fafc);
+          color: var(--text-secondary);
+          background: var(--hover-bg, var(--surface-secondary));
           overflow: hidden;
         }
 
@@ -701,9 +701,9 @@ export default function Products() {
         .md-products .md-alert {
           padding: 11px 13px;
           border-radius: 9px;
-          background: #fef2f2;
-          border: 1px solid #fecaca;
-          color: #b91c1c;
+          background: var(--danger-bg);
+          border: 1px solid var(--danger-bg);
+          color: var(--danger);
           font-size: 12px;
           margin-bottom: 16px;
         }
@@ -713,10 +713,10 @@ export default function Products() {
           gap: 10px;
           align-items: flex-start;
           padding: 12px 14px;
-          border: 1px solid #bfdbfe;
+          border: 1px solid var(--info-bg);
           border-radius: 10px;
-          background: #eff6ff;
-          color: #1e40af;
+          background: var(--info-bg);
+          color: var(--info);
           font-size: 12px;
           line-height: 1.5;
         }
@@ -792,7 +792,7 @@ export default function Products() {
           <p
             style={{
               fontSize: 13,
-              color: "var(--text-secondary, #64748b)",
+              color: "var(--text-secondary)",
               margin: "6px 0 0",
             }}
           >
@@ -840,7 +840,7 @@ export default function Products() {
             <span className="md-stat-label">Total products</span>
             <span
               className="md-stat-icon"
-              style={{ background: "#eff6ff", color: "#2563eb" }}
+              style={{ background: "var(--info-bg)", color: "var(--info)" }}
             >
               ◈
             </span>
@@ -859,7 +859,7 @@ export default function Products() {
             <span className="md-stat-label">Active products</span>
             <span
               className="md-stat-icon"
-              style={{ background: "#ecfdf5", color: "#059669" }}
+              style={{ background: "var(--success-bg)", color: "var(--success)" }}
             >
               ✓
             </span>
@@ -878,7 +878,7 @@ export default function Products() {
             <span className="md-stat-label">Portion selling</span>
             <span
               className="md-stat-icon"
-              style={{ background: "#f5f3ff", color: "#7c3aed" }}
+              style={{ background: "var(--primary-light)", color: "var(--primary)" }}
             >
               ◫
             </span>
@@ -897,7 +897,7 @@ export default function Products() {
             <span className="md-stat-label">Average gross profit</span>
             <span
               className="md-stat-icon"
-              style={{ background: "#fff7ed", color: "#ea580c" }}
+              style={{ background: "var(--warning-bg)", color: "var(--warning)" }}
             >
               ↗
             </span>
@@ -927,7 +927,7 @@ export default function Products() {
                 position: "absolute",
                 left: 12,
                 top: 10,
-                color: "var(--text-secondary, #64748b)",
+                color: "var(--text-secondary)",
               }}
             >
               ⌕
@@ -984,7 +984,7 @@ export default function Products() {
             style={{
               marginTop: 15,
               paddingTop: 15,
-              borderTop: "1px solid var(--border-color, #e2e8f0)",
+              borderTop: "1px solid var(--border-color)",
             }}
           >
             <div>
@@ -1036,7 +1036,7 @@ export default function Products() {
               alignItems: "center",
               marginTop: 12,
               fontSize: 12,
-              color: "var(--text-secondary, #64748b)",
+              color: "var(--text-secondary)",
             }}
           >
             <span>
@@ -1048,7 +1048,7 @@ export default function Products() {
               style={{
                 border: 0,
                 background: "transparent",
-                color: "var(--primary-color, #635bff)",
+                color: "var(--primary-color)",
                 fontWeight: 650,
                 fontSize: 12,
               }}
@@ -1068,7 +1068,7 @@ export default function Products() {
             justifyContent: "space-between",
             alignItems: "center",
             gap: 10,
-            borderBottom: "1px solid var(--border-color, #e2e8f0)",
+            borderBottom: "1px solid var(--border-color)",
           }}
         >
           <div>
@@ -1079,7 +1079,7 @@ export default function Products() {
               style={{
                 margin: "5px 0 0",
                 fontSize: 12,
-                color: "var(--text-secondary, #64748b)",
+                color: "var(--text-secondary)",
               }}
             >
               {filteredProducts.length} products displayed
@@ -1089,7 +1089,7 @@ export default function Products() {
           <span
             style={{
               fontSize: 11,
-              color: "var(--text-secondary, #64748b)",
+              color: "var(--text-secondary)",
             }}
           >
             {inactiveCount} inactive
@@ -1109,7 +1109,7 @@ export default function Products() {
             <p
               style={{
                 fontSize: 13,
-                color: "var(--text-secondary, #64748b)",
+                color: "var(--text-secondary)",
                 maxWidth: 360,
                 lineHeight: 1.6,
                 margin: "0 auto 18px",
@@ -1176,11 +1176,11 @@ export default function Products() {
                               height: 43,
                               flexShrink: 0,
                               borderRadius: 9,
-                              background: "var(--hover-bg, #f1f5f9)",
+                              background: "var(--hover-bg, var(--surface-hover))",
                               overflow: "hidden",
                               display: "grid",
                               placeItems: "center",
-                              color: "var(--text-secondary, #64748b)",
+                              color: "var(--text-secondary)",
                             }}
                           >
                             {product.image ? (
@@ -1206,7 +1206,7 @@ export default function Products() {
                             <div
                               style={{
                                 fontSize: 11,
-                                color: "var(--text-secondary, #64748b)",
+                                color: "var(--text-secondary)",
                                 marginTop: 4,
                               }}
                             >
@@ -1230,10 +1230,10 @@ export default function Products() {
                             fontWeight: 700,
                             color:
                               grossProfit > 0
-                                ? "#059669"
+                                ? "var(--success)"
                                 : grossProfit < 0
-                                  ? "#dc2626"
-                                  : "var(--text-secondary, #64748b)",
+                                  ? "var(--danger)"
+                                  : "var(--text-secondary)",
                           }}
                         >
                           KSh {money(grossProfit)}
@@ -1247,14 +1247,14 @@ export default function Products() {
                           <span
                             className="md-badge"
                             style={{
-                              background: "#f5f3ff",
-                              color: "#7c3aed",
+                              background: "var(--primary-light)",
+                              color: "var(--primary)",
                             }}
                           >
                             {product.portions_per_unit} portions
                           </span>
                         ) : (
-                          <span style={{ color: "#94a3b8" }}>—</span>
+                          <span style={{ color: "var(--text-muted)" }}>—</span>
                         )}
                       </td>
 
@@ -1263,11 +1263,11 @@ export default function Products() {
                           className="md-badge"
                           style={{
                             background: product.is_active
-                              ? "#ecfdf5"
-                              : "#f1f5f9",
+                              ? "var(--success-bg)"
+                              : "var(--surface-hover)",
                             color: product.is_active
-                              ? "#047857"
-                              : "#64748b",
+                              ? "var(--success)"
+                              : "var(--text-secondary)",
                           }}
                         >
                           <span>
@@ -1301,7 +1301,7 @@ export default function Products() {
                           <button
                             className="md-action"
                             onClick={() => removeProduct(product)}
-                            style={{ color: "#dc2626" }}
+                            style={{ color: "var(--danger)" }}
                             title="Remove product"
                           >
                             ×
@@ -1343,7 +1343,7 @@ export default function Products() {
                 <p
                   style={{
                     margin: "5px 0 0",
-                    color: "var(--text-secondary, #64748b)",
+                    color: "var(--text-secondary)",
                     fontSize: 12,
                   }}
                 >
@@ -1355,8 +1355,8 @@ export default function Products() {
                 onClick={closeModal}
                 style={{
                   border: 0,
-                  background: "var(--hover-bg, #f1f5f9)",
-                  color: "var(--text-primary, #0f172a)",
+                  background: "var(--hover-bg, var(--surface-hover))",
+                  color: "var(--text-primary)",
                   borderRadius: 8,
                   width: 33,
                   height: 33,
@@ -1488,7 +1488,7 @@ export default function Products() {
                     placeholder="https://example.com/product-image.jpg"
                     style={inputStyle}
                   />
-                  <p style={{ color: "var(--text-secondary, #64748b)", fontSize: 11, margin: "6px 0 0" }}>
+                  <p style={{ color: "var(--text-secondary)", fontSize: 11, margin: "6px 0 0" }}>
                     Use a public HTTP(S) image URL. Persistent image uploads will be connected through business storage.
                   </p>
                   {imagePreview && (
@@ -1513,7 +1513,7 @@ export default function Products() {
                         marginTop: 7,
                         background: "transparent",
                         border: 0,
-                        color: "#dc2626",
+                        color: "var(--danger)",
                         fontSize: 12,
                         fontWeight: 650,
                       }}
@@ -1526,7 +1526,7 @@ export default function Products() {
                 {/* PRICING */}
                 <div
                   style={{
-                    borderTop: "1px solid var(--border-color, #e2e8f0)",
+                    borderTop: "1px solid var(--border-color)",
                     paddingTop: 19,
                     marginTop: 20,
                   }}
@@ -1616,8 +1616,8 @@ export default function Products() {
                     style={{
                       padding: 13,
                       borderRadius: 10,
-                      background: "var(--hover-bg, #f8fafc)",
-                      border: "1px solid var(--border-color, #e2e8f0)",
+                      background: "var(--hover-bg, var(--surface-secondary))",
+                      border: "1px solid var(--border-color)",
                       display: "flex",
                       justifyContent: "space-between",
                       gap: 12,
@@ -1628,7 +1628,7 @@ export default function Products() {
                       <div
                         style={{
                           fontSize: 11,
-                          color: "var(--text-secondary, #64748b)",
+                          color: "var(--text-secondary)",
                         }}
                       >
                         Gross profit per unit
@@ -1641,10 +1641,10 @@ export default function Products() {
                           fontSize: 17,
                           color:
                             profit > 0
-                              ? "#059669"
+                              ? "var(--success)"
                               : profit < 0
-                                ? "#dc2626"
-                                : "var(--text-primary, #0f172a)",
+                                ? "var(--danger)"
+                                : "var(--text-primary)",
                         }}
                       >
                         KSh {money(profit)}
@@ -1655,7 +1655,7 @@ export default function Products() {
                       <div
                         style={{
                           fontSize: 11,
-                          color: "var(--text-secondary, #64748b)",
+                          color: "var(--text-secondary)",
                         }}
                       >
                         Gross profit margin
@@ -1677,7 +1677,7 @@ export default function Products() {
                 {/* PORTION SELLING */}
                 <div
                   style={{
-                    borderTop: "1px solid var(--border-color, #e2e8f0)",
+                    borderTop: "1px solid var(--border-color)",
                     paddingTop: 19,
                     marginTop: 20,
                   }}
@@ -1705,7 +1705,7 @@ export default function Products() {
                       <p
                         style={{
                           fontSize: 11,
-                          color: "var(--text-secondary, #64748b)",
+                          color: "var(--text-secondary)",
                           margin: "5px 0 0",
                         }}
                       >
@@ -1726,11 +1726,11 @@ export default function Products() {
                         borderRadius: 20,
                         padding: "7px 12px",
                         background: form.allow_portion_sales
-                          ? "#dcfce7"
-                          : "var(--hover-bg, #f1f5f9)",
+                          ? "var(--success-bg)"
+                          : "var(--hover-bg, var(--surface-hover))",
                         color: form.allow_portion_sales
-                          ? "#15803d"
-                          : "var(--text-secondary, #64748b)",
+                          ? "var(--success)"
+                          : "var(--text-secondary)",
                         fontSize: 11,
                         fontWeight: 750,
                       }}
@@ -1789,7 +1789,7 @@ export default function Products() {
                         Number(form.portion_price) > 0 && (
                           <div
                             style={{
-                              background: "#f5f3ff",
+                              background: "var(--primary-light)",
                               color: "#6d28d9",
                               borderRadius: 9,
                               padding: 12,
@@ -1818,7 +1818,7 @@ export default function Products() {
                 {/* STATUS */}
                 <div
                   style={{
-                    borderTop: "1px solid var(--border-color, #e2e8f0)",
+                    borderTop: "1px solid var(--border-color)",
                     paddingTop: 18,
                     marginTop: 20,
                     display: "flex",
@@ -1835,7 +1835,7 @@ export default function Products() {
                     <p
                       style={{
                         fontSize: 11,
-                        color: "var(--text-secondary, #64748b)",
+                        color: "var(--text-secondary)",
                         margin: "4px 0 0",
                       }}
                     >

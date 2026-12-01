@@ -223,9 +223,9 @@ export default function SuperAdminBusinessDetails() {
 }
 
 const styles = `
-.bd-notice { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #e7f6ef; color: #0f7a4d; font-size: 13px; }
+.bd-notice { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--success-bg); color: var(--success); font-size: 13px; }
 .bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px 20px; margin: 0; }
-.bd-grid dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted, #64748b); margin-bottom: 4px; }
+.bd-grid dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 4px; }
 .bd-grid dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.bd-desc { margin: 16px 0 0; font-size: 13px; color: var(--text-muted, #64748b); }
+.bd-desc { margin: 16px 0 0; font-size: 13px; color: var(--text-muted); }
 `;

@@ -480,7 +480,7 @@ function AdminLogin() {
         .md-login-brand {
           padding: 55px;
           background: linear-gradient(145deg, var(--primary), #3931b9);
-          color: #fff;
+          color: var(--text-inverse);
           display: flex;
           flex-direction: column;
           justify-content: space-between;
@@ -492,7 +492,7 @@ function AdminLogin() {
           gap: 11px;
           font-size: 25px;
           font-weight: 800;
-          color: #fff;
+          color: var(--text-inverse);
           text-decoration: none;
         }
 
@@ -512,7 +512,7 @@ function AdminLogin() {
         }
 
         .md-login-brand-content h1 {
-          color: #fff;
+          color: var(--text-inverse);
           font-size: clamp(34px, 4vw, 53px);
           line-height: 1.13;
           font-weight: 800;
@@ -638,7 +638,7 @@ function AdminLogin() {
           border: 0;
           border-radius: var(--radius-md);
           background: var(--primary);
-          color: #fff;
+          color: var(--text-inverse);
           font-weight: 750;
           margin-top: 8px;
           transition: .2s ease;
@@ -818,7 +818,7 @@ function AdminLogin() {
               className="md-login-logo-icon"
               style={{
                 background: "var(--primary)",
-                color: "#fff",
+                color: "var(--text-inverse)",
               }}
             >
               <i className="bi bi-shop-window" />

@@ -5,7 +5,7 @@ import { supabase } from "../../supabaseClient";
 const styles = `
 .md-profile {
   width: 100%;
-  color: var(--text-primary, #172033);
+  color: var(--text-primary);
   padding-bottom: 30px;
 }
 
@@ -25,7 +25,7 @@ const styles = `
 }
 
 .md-profile .profile-header p {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 14px;
   margin: 0;
 }
@@ -67,8 +67,8 @@ const styles = `
 
 .md-profile .profile-card,
 .md-profile .profile-section {
-  background: var(--surface-color, #fff);
-  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-color, var(--surface));
+  border: 1px solid var(--border-color);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -91,8 +91,8 @@ const styles = `
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--surface-secondary, #e2e8f0);
-  color: var(--text-primary, #334155);
+  background: var(--surface-secondary);
+  color: var(--text-primary);
   font-size: 32px;
   font-weight: 750;
   overflow: hidden;
@@ -110,10 +110,10 @@ const styles = `
   bottom: 0;
   width: 31px;
   height: 31px;
-  border: 2px solid var(--surface-color, #fff);
+  border: 2px solid var(--surface-color, var(--surface));
   border-radius: 50%;
-  background: var(--accent-color, #635bff);
-  color: #fff;
+  background: var(--accent-color, var(--primary));
+  color: var(--text-inverse);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -126,7 +126,7 @@ const styles = `
 }
 
 .md-profile .profile-card .profile-email {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -137,8 +137,8 @@ const styles = `
   gap: 6px;
   padding: 6px 11px;
   border-radius: 30px;
-  background: var(--surface-secondary, #f1f5f9);
-  color: var(--text-secondary, #64748b);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 700;
   margin-top: 13px;
@@ -146,7 +146,7 @@ const styles = `
 
 .md-profile .profile-card-divider {
   border: 0;
-  border-top: 1px solid var(--border-color, #e2e8f0);
+  border-top: 1px solid var(--border-color);
   margin: 20px 0;
 }
 
@@ -164,7 +164,7 @@ const styles = `
 }
 
 .md-profile .profile-card-info span:first-child {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
 }
 
 .md-profile .profile-card-info span:last-child {
@@ -182,7 +182,7 @@ const styles = `
 
 .md-profile .section-heading {
   padding: 19px 20px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .md-profile .section-heading h2 {
@@ -192,7 +192,7 @@ const styles = `
 }
 
 .md-profile .section-heading p {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 12px;
   margin: 0;
   line-height: 1.5;
@@ -218,7 +218,7 @@ const styles = `
 
 .md-profile .field label {
   display: block;
-  color: var(--text-primary, #334155);
+  color: var(--text-primary);
   font-size: 12px;
   font-weight: 650;
   margin-bottom: 7px;
@@ -227,9 +227,9 @@ const styles = `
 .md-profile .field input,
 .md-profile .field select {
   width: 100%;
-  border: 1px solid var(--border-color, #cbd5e1);
-  background: var(--surface-color, #fff);
-  color: var(--text-primary, #172033);
+  border: 1px solid var(--border-color);
+  background: var(--surface-color, var(--surface));
+  color: var(--text-primary);
   border-radius: 9px;
   padding: 11px 12px;
   font-size: 13px;
@@ -238,18 +238,18 @@ const styles = `
 
 .md-profile .field input:focus,
 .md-profile .field select:focus {
-  border-color: var(--accent-color, #635bff);
+  border-color: var(--accent-color, var(--primary));
   box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .10);
 }
 
 .md-profile .field input:disabled {
-  background: var(--surface-secondary, #f8fafc);
-  color: var(--text-secondary, #64748b);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
   cursor: not-allowed;
 }
 
 .md-profile .field-hint {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
   margin-top: 6px;
   line-height: 1.5;
@@ -261,7 +261,7 @@ const styles = `
   align-items: center;
   gap: 12px;
   padding: 15px 20px;
-  border-top: 1px solid var(--border-color, #e2e8f0);
+  border-top: 1px solid var(--border-color);
 }
 
 .md-profile .save-message {
@@ -272,9 +272,9 @@ const styles = `
 }
 
 .md-profile .btn {
-  border: 1px solid var(--border-color, #cbd5e1);
-  background: var(--surface-color, #fff);
-  color: var(--text-primary, #172033);
+  border: 1px solid var(--border-color);
+  background: var(--surface-color, var(--surface));
+  color: var(--text-primary);
   border-radius: 9px;
   padding: 10px 15px;
   font-size: 12px;
@@ -283,8 +283,8 @@ const styles = `
 }
 
 .md-profile .btn-primary {
-  border-color: var(--accent-color, #635bff);
-  background: var(--accent-color, #635bff);
+  border-color: var(--accent-color, var(--primary));
+  background: var(--accent-color, var(--primary));
   color: var(--text-inverse);
 }
 
@@ -299,7 +299,7 @@ const styles = `
   align-items: center;
   gap: 15px;
   padding: 15px 0;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .md-profile .security-row:first-child {
@@ -318,7 +318,7 @@ const styles = `
 }
 
 .md-profile .security-info p {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   font-size: 11px;
   line-height: 1.5;
   margin: 0;
@@ -326,12 +326,12 @@ const styles = `
 
 .md-profile .security-status {
   font-size: 11px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .md-profile .profile-danger {
-  border: 1px solid #fecaca;
+  border: 1px solid var(--danger-bg);
   background: #fff7f7;
   border-radius: 11px;
   padding: 16px;
@@ -339,13 +339,13 @@ const styles = `
 
 .md-profile .profile-danger strong {
   display: block;
-  color: #b91c1c;
+  color: var(--danger);
   font-size: 13px;
   margin-bottom: 5px;
 }
 
 .md-profile .profile-danger p {
-  color: #991b1b;
+  color: var(--danger);
   font-size: 11px;
   line-height: 1.6;
   margin: 0;
