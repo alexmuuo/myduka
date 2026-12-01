@@ -1,6 +1,21 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
-const INITIAL_POS_SALES = [];
+const PAGE_SIZE = 200;
+const MAX_PAGES = 5;
+
+// The API returns a sale with its items and payments; the page reads a few
+// differently named fields.
+const toRow = (sale) => ({
+  ...sale,
+  discount: sale.discount_amount,
+  tax: sale.tax_amount,
+  payment_reference: sale.payments?.[0]?.transaction_reference || "",
+  items: (sale.items || []).map((item) => ({
+    ...item,
+    total_price: item.line_total,
+  })),
+});
 
 const money = (value) =>
   new Intl.NumberFormat("en-KE", {
@@ -126,7 +141,15 @@ function Badge({ value, type = "status" }) {
 }
 
 export default function POSSales() {
-  const [sales] = useState(INITIAL_POS_SALES);
+  const businessId = localStorage.getItem("mydukaBusinessId");
+
+  const [sales, setSales] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [truncated, setTruncated] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
+  const [voiding, setVoiding] = useState(false);
 
   const [search, setSearch] = useState("");
   const [branchFilter, setBranchFilter] = useState("all");
@@ -137,6 +160,81 @@ export default function POSSales() {
   const [dateTo, setDateTo] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedSale, setSelectedSale] = useState(null);
+
+  const loadSales = useCallback(async () => {
+    if (!businessId) {
+      setError("Choose a business first by signing in again.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const rows = [];
+      let total = 0;
+
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const { data } = await api.get(
+          "/businesses/" + businessId + "/pos/sales",
+          { params: { limit: PAGE_SIZE, offset: page * PAGE_SIZE } }
+        );
+
+        total = Number(data?.total) || 0;
+        rows.push(...(Array.isArray(data?.sales) ? data.sales : []));
+
+        if (rows.length >= total) break;
+      }
+
+      setSales(rows.map(toRow));
+      setTruncated(rows.length < total);
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          "Could not load POS sales. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    loadSales();
+  }, [loadSales]);
+
+  const closeDetails = () => {
+    setSelectedSale(null);
+    setVoidReason("");
+  };
+
+  const voidSale = async () => {
+    if (!selectedSale || !voidReason.trim()) return;
+
+    setVoiding(true);
+    setError("");
+
+    try {
+      await api.post(
+        "/businesses/" + businessId + "/pos/sales/" + selectedSale.id + "/void",
+        { reason: voidReason.trim() }
+      );
+
+      setNotice(
+        (selectedSale.sale_number || "Sale") +
+          " was voided and its stock was returned to the batches it came from."
+      );
+      closeDetails();
+      await loadSales();
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          "Could not void this sale."
+      );
+    } finally {
+      setVoiding(false);
+    }
+  };
 
   const branches = useMemo(
     () => [
@@ -378,28 +476,33 @@ export default function POSSales() {
           color: white;
         }
 
-        .md-pos-preview {
+        .md-pos-notice {
           display: flex;
           align-items: flex-start;
           gap: 11px;
           padding: 13px 15px;
-          border: 1px solid #bfdbfe;
+          border: 1px solid var(--info);
           border-radius: 11px;
-          background: #eff6ff;
-          color: #1e40af;
+          background: var(--info-bg);
+          color: var(--info);
           margin-bottom: 21px;
           font-size: 12px;
           line-height: 1.6;
         }
 
-        .md-pos-preview strong {
+        .md-pos-notice-error {
+          border-color: var(--danger);
+          background: var(--danger-bg);
+          color: var(--danger);
+        }
+
+        .md-pos-notice strong {
           display: block;
           margin-bottom: 3px;
         }
 
-        .md-pos-preview p {
+        .md-pos-notice p {
           margin: 0;
-          color: #1d4ed8;
         }
 
         .md-pos-stats {
@@ -890,17 +993,44 @@ export default function POSSales() {
         </div>
       </div>
 
-      <div className="md-pos-preview">
-        <Icon name="receipt" size={19} />
-        <div>
-          <strong>Frontend preview mode</strong>
-          <p>
-            This page will display actual cashier POS transactions after
-            backend integration. It currently contains no sample transactions
-            and does not create or modify sales.
-          </p>
+      {error && (
+        <div className="md-pos-notice md-pos-notice-error" role="alert">
+          <Icon name="receipt" size={19} />
+          <div>
+            <strong>Something went wrong</strong>
+            <p>{error}</p>
+          </div>
         </div>
-      </div>
+      )}
+
+      {notice && (
+        <div className="md-pos-notice" role="status">
+          <Icon name="receipt" size={19} />
+          <div>
+            <strong>Done</strong>
+            <p>{notice}</p>
+          </div>
+        </div>
+      )}
+
+      {loading && (
+        <div className="md-pos-notice" role="status">
+          <Icon name="refresh" size={19} />
+          <div>
+            <strong>Loading POS sales…</strong>
+          </div>
+        </div>
+      )}
+
+      {truncated && (
+        <div className="md-pos-notice" role="status">
+          <Icon name="receipt" size={19} />
+          <div>
+            <strong>Showing the latest {sales.length} sales</strong>
+            <p>Use Reports for totals over longer periods.</p>
+          </div>
+        </div>
+      )}
 
       <div className="md-pos-stats">
         <div className="md-pos-stat">
@@ -1088,7 +1218,7 @@ export default function POSSales() {
 
             <p>
               {sales.length === 0
-                ? "Cashier transactions will appear here when the POS module is connected to the backend."
+                ? "Sales made at the till will appear here as soon as a cashier completes one."
                 : "Try changing your filters or search terms."}
             </p>
           </div>
@@ -1174,7 +1304,7 @@ export default function POSSales() {
           className="md-pos-modal-backdrop"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-              setSelectedSale(null);
+              closeDetails();
             }
           }}
         >
@@ -1195,7 +1325,7 @@ export default function POSSales() {
               <button
                 className="md-pos-icon-btn"
                 type="button"
-                onClick={() => setSelectedSale(null)}
+                onClick={closeDetails}
                 aria-label="Close transaction details"
               >
                 <Icon name="close" size={17} />
@@ -1328,6 +1458,39 @@ export default function POSSales() {
                   </span>
                 </div>
               </div>
+
+              {selectedSale.status === "completed" && (
+                <div className="md-pos-modal-section">
+                  <h4>Void this sale</h4>
+                  <p
+                    style={{
+                      margin: "0 0 8px",
+                      fontSize: 12,
+                      lineHeight: 1.6,
+                      color: "var(--text-secondary, #64748b)",
+                    }}
+                  >
+                    Voiding returns the items to the batches they were sold
+                    from. It cannot be undone.
+                  </p>
+                  <input
+                    className="md-pos-input"
+                    placeholder="Reason for voiding (required)"
+                    value={voidReason}
+                    onChange={(event) => setVoidReason(event.target.value)}
+                    aria-label="Reason for voiding this sale"
+                  />
+                  <button
+                    type="button"
+                    className="md-pos-btn"
+                    style={{ marginTop: 10 }}
+                    disabled={voiding || !voidReason.trim()}
+                    onClick={voidSale}
+                  >
+                    {voiding ? "Voiding…" : "Void sale"}
+                  </button>
+                </div>
+              )}
 
               {selectedSale.notes && (
                 <div className="md-pos-modal-section">

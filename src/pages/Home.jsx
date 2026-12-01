@@ -1,6 +1,16 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 function Home() {
+  const { hash } = useLocation();
+
+  // Links such as /#features from other platform pages scroll to the section.
+  useEffect(() => {
+    if (!hash) return;
+    const target = document.getElementById(hash.slice(1));
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash]);
+
   const features = [
     {
       icon: "bi-shop",
@@ -62,12 +72,12 @@ function Home() {
     <main className="md-home">
       <style>{`
         .md-home {
-          --md-primary: #635bdb;
-          --md-primary-dark: #5048c7;
-          --md-text: #182230;
-          --md-muted: #667085;
-          --md-border: #e8eaf0;
-          background: #ffffff;
+          --md-primary: var(--primary);
+          --md-primary-dark: var(--primary-hover);
+          --md-text: var(--text-primary);
+          --md-muted: var(--text-secondary);
+          --md-border: var(--border);
+          background: var(--surface);
           color: var(--md-text);
           min-height: 100vh;
           overflow: hidden;
@@ -83,60 +93,12 @@ function Home() {
           margin: 0 auto;
         }
 
-        .md-home-nav {
-          height: 76px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-bottom: 1px solid #f0f0f4;
-          background: #fff;
-        }
 
-        .md-home-logo {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          text-decoration: none;
-          color: var(--md-text);
-          font-size: 25px;
-          font-weight: 800;
-          letter-spacing: -1px;
-        }
 
-        .md-home-logo-icon {
-          width: 39px;
-          height: 39px;
-          border-radius: 12px;
-          background: var(--md-primary);
-          color: white;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 21px;
-        }
 
-        .md-home-nav-links {
-          display: flex;
-          align-items: center;
-          gap: 30px;
-        }
 
-        .md-home-nav-links a {
-          color: #475467;
-          text-decoration: none;
-          font-size: 14px;
-          font-weight: 600;
-        }
 
-        .md-home-nav-links a:hover {
-          color: var(--md-primary);
-        }
 
-        .md-home-nav-actions {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
 
         .md-home-btn {
           display: inline-flex;
@@ -155,19 +117,19 @@ function Home() {
 
         .md-home-btn-primary {
           background: var(--md-primary);
-          color: white;
+          color: var(--text-inverse);
         }
 
         .md-home-btn-primary:hover {
           background: var(--md-primary-dark);
-          color: white;
+          color: var(--text-inverse);
           transform: translateY(-1px);
         }
 
         .md-home-btn-outline {
           border-color: var(--md-border);
           color: var(--md-text);
-          background: white;
+          background: var(--surface);
         }
 
         .md-home-btn-outline:hover {
@@ -178,9 +140,9 @@ function Home() {
         .md-home-hero {
           padding: 105px 0 100px;
           background:
-            radial-gradient(circle at 85% 20%, #eeeaff 0, transparent 34%),
-            radial-gradient(circle at 5% 85%, #f0efff 0, transparent 35%),
-            #ffffff;
+            radial-gradient(circle at 85% 20%, rgba(var(--primary-rgb), 0.12) 0, transparent 34%),
+            radial-gradient(circle at 5% 85%, rgba(var(--primary-rgb), 0.08) 0, transparent 35%),
+            var(--surface);
         }
 
         .md-home-hero-grid {
@@ -196,7 +158,7 @@ function Home() {
           gap: 8px;
           padding: 8px 13px;
           border-radius: 30px;
-          background: #eeecff;
+          background: var(--primary-light);
           color: var(--md-primary);
           font-size: 12px;
           font-weight: 800;
@@ -210,7 +172,7 @@ function Home() {
           letter-spacing: -2.8px;
           font-weight: 850;
           margin: 0 0 23px;
-          color: #182230;
+          color: var(--text-primary);
         }
 
         .md-home-highlight {
@@ -234,16 +196,16 @@ function Home() {
         .md-home-hero-note {
           margin-top: 24px;
           font-size: 13px;
-          color: #667085;
+          color: var(--text-secondary);
         }
 
         .md-home-visual {
           position: relative;
           padding: 18px;
-          border: 1px solid #e8e5fa;
+          border: 1px solid var(--border);
           border-radius: 24px;
-          background: rgba(255,255,255,0.85);
-          box-shadow: 0 25px 75px rgba(63, 55, 130, 0.12);
+          background: var(--surface);
+          box-shadow: var(--shadow-xl);
         }
 
         .md-home-visual-header {
@@ -262,20 +224,20 @@ function Home() {
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #d0d5dd;
+          background: var(--border-strong);
         }
 
         .md-home-preview-label {
           font-size: 11px;
-          color: #667085;
+          color: var(--text-secondary);
           font-weight: 700;
         }
 
         .md-home-preview {
-          border: 1px solid #eaecf0;
+          border: 1px solid var(--border);
           border-radius: 15px;
           padding: 18px;
-          background: #fafaff;
+          background: var(--surface-secondary);
         }
 
         .md-home-preview-top {
@@ -294,7 +256,7 @@ function Home() {
         .md-home-preview-tag {
           font-size: 10px;
           padding: 6px 9px;
-          background: #e9e7ff;
+          background: var(--primary-light);
           color: var(--md-primary);
           border-radius: 20px;
           font-weight: 700;
@@ -307,8 +269,8 @@ function Home() {
         }
 
         .md-home-preview-stat {
-          background: white;
-          border: 1px solid #eaecf0;
+          background: var(--surface);
+          border: 1px solid var(--border);
           border-radius: 11px;
           padding: 15px;
         }
@@ -316,13 +278,13 @@ function Home() {
         .md-home-preview-stat small {
           display: block;
           font-size: 11px;
-          color: #667085;
+          color: var(--text-secondary);
           margin-bottom: 8px;
         }
 
         .md-home-preview-stat strong {
           font-size: 21px;
-          color: #344054;
+          color: var(--text-primary);
         }
 
         .md-home-preview-stat i {
@@ -333,8 +295,8 @@ function Home() {
 
         .md-home-preview-bottom {
           margin-top: 12px;
-          background: white;
-          border: 1px solid #eaecf0;
+          background: var(--surface);
+          border: 1px solid var(--border);
           border-radius: 11px;
           padding: 15px;
         }
@@ -349,9 +311,9 @@ function Home() {
           display: flex;
           justify-content: space-between;
           padding: 9px 0;
-          border-bottom: 1px solid #f0f0f4;
+          border-bottom: 1px solid var(--border);
           font-size: 11px;
-          color: #667085;
+          color: var(--text-secondary);
         }
 
         .md-home-preview-row:last-child {
@@ -359,18 +321,18 @@ function Home() {
         }
 
         .md-home-preview-row strong {
-          color: #344054;
+          color: var(--text-primary);
         }
 
         .md-home-floating {
           position: absolute;
           bottom: -22px;
           left: -25px;
-          background: white;
-          border: 1px solid #eeeafc;
+          background: var(--surface);
+          border: 1px solid var(--border);
           border-radius: 13px;
           padding: 13px 17px;
-          box-shadow: 0 10px 35px rgba(63,55,130,0.13);
+          box-shadow: var(--shadow-lg);
           display: flex;
           align-items: center;
           gap: 10px;
@@ -385,8 +347,8 @@ function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #16865c;
-          background: #e8f8f0;
+          color: var(--success);
+          background: var(--success-bg);
           font-size: 17px;
         }
 
@@ -413,7 +375,7 @@ function Home() {
           font-weight: 850;
           letter-spacing: -1.4px;
           margin: 13px 0;
-          color: #182230;
+          color: var(--text-primary);
         }
 
         .md-home-section-heading p {
@@ -423,7 +385,7 @@ function Home() {
         }
 
         .md-home-features {
-          background: #fafaff;
+          background: var(--surface-secondary);
         }
 
         .md-home-feature-grid {
@@ -434,16 +396,16 @@ function Home() {
 
         .md-home-feature {
           padding: 27px;
-          border: 1px solid #ececf3;
+          border: 1px solid var(--border);
           border-radius: 15px;
-          background: white;
+          background: var(--surface);
           transition: 0.2s ease;
         }
 
         .md-home-feature:hover {
           transform: translateY(-5px);
-          border-color: #d9d4ff;
-          box-shadow: 0 12px 30px rgba(63,55,130,0.07);
+          border-color: rgba(var(--primary-rgb), 0.35);
+          box-shadow: var(--shadow-md);
         }
 
         .md-home-feature-icon {
@@ -452,7 +414,7 @@ function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #eeecff;
+          background: var(--primary-light);
           color: var(--md-primary);
           border-radius: 13px;
           font-size: 21px;
@@ -491,7 +453,7 @@ function Home() {
           justify-content: center;
           margin: 0 auto 20px;
           border-radius: 17px;
-          background: #eeecff;
+          background: var(--primary-light);
           color: var(--md-primary);
           font-size: 17px;
           font-weight: 850;
@@ -513,8 +475,8 @@ function Home() {
           padding: 65px 30px;
           border-radius: 22px;
           text-align: center;
-          background: linear-gradient(120deg, #5148c7, #7768e9);
-          color: white;
+          background: linear-gradient(120deg, var(--primary-hover), var(--primary));
+          color: var(--text-inverse);
           margin-bottom: 85px;
         }
 
@@ -526,46 +488,21 @@ function Home() {
         }
 
         .md-home-cta p {
-          color: rgba(255,255,255,0.82);
+          color: var(--text-inverse);
+          opacity: 0.85;
           font-size: 15px;
           margin-bottom: 25px;
         }
 
         .md-home-cta .md-home-btn {
-          background: white;
+          background: var(--surface);
           color: var(--md-primary);
         }
 
-        .md-home-footer {
-          border-top: 1px solid #eeeef3;
-          padding: 27px 0;
-        }
 
-        .md-home-footer-inner {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 20px;
-          flex-wrap: wrap;
-        }
 
-        .md-home-footer p {
-          color: #667085;
-          font-size: 12px;
-          margin: 0;
-        }
 
-        .md-home-footer-links {
-          display: flex;
-          gap: 22px;
-        }
 
-        .md-home-footer-links a {
-          text-decoration: none;
-          font-size: 12px;
-          color: #667085;
-          font-weight: 600;
-        }
 
         @media (max-width: 900px) {
           .md-home-hero-grid {
@@ -593,31 +530,11 @@ function Home() {
             width: min(100% - 30px, 1160px);
           }
 
-          .md-home-nav {
-            height: 68px;
-          }
 
-          .md-home-nav-links {
-            display: none;
-          }
 
-          .md-home-nav-actions {
-            gap: 7px;
-          }
 
-          .md-home-nav-actions .md-home-btn {
-            padding: 9px 12px;
-            font-size: 12px;
-          }
 
-          .md-home-logo {
-            font-size: 21px;
-          }
 
-          .md-home-logo-icon {
-            width: 34px;
-            height: 34px;
-          }
 
           .md-home-hero {
             padding: 65px 0 75px;
@@ -659,38 +576,8 @@ function Home() {
             margin-bottom: 60px;
           }
 
-          .md-home-footer-inner {
-            justify-content: center;
-            text-align: center;
-          }
         }
       `}</style>
-
-      {/* NAVIGATION */}
-      <nav className="md-home-nav">
-        <div className="md-home-container d-flex justify-content-between align-items-center w-100">
-          <Link to="/" className="md-home-logo">
-            <span className="md-home-logo-icon">
-              <i className="bi bi-shop"></i>
-            </span>
-            MyDuka
-          </Link>
-
-          <div className="md-home-nav-links">
-            <a href="#features">Features</a>
-            <a href="#how-it-works">How it works</a>
-          </div>
-
-          <div className="md-home-nav-actions">
-            <Link to="/admin-login" className="md-home-btn md-home-btn-outline">
-              Log in
-            </Link>
-            <Link to="/business-register" className="md-home-btn md-home-btn-primary">
-              Get started
-            </Link>
-          </div>
-        </div>
-      </nav>
 
       {/* HERO */}
       <section className="md-home-hero">
@@ -872,27 +759,6 @@ function Home() {
           </Link>
         </div>
       </section>
-
-      {/* FOOTER */}
-      <footer className="md-home-footer">
-        <div className="md-home-container md-home-footer-inner">
-          <Link to="/" className="md-home-logo">
-            <span className="md-home-logo-icon">
-              <i className="bi bi-shop"></i>
-            </span>
-            MyDuka
-          </Link>
-
-          <p>
-            © {new Date().getFullYear()} MyDuka. All rights reserved.
-          </p>
-
-          <div className="md-home-footer-links">
-            <Link to="/admin-login">Log in</Link>
-            <Link to="/business-register">Create a shop</Link>
-          </div>
-        </div>
-      </footer>
     </main>
   );
 }

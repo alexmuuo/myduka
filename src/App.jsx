@@ -7,7 +7,6 @@ import {
   Routes,
   Route,
   Navigate,
-  Outlet,
   useLocation,
   useParams,
   Link,
@@ -17,6 +16,8 @@ import {
 import Navbar from "./components/Navbar";
 import AdminNavbar from "./components/AdminNavbar";
 import CashierNavbar from "./components/CashierNavbar";
+import PlatformHeader from "./components/PlatformHeader";
+import PlatformFooter from "./components/PlatformFooter";
 
 // Existing route protection
 import AdminProtectedRoute from "./components/AdminProtectedRoute";
@@ -25,11 +26,6 @@ import SuperAdminProtectedRoute from "./components/SuperAdminProtectedRoute";
 
 // Automatically discover all JSX pages.
 const pageModules = import.meta.glob("./pages/**/*.jsx");
-
-// Frontend development mode
-const FRONTEND_DEMO_MODE =
-  import.meta.env.DEV ||
-  import.meta.env.VITE_FRONTEND_DEMO_MODE === "true";
 
 // =====================================================
 // PAGE LOADING
@@ -129,31 +125,26 @@ function AutoPage({ file, title }) {
 }
 
 // =====================================================
-// FRONTEND DEVELOPMENT ROUTE GATES
+// LEGACY LINKS
 // =====================================================
 
-function SuperAdminRouteGate() {
-  if (FRONTEND_DEMO_MODE) {
-    return <Outlet />;
+// Customers now sign in per shop at /s/<shop>/account. Old single-shop links
+// (/login, /account, /products ...) go to the shop the visitor last used, or
+// to the MyDuka home page when there is none.
+function lastShopPath(suffix = "") {
+  let slug = "";
+
+  try {
+    slug = localStorage.getItem("mydukaActiveStore") || "";
+  } catch {
+    slug = "";
   }
 
-  return <SuperAdminProtectedRoute />;
+  return slug ? `/s/${encodeURIComponent(slug)}${suffix}` : "/";
 }
 
-function AdminRouteGate() {
-  if (FRONTEND_DEMO_MODE) {
-    return <Outlet />;
-  }
-
-  return <AdminProtectedRoute />;
-}
-
-function CashierRouteGate() {
-  if (FRONTEND_DEMO_MODE) {
-    return <Outlet />;
-  }
-
-  return <CashierProtectedRoute />;
+function LegacyShopRedirect({ suffix = "" }) {
+  return <Navigate to={lastShopPath(suffix)} replace />;
 }
 
 // =====================================================
@@ -192,11 +183,6 @@ function App() {
   const isBusinessRegister = pathname === "/business-register";
   const isAcceptInvitation = pathname === "/accept-invitation";
 
-  // The MyDuka marketing home page draws its own header and footer, so the
-  // shop navigation (cart, wishlist, customer sign-in) must not be stacked
-  // on top of it.
-  const isPlatformHome = pathname === "/";
-
   const isAdminPage =
     pathname === "/admin" ||
     pathname.startsWith("/admin/");
@@ -208,19 +194,33 @@ function App() {
     pathname === "/superadmin" ||
     pathname.startsWith("/superadmin/");
 
+  // Sign-in and registration screens draw their own full-page layout.
+  const isStandaloneAuthPage =
+    isAdminLogin ||
+    isCashierLogin ||
+    isSuperAdminLogin ||
+    isBusinessRegister ||
+    isAcceptInvitation;
+
+  // Shop pages (a customer's view of one business) get the shop navbar.
+  const isShopPage =
+    pathname.startsWith("/s/") ||
+    pathname.startsWith("/store/") ||
+    ["/cart", "/checkout", "/order-confirmation", "/wishlist"].includes(pathname);
+
   const showAdminNavbar =
     isAdminPage && !isAdminLogin;
 
   const showCashierNavbar =
     isCashierWorkspace;
 
-  const showCustomerNavbar =
-    !isAdminLogin &&
-    !isCashierLogin &&
-    !isSuperAdminLogin &&
-    !isBusinessRegister &&
-    !isAcceptInvitation &&
-    !isPlatformHome &&
+  const showCustomerNavbar = isShopPage;
+
+  // Everything else that is not a workspace or a sign-in screen belongs to the
+  // MyDuka platform itself: home, about, terms, privacy and "not found".
+  const showPlatformChrome =
+    !isShopPage &&
+    !isStandaloneAuthPage &&
     !isAdminPage &&
     !isCashierWorkspace &&
     !isSuperAdminPage;
@@ -237,6 +237,8 @@ function App() {
         <CashierNavbar />
       ) : showCustomerNavbar ? (
         <Navbar />
+      ) : showPlatformChrome ? (
+        <PlatformHeader />
       ) : null}
 
       <Routes>
@@ -295,26 +297,8 @@ function App() {
             />
           }
         />
-
-        <Route
-          path="/products"
-          element={
-            <AutoPage
-              file="./pages/Products.jsx"
-              title="Products"
-            />
-          }
-        />
-
-        <Route
-          path="/products/:id"
-          element={
-            <AutoPage
-              file="./pages/ProductDetails.jsx"
-              title="Product details"
-            />
-          }
-        />
+        <Route path="/products" element={<LegacyShopRedirect suffix="" />} />
+        <Route path="/products/:id" element={<LegacyShopRedirect suffix="" />} />
 
         <Route
           path="/cart"
@@ -345,16 +329,7 @@ function App() {
             />
           }
         />
-
-        <Route
-          path="/track-order"
-          element={
-            <AutoPage
-              file="./pages/TrackOrder.jsx"
-              title="Track order"
-            />
-          }
-        />
+        <Route path="/track-order" element={<LegacyShopRedirect suffix="/account" />} />
 
         <Route
           path="/wishlist"
@@ -365,16 +340,7 @@ function App() {
             />
           }
         />
-
-        <Route
-          path="/ask-support"
-          element={
-            <AutoPage
-              file="./pages/AskSupport.jsx"
-              title="Customer support"
-            />
-          }
-        />
+        <Route path="/ask-support" element={<LegacyShopRedirect suffix="" />} />
 
 
 
@@ -413,90 +379,18 @@ function App() {
             />
           }
         />
-
-        <Route
-          path="/login"
-          element={
-            <AutoPage
-              file="./pages/Login.jsx"
-              title="Customer login"
-            />
-          }
-        />
-
-        <Route
-          path="/register"
-          element={
-            <AutoPage
-              file="./pages/Register.jsx"
-              title="Customer registration"
-            />
-          }
-        />
-
-        <Route
-          path="/forgot-password"
-          element={
-            <AutoPage
-              file="./pages/ForgotPassword.jsx"
-              title="Forgot password"
-            />
-          }
-        />
-
-        <Route
-          path="/reset-password"
-          element={
-            <AutoPage
-              file="./pages/ResetPassword.jsx"
-              title="Reset password"
-            />
-          }
-        />
+        <Route path="/login" element={<LegacyShopRedirect suffix="" />} />
+        <Route path="/register" element={<LegacyShopRedirect suffix="" />} />
+        <Route path="/forgot-password" element={<LegacyShopRedirect suffix="" />} />
+        <Route path="/reset-password" element={<LegacyShopRedirect suffix="" />} />
 
         {/* =================================================
             CUSTOMER ACCOUNT
         ================================================= */}
-
-        <Route
-          path="/account"
-          element={
-            <AutoPage
-              file="./pages/customer/Account.jsx"
-              title="My account"
-            />
-          }
-        />
-
-        <Route
-          path="/account/orders"
-          element={
-            <AutoPage
-              file="./pages/customer/Orders.jsx"
-              title="My orders"
-            />
-          }
-        />
-
-        <Route
-          path="/account/orders/:id"
-          element={
-            <AutoPage
-              file="./pages/customer/OrderDetails.jsx"
-              title="Order details"
-            />
-          }
-        />
-
-        <Route
-          path="/account/profile"
-          element={
-            <AutoPage
-              file="./pages/customer/Profile.jsx"
-              title="My profile"
-            />
-          }
-        />
+        <Route path="/account" element={<LegacyShopRedirect suffix="/account" />} />
+        <Route path="/account/orders" element={<LegacyShopRedirect suffix="/account" />} />
+        <Route path="/account/orders/:id" element={<LegacyShopRedirect suffix="/account" />} />
+        <Route path="/account/profile" element={<LegacyShopRedirect suffix="/account" />} />
 
         {/* =================================================
             BUSINESS REGISTRATION AND LOGIN
@@ -540,7 +434,7 @@ function App() {
             SUPER ADMIN WORKSPACE
         ================================================= */}
 
-        <Route element={<SuperAdminRouteGate />}>
+        <Route element={<SuperAdminProtectedRoute />}>
 
           <Route
             path="/superadmin"
@@ -720,7 +614,12 @@ function App() {
             BUSINESS ADMIN WORKSPACE
         ================================================= */}
 
-        <Route element={<AdminRouteGate />}>
+        <Route element={<AdminProtectedRoute />}>
+
+          <Route
+            path="/admin/orders/:id"
+            element={<Navigate to="/admin/orders" replace />}
+          />
 
           <Route
             path="/admin"
@@ -788,16 +687,6 @@ function App() {
               <AutoPage
                 file="./pages/seller/Orders.jsx"
                 title="Orders"
-              />
-            }
-          />
-
-          <Route
-            path="/admin/orders/:id"
-            element={
-              <AutoPage
-                file="./pages/AdminOrderDetails.jsx"
-                title="Order details"
               />
             }
           />
@@ -952,7 +841,7 @@ function App() {
             CASHIER WORKSPACE
         ================================================= */}
 
-        <Route element={<CashierRouteGate />}>
+        <Route element={<CashierProtectedRoute />}>
 
           <Route
             path="/cashier"
@@ -985,41 +874,11 @@ function App() {
           />
 
           <Route
-            path="/cashier/orders"
-            element={
-              <AutoPage
-                file="./pages/cashier/CashierOrders.jsx"
-                title="Orders"
-              />
-            }
-          />
-
-          <Route
-            path="/cashier/deliveries"
-            element={
-              <AutoPage
-                file="./pages/cashier/CashierDeliveries.jsx"
-                title="Deliveries"
-              />
-            }
-          />
-
-          <Route
             path="/cashier/stock"
             element={
               <AutoPage
                 file="./pages/cashier/CashierStock.jsx"
                 title="Stock"
-              />
-            }
-          />
-
-          <Route
-            path="/cashier/stock-history"
-            element={
-              <AutoPage
-                file="./pages/cashier/CashierStockHistory.jsx"
-                title="Stock history"
               />
             }
           />
@@ -1033,16 +892,19 @@ function App() {
         {/* =================================================
             DEVELOPMENT
         ================================================= */}
+        {import.meta.env.DEV && (
 
-        <Route
-          path="/backend-test"
-          element={
-            <AutoPage
-              file="./pages/BackendTest.jsx"
-              title="Backend test"
-            />
-          }
-        />
+
+          <Route
+            path="/backend-test"
+            element={
+              <AutoPage
+                file="./pages/BackendTest.jsx"
+                title="Backend test"
+              />
+            }
+          />
+        )}
 
         {/* =================================================
             FALLBACK
@@ -1054,6 +916,8 @@ function App() {
         />
 
       </Routes>
+
+      {showPlatformChrome ? <PlatformFooter /> : null}
     </>
   );
 }
