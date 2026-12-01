@@ -3,10 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 
 import api from "../api/api";
 
-const PREVIEW_MODE =
-  import.meta.env.DEV ||
-  import.meta.env.VITE_FRONTEND_DEMO_MODE === "true";
-
 function AdminDashboard() {
   const navigate = useNavigate();
 
@@ -20,6 +16,11 @@ function AdminDashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Today's figures come from the reports and orders endpoints. A role without
+  // access to them simply sees no figures instead of an error.
+  const [today, setToday] = useState(null);
+  const [pendingOrders, setPendingOrders] = useState(null);
 
   // =========================================================
   // LOGOUT
@@ -37,66 +38,6 @@ function AdminDashboard() {
   // =========================================================
 
   const loadDashboard = useCallback(async () => {
-    // FRONTEND PREVIEW MODE
-    // Sample business data is used only for frontend development.
-
-    if (PREVIEW_MODE) {
-      setLoading(true);
-      setError("");
-
-      setBusiness({
-        id: 1,
-        name: "MyDuka Demo Store",
-        slug: "myduka-demo",
-        phone: "+254 700 000 000",
-        address: "Kisii, Kenya",
-        role: "owner",
-        is_active: true,
-      });
-
-      setBranches([
-        {
-          id: 1,
-          name: "Main Branch",
-          address: "Kisii Town",
-          phone: "+254 700 000 000",
-          is_main: true,
-          is_active: true,
-        },
-        {
-          id: 2,
-          name: "Nairobi Branch",
-          address: "Nairobi CBD",
-          phone: "+254 711 000 000",
-          is_main: false,
-          is_active: true,
-        },
-      ]);
-
-      setStaff([
-        {
-          user_id: "demo-employee-001",
-          role: "cashier",
-          is_active: true,
-          branches: [{ id: 1, name: "Main Branch" }],
-        },
-        {
-          user_id: "demo-employee-002",
-          role: "manager",
-          is_active: true,
-          branches: [
-            { id: 1, name: "Main Branch" },
-            { id: 2, name: "Nairobi Branch" },
-          ],
-        },
-      ]);
-
-      setLoading(false);
-      return;
-    }
-
-    // NORMAL BACKEND MODE
-
     const selectedBusinessId = localStorage.getItem("mydukaBusinessId");
 
     if (!selectedBusinessId) {
@@ -165,6 +106,54 @@ function AdminDashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
+  useEffect(() => {
+    const businessId = localStorage.getItem("mydukaBusinessId");
+
+    if (!businessId || !business) return undefined;
+
+    let cancelled = false;
+
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+
+    const params = {
+      date_from: start.toISOString(),
+      date_to: end.toISOString(),
+    };
+
+    if (selectedBranch !== "all") params.branch_id = selectedBranch;
+
+    api
+      .get(`/businesses/${businessId}/reports/overview`, { params })
+      .then((response) => {
+        if (cancelled) return;
+        setToday({
+          summary: response.data?.summary || {},
+          topProduct: (response.data?.topProducts || [])[0] || null,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setToday(null);
+      });
+
+    api
+      .get(`/businesses/${businessId}/orders/summary`)
+      .then((response) => {
+        if (!cancelled) {
+          setPendingOrders(Number(response.data?.summary?.pending) || 0);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPendingOrders(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [business, selectedBranch]);
+
   // =========================================================
   // BRANCH SELECTION
   // =========================================================
@@ -211,6 +200,13 @@ function AdminDashboard() {
   ).length;
 
   const ownerRole = business?.role || "owner";
+
+  const formatMoney = (value) =>
+    new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency: "KES",
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
 
   const formatRole = (role) =>
     String(role || "staff")
@@ -298,19 +294,6 @@ function AdminDashboard() {
     <div className="md-dashboard-page">
       <style>{dashboardStyles}</style>
 
-      {/* PREVIEW NOTICE */}
-
-      {PREVIEW_MODE && (
-        <div className="md-dashboard-preview-notice">
-          <i className="bi bi-info-circle-fill" />
-
-          <span>
-            Frontend preview mode — business, branch and staff records shown
-            here are demonstration data, not live business records.
-          </span>
-        </div>
-      )}
-
       {/* PAGE HEADER */}
 
       <div className="md-dashboard-header">
@@ -345,6 +328,70 @@ function AdminDashboard() {
           </Link>
         </div>
       </div>
+
+      {/* TODAY */}
+
+      {(today || pendingOrders !== null) && (
+        <section className="md-dashboard-today" aria-label="Today">
+          {today && (
+            <>
+              <div className="md-dashboard-today-card">
+                <span>Sales today</span>
+                <strong>{formatMoney(today.summary.total_revenue)}</strong>
+                <small>
+                  {Number(today.summary.total_transactions) || 0} transactions
+                  {" · "}POS {formatMoney(today.summary.pos_revenue)}
+                  {" · "}Online {formatMoney(today.summary.online_revenue)}
+                </small>
+              </div>
+
+              <div className="md-dashboard-today-card">
+                <span>Still to collect</span>
+                <strong>{formatMoney(today.summary.outstanding_balance)}</strong>
+                <small>Unpaid part of today's sales</small>
+              </div>
+            </>
+          )}
+
+          {pendingOrders !== null && (
+            <Link
+              to="/admin/orders"
+              className="md-dashboard-today-card md-dashboard-today-link"
+            >
+              <span>Online orders waiting</span>
+              <strong>{pendingOrders}</strong>
+              <small>
+                {pendingOrders === 0 ? "Nothing to confirm" : "Open orders"}
+              </small>
+            </Link>
+          )}
+
+          {today && (
+            <Link
+              to="/admin/inventory"
+              className="md-dashboard-today-card md-dashboard-today-link"
+            >
+              <span>Low stock</span>
+              <strong>{Number(today.summary.low_stock_count) || 0}</strong>
+              <small>
+                {Number(today.summary.low_stock_count)
+                  ? "Products to reorder"
+                  : "All products stocked"}
+              </small>
+            </Link>
+          )}
+
+          {today?.topProduct && (
+            <div className="md-dashboard-today-card">
+              <span>Top product today</span>
+              <strong className="md-dashboard-today-text">
+                {today.topProduct.product_name}
+              </strong>
+              <small>{Number(today.topProduct.quantity) || 0} sold</small>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* BUSINESS INFORMATION */}
 
@@ -872,18 +919,56 @@ const dashboardStyles = `
   box-sizing: border-box;
 }
 
-.md-dashboard-preview-notice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 15px;
+.md-dashboard-today {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
   margin-bottom: 24px;
-  border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 600;
+}
+
+.md-dashboard-today-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 17px 18px;
+  border: 1px solid var(--md-dash-border);
+  border-radius: 13px;
+  background: var(--md-dash-card);
+  color: var(--text-primary);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm, 0 3px 12px rgba(20,30,60,.035));
+}
+
+.md-dashboard-today-link:hover {
+  border-color: var(--md-dash-primary);
+  color: var(--text-primary);
+}
+
+.md-dashboard-today-card span {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.md-dashboard-today-card strong {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+  overflow-wrap: anywhere;
+}
+
+.md-dashboard-today-card .md-dashboard-today-text {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.md-dashboard-today-card small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .md-dashboard-header {

@@ -57,9 +57,9 @@ const NAV_GROUPS = [
         pendingOrders: true,
       },
       {
-        label: "Website Sales",
+        label: "Sales",
         path: "/admin/sales",
-        icon: "bi-globe",
+        icon: "bi-receipt",
       },
       {
         label: "POS Sales",
@@ -87,7 +87,6 @@ const NAV_GROUPS = [
       "/admin/reports",
       "/admin/customers",
       "/admin/cashiers",
-      "/admin/messages",
       "/admin/subscription",
     ],
     items: [
@@ -106,12 +105,6 @@ const NAV_GROUPS = [
         path: "/admin/cashiers",
         icon: "bi-person-workspace",
       },
-      {
-        label: "Messages",
-        path: "/admin/messages",
-        icon: "bi-chat-dots",
-        unread: true,
-      },
       { divider: true },
       {
         label: "Subscription & Billing",
@@ -126,7 +119,6 @@ function AdminNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [pendingOrderCount, setPendingOrderCount] = useState(0);
 
   const [admin, setAdmin] = useState(() => {
@@ -194,52 +186,6 @@ function AdminNavbar() {
 
   const isGroupActive = (group) =>
     group.paths.some((path) => isActive(path));
-
-  // ---------------------------------------------------------
-  // UNREAD MESSAGES
-  // ---------------------------------------------------------
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadUnreadMessageCount = async () => {
-      if (!localStorage.getItem("adminToken")) {
-        setUnreadMessageCount(0);
-        return;
-      }
-
-      try {
-        const response = await api.get("/admin/messages/unread-count");
-
-        if (cancelled) return;
-
-        if (!localStorage.getItem("adminToken")) {
-          setUnreadMessageCount(0);
-          return;
-        }
-
-        setUnreadMessageCount(
-          Number(response.data?.unread_count) || 0
-        );
-      } catch (error) {
-        if (!cancelled) {
-          console.error(
-            "Could not load unread messages:",
-            error.response?.data || error.message
-          );
-        }
-      }
-    };
-
-    loadUnreadMessageCount();
-
-    const interval = setInterval(loadUnreadMessageCount, 30000);
-
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, []);
 
   // ---------------------------------------------------------
   // PENDING ONLINE ORDERS (awaiting the owner's confirmation)
@@ -460,14 +406,6 @@ function AdminNavbar() {
                                 {pendingOrderCount > 99
                                   ? "99+"
                                   : pendingOrderCount}
-                              </span>
-                            )}
-
-                            {item.unread && unreadMessageCount > 0 && (
-                              <span className="md-admin-unread-badge">
-                                {unreadMessageCount > 99
-                                  ? "99+"
-                                  : unreadMessageCount}
                               </span>
                             )}
                           </Link>

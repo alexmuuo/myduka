@@ -1,6 +1,63 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../api/api";
 
-const INITIAL_SALES = [];
+const PAGE_SIZE = 200;
+const MAX_PAGES = 5;
+
+// Same definition as Reports: completed POS sales and online orders that are
+// not cancelled. Both are shaped into the rows this register displays.
+const fromPosSale = (sale) => ({
+  id: "pos-" + sale.id,
+  sale_number: sale.sale_number,
+  channel: "pos",
+  created_at: sale.sold_at,
+  customer_name: "Walk-in customer",
+  customer_phone: "",
+  branch_name: sale.branch_name,
+  subtotal: sale.subtotal,
+  discount: sale.discount_amount,
+  tax: sale.tax_amount,
+  total_amount: sale.total_amount,
+  amount_paid: sale.amount_paid,
+  payment_status: sale.payment_status,
+  payment_method: sale.payment_method,
+});
+
+const fromOnlineOrder = (order) => ({
+  id: "online-" + order.id,
+  sale_number: order.order_number,
+  channel: "online",
+  created_at: order.placed_at || order.created_at,
+  customer_name: order.customer_name,
+  customer_phone: order.customer_phone,
+  branch_name: order.branch_name,
+  subtotal: order.subtotal,
+  discount: order.discount_amount,
+  tax: order.tax_amount,
+  total_amount: order.total_amount,
+  amount_paid: order.amount_paid,
+  payment_status: order.payment_status,
+  payment_method: "",
+});
+
+async function fetchAll(path) {
+  const rows = [];
+  let total = 0;
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { data } = await api.get(path, {
+      params: { limit: PAGE_SIZE, offset: page * PAGE_SIZE },
+    });
+    const list = data?.sales || data?.orders || [];
+
+    total = Number(data?.total) || 0;
+    rows.push(...list);
+
+    if (rows.length >= total || !list.length) break;
+  }
+
+  return { rows, total };
+}
 
 const money = (value) =>
   new Intl.NumberFormat("en-KE", {
@@ -148,7 +205,12 @@ function ChannelBadge({ channel }) {
 }
 
 export default function Sales() {
-  const [sales] = useState(INITIAL_SALES);
+  const businessId = localStorage.getItem("mydukaBusinessId");
+
+  const [sales, setSales] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [truncated, setTruncated] = useState(false);
 
   const [search, setSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
@@ -157,6 +219,78 @@ export default function Sales() {
   const [dateTo, setDateTo] = useState("");
   const [selectedSale, setSelectedSale] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
+
+  const loadSales = useCallback(async () => {
+    if (!businessId) {
+      setError("Choose a business first by signing in again.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    const base = "/businesses/" + businessId;
+    const [pos, online] = await Promise.allSettled([
+      fetchAll(base + "/pos/sales"),
+      fetchAll(base + "/orders"),
+    ]);
+
+    const rows = [];
+    const problems = [];
+    let cut = false;
+
+    if (pos.status === "fulfilled") {
+      rows.push(
+        ...pos.value.rows
+          .filter((sale) => sale.status === "completed")
+          .map(fromPosSale)
+      );
+      cut = cut || pos.value.rows.length < pos.value.total;
+    } else {
+      problems.push("POS sales");
+    }
+
+    if (online.status === "fulfilled") {
+      rows.push(
+        ...online.value.rows
+          .filter(
+            (order) =>
+              String(order.order_status).toLowerCase() !== "cancelled"
+          )
+          .map(fromOnlineOrder)
+      );
+      cut = cut || online.value.rows.length < online.value.total;
+    } else {
+      problems.push("online orders");
+    }
+
+    rows.sort(
+      (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+
+    setSales(rows);
+    setTruncated(cut);
+
+    if (problems.length) {
+      const reason =
+        (pos.status === "rejected" ? pos.reason : online.reason)?.response
+          ?.data?.message;
+
+      setError(
+        "Could not load " +
+          problems.join(" and ") +
+          "." +
+          (reason ? " " + reason : " Your role may not include access.")
+      );
+    }
+
+    setLoading(false);
+  }, [businessId]);
+
+  useEffect(() => {
+    loadSales();
+  }, [loadSales]);
 
   const filteredSales = useMemo(() => {
     return sales.filter((sale) => {
@@ -387,29 +521,34 @@ export default function Sales() {
           color: #fff;
         }
 
-        .md-sales-preview {
+        .md-sales-notice {
           display: flex;
           align-items: flex-start;
           gap: 11px;
           padding: 13px 15px;
-          border: 1px solid #bfdbfe;
+          border: 1px solid var(--info);
           border-radius: 11px;
-          background: #eff6ff;
-          color: #1e40af;
+          background: var(--info-bg);
+          color: var(--info);
           margin-bottom: 21px;
           font-size: 12px;
           line-height: 1.6;
         }
 
-        .md-sales-preview strong {
+        .md-sales-notice-error {
+          border-color: var(--danger);
+          background: var(--danger-bg);
+          color: var(--danger);
+        }
+
+        .md-sales-notice strong {
           display: block;
           margin-bottom: 2px;
           font-size: 12px;
         }
 
-        .md-sales-preview p {
+        .md-sales-notice p {
           margin: 0;
-          color: #1d4ed8;
         }
 
         .md-sales-stats {
@@ -913,7 +1052,7 @@ export default function Sales() {
         <div>
           <h1 className="md-sales-title">Sales</h1>
           <p className="md-sales-subtitle">
-            Monitor your business sales, revenue and payment records.
+            Every POS sale and online order in one register, with payment status.
           </p>
         </div>
 
@@ -939,17 +1078,34 @@ export default function Sales() {
         </div>
       </div>
 
-      <div className="md-sales-preview">
-        <Icon name="receipt" size={19} />
-        <div>
-          <strong>Frontend preview mode</strong>
-          <p>
-            Sales records will appear here once the backend is connected.
-            This page currently uses no sample or fabricated transactions.
-            Filters and exports will work with real records after integration.
-          </p>
+      {error && (
+        <div className="md-sales-notice md-sales-notice-error" role="alert">
+          <Icon name="receipt" size={19} />
+          <div>
+            <strong>Something went wrong</strong>
+            <p>{error}</p>
+          </div>
         </div>
-      </div>
+      )}
+
+      {loading && (
+        <div className="md-sales-notice" role="status">
+          <Icon name="refresh" size={19} />
+          <div>
+            <strong>Loading sales…</strong>
+          </div>
+        </div>
+      )}
+
+      {truncated && (
+        <div className="md-sales-notice" role="status">
+          <Icon name="receipt" size={19} />
+          <div>
+            <strong>Showing the latest {sales.length} sales</strong>
+            <p>Use Reports for totals over longer periods.</p>
+          </div>
+        </div>
+      )}
 
       <div className="md-sales-stats">
         <div className="md-sales-stat">
@@ -1127,7 +1283,7 @@ export default function Sales() {
 
             <p>
               {sales.length === 0
-                ? "Your business sales will appear here when transactions are connected to MyDuka. Online and POS sales will be available in this register."
+                ? "Sales made at the till and online orders will appear here as they happen."
                 : "Try changing your search or filters to find the sales records you are looking for."}
             </p>
           </div>

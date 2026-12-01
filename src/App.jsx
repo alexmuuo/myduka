@@ -700,15 +700,9 @@ function App() {
               />
             }
           />
-
           <Route
             path="/admin/messages"
-            element={
-              <AutoPage
-                file="./pages/seller/Messages.jsx"
-                title="Messages"
-              />
-            }
+            element={<Navigate to="/admin" replace />}
           />
 
           <Route
