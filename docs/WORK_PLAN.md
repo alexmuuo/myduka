@@ -61,7 +61,7 @@ Ordered by value and effort. Each item = backend route (+ tests) → page wired 
 | F5 | **Stock History** | **done, not browser-tested** | new `GET /inventory/movements` over `stock_movements` (filters: product, branch, type, date) + tests; wire page | M |
 | F6 | **Payments** | **done, not browser-tested** | new list route over `online_order_payments` and `pos_sale_payments`; methods screen becomes read-only until M-Pesa; remove "preview" actions | M |
 | F7 | **Subscription & Billing** | **read-only done**; billing later | read-only `GET /businesses/:id/subscription` (plan, status, trial end) from `subscriptions`; billing/checkout later. **DECIDE** pricing and plan limits | S read-only, L billing |
-| F8 | **Deliveries** | preview | MVP: a view of delivery-type online orders with status actions through the existing status endpoint (no new tables). Driver assignment needs columns on `online_orders` (**DECIDE** if wanted) | M |
+| F8 | **Deliveries** | **done (MVP), not browser-tested** | MVP: a view of delivery-type online orders with status actions through the existing status endpoint (no new tables). Driver assignment needs columns on `online_orders` (**DECIDE** if wanted) | M |
 | F9 | **Stock adjustments** (Inventory "coming soon") | missing | Postgres function writing `adjustment`/`damage`/`correction` movements against a batch, route, modal; reuses F5 for the audit trail | M |
 | F10 | **Messages / customer support** | preview (no table) | **DECIDE:** build (new `messages` table, storefront contact form, owner inbox, unread badge) **or** replace with the shop's contact phone and email on the storefront and hide the admin item. Recommended: hide now, build after email/SMS provider is chosen | L / S |
 | F11 | **Customer notifications** (shop bell) | removed in 1.3 | `notifications` table exists; needs the email/SMS provider decision | M |
@@ -121,3 +121,4 @@ Checkpoints for the owner: after Phase 1 (navigation), after 3.3 (storefront), a
 ## Progress log
 
 - 2026-12-01: Phase 1 and 4 done; F1 to F7 (read-only) wired. New backend routes: `/inventory/movements`, `/payments`, `/subscription` (PR #18, CI green). Not verified: nothing viewed in a browser; ESLint and `npm run build` ran only in CI. Remaining: F8 deliveries, Phase 2/3 theme migration, CI lint and `--strict`, Phase 7 tests.
+- 2026-12-01: F8 Deliveries now lists delivery-type online orders and advances them (ready, dispatch, delivered) through the existing order status endpoint. Driver assignment still needs a DECIDE.
