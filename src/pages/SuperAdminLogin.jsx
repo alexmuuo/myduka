@@ -59,13 +59,15 @@ function SuperAdminLogin() {
         if (status === 401 || status === 403) {
           throw new Error(
             serverMessage ||
-              "This account is not authorised to access Super Admin."
+              "This account is not authorised to access Super Admin.",
+            { cause: verificationError }
           );
         }
 
         throw new Error(
           serverMessage ||
-            "Unable to verify Super Admin access. Please check that the MyDuka backend is running."
+            "Unable to verify Super Admin access. Please check that the MyDuka backend is running.",
+          { cause: verificationError }
         );
       }
 

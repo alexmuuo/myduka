@@ -8,6 +8,37 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MyDuka</title>
+    <script>
+      // Apply the saved theme before the first paint so dark-mode users never
+      // see a light flash. Mirrors ThemeContext: the preference is stored per
+      // signed-in user (myduka_theme_<id>) or as a guest, default "system".
+      (function () {
+        try {
+          var uid = null;
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (key && key.indexOf("sb-") === 0 && key.slice(-11) === "-auth-token") {
+              try {
+                var stored = JSON.parse(localStorage.getItem(key));
+                uid = stored && stored.user && stored.user.id;
+              } catch (e) {}
+              break;
+            }
+          }
+          var pref = localStorage.getItem("myduka_theme_" + (uid || "guest"));
+          if (pref !== "light" && pref !== "dark" && pref !== "system") pref = "system";
+          var dark =
+            pref === "dark" ||
+            (pref === "system" &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var root = document.documentElement;
+          root.setAttribute("data-theme", dark ? "dark" : "light");
+          root.setAttribute("data-theme-preference", pref);
+          root.style.colorScheme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

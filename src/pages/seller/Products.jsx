@@ -1874,8 +1874,9 @@ export default function Products() {
                 <button
                   type="submit"
                   className="md-button md-primary"
+                  disabled={saving}
                 >
-                  {editingId ? "Save changes" : "Create product"}
+                  {saving ? "Saving..." : editingId ? "Save changes" : "Create product"}
                 </button>
               </div>
             </form>

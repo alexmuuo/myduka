@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api/api";
 
 const PAGE_SIZE = 200;
@@ -35,16 +35,6 @@ const qty = (value) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: 3,
   });
-
-const formatDate = (value) => {
-  if (!value) return "—";
-
-  return new Date(value).toLocaleDateString("en-KE", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
 
 const formatDateTime = (value) => {
   if (!value) return "—";

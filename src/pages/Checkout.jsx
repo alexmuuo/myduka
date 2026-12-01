@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import api from "../api/api";
 import {
   clearCustomerSession,
   fetchAddresses,
@@ -10,9 +9,6 @@ import {
   placeStorefrontOrder,
   readCustomerSession,
 } from "../api/storefrontApi";
-
-const POLL_INTERVAL = 3000;
-const MAX_POLL_ATTEMPTS = 60;
 
 const formatPrice = (amount, currency = "KES") => {
   try {
@@ -616,7 +612,6 @@ export default function Checkout() {
   } = useCart();
 
   const navigate = useNavigate();
-  const pollingRef = useRef(false);
 
   // A customer signed in to this shop's account (see StorefrontAccount).
   // Their details prefill the form and the order is linked to the account.
@@ -660,8 +655,6 @@ export default function Checkout() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [statusMessage, setStatusMessage] = useState("");
-  const [pendingOrder, setPendingOrder] = useState(null);
 
   const selectedAddress =
     savedAddresses.find((item) => item.id === selectedAddressId) || null;
@@ -675,9 +668,6 @@ export default function Checkout() {
 
   const storeName =
     readableSlug(activeStoreSlug) || "Online Store";
-
-  const sleep = (milliseconds) =>
-    new Promise((resolve) => setTimeout(resolve, milliseconds));
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -731,176 +721,13 @@ export default function Checkout() {
     setError("");
   };
 
-  const checkPaymentStatus = async (order) => {
-    if (!order?.id) {
-      throw new Error("The order ID is missing.");
-    }
-
-    const response = await api.get(`/payments/status/${order.id}`);
-    return response.data;
-  };
-
-  const waitForPaymentConfirmation = async (order) => {
-    if (pollingRef.current) return;
-
-    pollingRef.current = true;
-    setSubmitting(true);
-    setError("");
-    setStatusMessage(
-      "Waiting for M-Pesa confirmation. Complete the prompt on your phone."
-    );
-
-    let consecutiveErrors = 0;
-
-    try {
-      for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
-        if (attempt > 0) await sleep(POLL_INTERVAL);
-
-        let payment;
-
-        try {
-          payment = await checkPaymentStatus(order);
-          consecutiveErrors = 0;
-        } catch (err) {
-          console.error("Payment status check failed:", err);
-          consecutiveErrors++;
-
-          if (consecutiveErrors < 5) {
-            setStatusMessage(
-              "Reconnecting to the payment service. Your order is retained."
-            );
-            continue;
-          }
-
-          setStatusMessage("");
-          setError(
-            "We couldn't verify your payment. Your order has been retained. Please check again."
-          );
-          return;
-        }
-
-        const paymentStatus = String(
-          payment.payment_status || ""
-        ).toLowerCase();
-
-        const transactionStatus = String(
-          payment.transaction_status || ""
-        ).toLowerCase();
-
-        if (
-          paymentStatus === "paid" &&
-          transactionStatus === "paid"
-        ) {
-          clearCart();
-          setPendingOrder(null);
-
-          navigate("/order-confirmation", {
-            replace: true,
-            state: {
-              order: {
-                ...order,
-                payment_status: "paid",
-              },
-              payment: {
-                method: "mpesa",
-                status: "paid",
-                receipt: payment.receipt || null,
-                message:
-                  payment.message ||
-                  "Your M-Pesa payment has been confirmed.",
-              },
-            },
-          });
-
-          return;
-        }
-
-        if (
-          paymentStatus === "failed" ||
-          transactionStatus === "failed"
-        ) {
-          setStatusMessage("");
-          setError(
-            payment.message ||
-              "M-Pesa payment failed. Your cart has been retained. You can retry payment."
-          );
-          return;
-        }
-
-        if (transactionStatus === "not_initiated") {
-          setStatusMessage(
-            "No active payment request was found. You can retry payment."
-          );
-          return;
-        }
-
-        setStatusMessage(
-          `Waiting for payment confirmation... (${attempt + 1}/${MAX_POLL_ATTEMPTS})`
-        );
-      }
-
-      setStatusMessage("");
-      setError(
-        "Payment confirmation is taking longer than expected. Do not place another order. Your cart has been retained."
-      );
-    } finally {
-      pollingRef.current = false;
-      setSubmitting(false);
-    }
-  };
-
-  const initiateMpesaPayment = async (order) => {
-    if (!order?.id) {
-      setError("The order ID is missing. Please contact support.");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      setError("");
-      setStatusMessage("Connecting to M-Pesa...");
-
-      await api.post("/payments/stk-push", {
-        order_id: order.id,
-        phone: formData.phone.trim(),
-      });
-
-      setStatusMessage(
-        "Payment prompt requested. Check your phone and enter your M-Pesa PIN."
-      );
-    } catch (err) {
-      const status = err.response?.status;
-      const data = err.response?.data || {};
-
-      if (
-        status === 409 &&
-        String(data.payment_status || "").toLowerCase() === "pending"
-      ) {
-        setStatusMessage(
-          "A payment request may already be active. Checking its status..."
-        );
-      } else {
-        setStatusMessage("");
-        setError(
-          `${data.error || data.message || "Could not initiate M-Pesa payment."} Your order has been retained.`
-        );
-        return;
-      }
-    } finally {
-      setSubmitting(false);
-    }
-
-    await waitForPaymentConfirmation(order);
-  };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    setStatusMessage("");
 
-    if (submitting || pollingRef.current) return;
+    if (submitting) return;
 
-    if (!pendingOrder && cartItems.length === 0) {
+    if (cartItems.length === 0) {
       setError("Your cart is empty.");
       return;
     }
@@ -917,15 +744,9 @@ export default function Checkout() {
 
     if (
       formData.orderType === "delivery" &&
-      !formData.location.trim() &&
-      !pendingOrder
+      !formData.location.trim()
     ) {
       setError("Please enter your delivery location.");
-      return;
-    }
-
-    if (pendingOrder) {
-      await initiateMpesaPayment(pendingOrder);
       return;
     }
 
@@ -969,13 +790,6 @@ export default function Checkout() {
         );
       }
 
-      if (formData.paymentMethod === "mpesa") {
-        setPendingOrder(order);
-        setSubmitting(false);
-        await initiateMpesaPayment(order);
-        return;
-      }
-
       clearCart();
 
       navigate("/order-confirmation", {
@@ -1013,7 +827,7 @@ export default function Checkout() {
     }
   };
 
-  const isEmpty = cartItems.length === 0 && !pendingOrder;
+  const isEmpty = cartItems.length === 0;
 
   if (isEmpty) {
     return (
@@ -1042,9 +856,7 @@ export default function Checkout() {
     );
   }
 
-  const displayedTotal = Number(
-    pendingOrder ? pendingOrder.total : cartTotal
-  ) || 0;
+  const displayedTotal = Number(cartTotal) || 0;
 
   return (
     <main className="md-checkout">
@@ -1097,33 +909,6 @@ export default function Checkout() {
           <div className="md-checkout-alert md-checkout-alert-error" role="alert">
             <i className="bi bi-exclamation-circle" />
             <div>{error}</div>
-          </div>
-        )}
-
-        {statusMessage && (
-          <div
-            className="md-checkout-alert md-checkout-alert-info"
-            role="status"
-            aria-live="polite"
-          >
-            {submitting && <span className="md-checkout-spinner" />}
-            <div>{statusMessage}</div>
-          </div>
-        )}
-
-        {pendingOrder && (
-          <div className="md-checkout-alert md-checkout-alert-warning">
-            <i className="bi bi-clock-history" />
-            <div>
-              <strong>Order created — payment not yet confirmed.</strong>
-              <p>
-                Order number: {pendingOrder.order_number || pendingOrder.id}
-              </p>
-              <p>
-                Your order is being retained. Please don't create another
-                order for the same purchase.
-              </p>
-            </div>
           </div>
         )}
 
@@ -1180,7 +965,7 @@ export default function Checkout() {
                       value={formData.name}
                       onChange={handleChange}
                       required
-                      disabled={!!pendingOrder || submitting}
+                      disabled={submitting}
                     />
                   </div>
 
@@ -1219,7 +1004,7 @@ export default function Checkout() {
                       placeholder="you@example.com"
                       value={formData.email}
                       onChange={handleChange}
-                      disabled={!!pendingOrder || submitting}
+                      disabled={submitting}
                     />
                   </div>
                 </div>
@@ -1255,7 +1040,7 @@ export default function Checkout() {
                         value="pickup"
                         checked={formData.orderType === "pickup"}
                         onChange={handleChange}
-                        disabled={!!pendingOrder || submitting}
+                        disabled={submitting}
                       />
                       <span className="md-checkout-option-content">
                         <span className="md-checkout-option-title">Pickup</span>
@@ -1278,7 +1063,7 @@ export default function Checkout() {
                         value="delivery"
                         checked={formData.orderType === "delivery"}
                         onChange={handleChange}
-                        disabled={!!pendingOrder || submitting}
+                        disabled={submitting}
                       />
                       <span className="md-checkout-option-content">
                         <span className="md-checkout-option-title">Delivery</span>
@@ -1302,7 +1087,7 @@ export default function Checkout() {
                         className="md-checkout-input"
                         value={selectedAddressId}
                         onChange={chooseSavedAddress}
-                        disabled={!!pendingOrder || submitting}
+                        disabled={submitting}
                       >
                         <option value="">Enter a different location</option>
                         {savedAddresses.map((address) => (
@@ -1332,7 +1117,7 @@ export default function Checkout() {
                         value={formData.location}
                         onChange={handleChange}
                         required
-                        disabled={!!pendingOrder || submitting}
+                        disabled={submitting}
                       />
                     </div>
                   )}
@@ -1369,7 +1154,7 @@ export default function Checkout() {
                         value="cash"
                         checked={formData.paymentMethod === "cash"}
                         onChange={handleChange}
-                        disabled={!!pendingOrder || submitting}
+                        disabled={submitting}
                       />
                       <span className="md-checkout-option-content">
                         <span className="md-checkout-option-title">
@@ -1406,7 +1191,7 @@ export default function Checkout() {
                     placeholder="Additional instructions (optional)"
                     value={formData.notes}
                     onChange={handleChange}
-                    disabled={!!pendingOrder || submitting}
+                    disabled={submitting}
                   />
                 </div>
               </section>
@@ -1418,27 +1203,11 @@ export default function Checkout() {
                   Order summary
                 </h2>
                 <p className="md-checkout-summary-subtitle">
-                  {pendingOrder
-                    ? "Payment details for your existing order."
-                    : `Your order from ${storeName}.`}
+                  {`Your order from ${storeName}.`}
                 </p>
               </div>
 
               <div className="md-checkout-summary-body">
-                {pendingOrder ? (
-                  <>
-                    <div className="md-checkout-summary-row">
-                      <span>Order number</span>
-                      <strong>
-                        {pendingOrder.order_number || pendingOrder.id}
-                      </strong>
-                    </div>
-                    <div className="md-checkout-summary-row">
-                      <span>Payment status</span>
-                      <strong>Not confirmed</strong>
-                    </div>
-                  </>
-                ) : (
                   <div className="md-checkout-products">
                     {cartItems.map((item, index) => (
                       <div
@@ -1467,7 +1236,6 @@ export default function Checkout() {
                       </div>
                     ))}
                   </div>
-                )}
 
                 <hr className="md-checkout-divider" />
 
@@ -1500,34 +1268,16 @@ export default function Checkout() {
                       <span className="md-checkout-spinner" />
                       Processing...
                     </>
-                  ) : pendingOrder ? (
-                    "Retry M-Pesa payment"
-                  ) : formData.paymentMethod === "mpesa" ? (
-                    "Place order & pay"
                   ) : (
                     "Place order"
                   )}
                   {!submitting && <i className="bi bi-arrow-right" />}
                 </button>
 
-                {pendingOrder && (
-                  <button
-                    type="button"
-                    className="md-checkout-secondary"
-                    onClick={() => waitForPaymentConfirmation(pendingOrder)}
-                    disabled={submitting}
-                  >
-                    <i className="bi bi-arrow-clockwise" />
-                    Check payment status
-                  </button>
-                )}
-
-                {!pendingOrder && (
-                  <Link to="/cart" className="md-checkout-secondary">
-                    <i className="bi bi-arrow-left" />
-                    Back to cart
-                  </Link>
-                )}
+                <Link to="/cart" className="md-checkout-secondary">
+                  <i className="bi bi-arrow-left" />
+                  Back to cart
+                </Link>
 
                 <div className="md-checkout-secure">
                   <i className="bi bi-shield-lock" />
