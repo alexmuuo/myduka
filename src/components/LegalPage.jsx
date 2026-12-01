@@ -30,7 +30,7 @@ export default function LegalPage({ title, updated, children }) {
 
 const styles = `
 .legal-page { min-height: 70vh; padding: 40px 16px 56px; background: var(--background); color: var(--text-primary); font-family: var(--font-family, Inter, sans-serif); }
-.legal-card { max-width: 760px; margin: 0 auto; padding: 36px clamp(20px, 5vw, 48px); border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-md, 0 4px 12px rgba(15,23,42,.05)); }
+.legal-card { max-width: 760px; margin: 0 auto; padding: 36px clamp(20px, 5vw, 48px); border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-md, 0 4px 12px var(--shadow-color)); }
 .legal-card h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 34px); letter-spacing: -0.02em; }
 .legal-card h2 { margin: 28px 0 8px; font-size: 17px; }
 .legal-card p, .legal-card li { font-size: 14.5px; line-height: 1.75; color: var(--text-secondary); }

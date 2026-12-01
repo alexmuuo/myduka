@@ -512,7 +512,7 @@ export default function Orders() {
           border-radius: 9px;
           background: var(--success-bg);
           color: var(--success);
-          border: 1px solid #a7f3d0;
+          border: 1px solid var(--success-bg);
           font-size: 12px;
         }
 
@@ -762,8 +762,8 @@ export default function Orders() {
         }
 
         .md-orders-status-dispatched {
-          color: #0369a1;
-          background: #e0f2fe;
+          color: var(--info);
+          background: var(--info-bg);
         }
 
         .md-orders-status-delivered,
@@ -857,7 +857,7 @@ export default function Orders() {
           border-radius: 15px;
           background: var(--card-bg);
           color: var(--text-primary);
-          box-shadow: 0 20px 60px rgba(0,0,0,.2);
+          box-shadow: 0 20px 60px var(--shadow-color);
         }
 
         .md-orders-modal-header {

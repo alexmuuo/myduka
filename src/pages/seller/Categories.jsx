@@ -6,9 +6,9 @@ const COLORS = [
   "var(--primary)",
   "var(--success)",
   "var(--warning)",
-  "#db2777",
-  "#0891b2",
-  "#ca8a04",
+  "var(--danger)",
+  "var(--info)",
+  "var(--warning)",
   "var(--text-secondary)",
 ];
 
@@ -359,7 +359,7 @@ export default function Categories() {
 
         .md-categories .md-category-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 8px 25px rgba(15,23,42,.06);
+          box-shadow: 0 8px 25px var(--shadow-color);
         }
 
         .md-categories .md-action {
@@ -396,7 +396,7 @@ export default function Categories() {
           background: var(--card-bg);
           border: 1px solid var(--border-color);
           border-radius: 16px;
-          box-shadow: 0 25px 80px rgba(0,0,0,.22);
+          box-shadow: 0 25px 80px var(--shadow-color);
         }
 
         .md-categories .md-modal-header {

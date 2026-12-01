@@ -11,7 +11,7 @@ const EMPTY = {
   contact_phone: "",
   contact_email: "",
   primary_color: "var(--primary)",
-  secondary_color: "#1e293b",
+  secondary_color: "var(--info)",
   fulfilment_branch_id: "",
   delivery_enabled: true,
   pickup_enabled: true,

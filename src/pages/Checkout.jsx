@@ -39,7 +39,7 @@ const styles = `
   --checkout-bg: var(--background);
   --checkout-surface: var(--surface);
   --checkout-text: var(--text-primary);
-  --checkout-muted: #778397;
+  --checkout-muted: var(--text-muted);
   --checkout-border: var(--border);
   min-height: 80vh;
   padding: 38px 18px 75px;
@@ -98,7 +98,7 @@ const styles = `
   border: 1px solid var(--checkout-border);
   border-radius: 8px;
   background: white;
-  color: #526071;
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 750;
   text-decoration: none;
@@ -227,7 +227,7 @@ const styles = `
 
 .md-checkout-input::placeholder,
 .md-checkout-textarea::placeholder {
-  color: #a2abba;
+  color: var(--border-strong);
 }
 
 .md-checkout-input:focus,
@@ -238,7 +238,7 @@ const styles = `
 
 .md-checkout-input:disabled,
 .md-checkout-textarea:disabled {
-  background: #f5f6f9;
+  background: var(--surface-secondary);
   cursor: not-allowed;
 }
 
@@ -275,12 +275,12 @@ const styles = `
 }
 
 .md-checkout-option:hover {
-  border-color: #aaa5ff;
+  border-color: var(--primary);
 }
 
 .md-checkout-option-selected {
   border-color: var(--checkout-primary);
-  background: #f7f6ff;
+  background: var(--primary-light);
 }
 
 .md-checkout-option input {
@@ -321,21 +321,21 @@ const styles = `
 }
 
 .md-checkout-alert-error {
-  border-color: #f3c8cf;
-  background: #fff4f5;
-  color: #a52e42;
+  border-color: var(--danger-bg);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .md-checkout-alert-info {
-  border-color: #c9dcf5;
-  background: #f2f7ff;
-  color: #28588d;
+  border-color: var(--info-bg);
+  background: var(--info-bg);
+  color: var(--info);
 }
 
 .md-checkout-alert-warning {
-  border-color: #f1dfaa;
-  background: #fffbeb;
-  color: #805b12;
+  border-color: var(--warning-bg);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .md-checkout-alert strong { color: inherit; }
@@ -510,7 +510,7 @@ const styles = `
   margin-top: 17px;
   padding: 12px;
   border-radius: 9px;
-  background: #f7f8fc;
+  background: var(--surface-secondary);
   color: var(--checkout-muted);
   font-size: 10px;
   line-height: 1.7;

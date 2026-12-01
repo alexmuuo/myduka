@@ -741,7 +741,7 @@ function AdminNavbar() {
 
           border-radius: 5px;
 
-          background: rgba(34, 197, 94, 0.12);
+          background: var(--success-bg);
           color: var(--success);
 
           font-size: 9px;

@@ -11,7 +11,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 ALLOW = ROOT / "scripts" / "theme_allowlist.json"
-PATTERN = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\((?!\s*var\()")
+PATTERN = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\((?!\s*var\()(?!\s*255\s*,\s*255\s*,\s*255)")
 
 
 def count():

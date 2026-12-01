@@ -379,7 +379,7 @@ color: var(--text-primary);
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: rgba(0, 0, 0, 0.55);
+      background: var(--shadow-color);
       display: flex;
       justify-content: center;
       align-items: center;

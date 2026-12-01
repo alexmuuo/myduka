@@ -815,13 +815,13 @@ export default function Sales() {
         }
 
         .md-sales-channel-online {
-          background: #e0e7ff;
+          background: var(--info-bg);
           color: var(--primary-hover);
         }
 
         .md-sales-channel-pos {
-          background: #ccfbf1;
-          color: #0f766e;
+          background: var(--success-bg);
+          color: var(--info);
         }
 
         .md-sales-icon-btn {
@@ -899,7 +899,7 @@ export default function Sales() {
           border-radius: 15px;
           background: var(--card-bg);
           color: var(--text-primary);
-          box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+          box-shadow: 0 20px 60px var(--shadow-color);
         }
 
         .md-sales-modal-header {

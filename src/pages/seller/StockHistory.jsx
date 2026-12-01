@@ -565,7 +565,7 @@ export default function StockHistory() {
         }
 
         .sh-orange {
-          color: #9a3412;
+          color: var(--warning);
           background: var(--warning-bg);
         }
 
@@ -639,7 +639,7 @@ export default function StockHistory() {
           border: 1px solid var(--sh-border);
           background: var(--sh-card);
           color: var(--sh-text);
-          box-shadow: 0 20px 60px rgba(0,0,0,.2);
+          box-shadow: 0 20px 60px var(--shadow-color);
         }
 
         .sh-modal-header {

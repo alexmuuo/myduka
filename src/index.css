@@ -33,6 +33,9 @@
   --md-surface-secondary: var(--surface-secondary);
   --md-surface-hover: var(--surface-hover);
   --md-input-bg: var(--input-background);
+  --md-input-text: var(--input-text);
+  --md-placeholder: var(--placeholder);
+  --md-primary-hover: var(--primary-hover);
 
   --md-text: var(--text-primary);
   --md-heading: var(--text-primary);
@@ -221,7 +224,7 @@ select:focus {
   border-color: var(--primary) !important;
   outline: none;
 
-  box-shadow: 0 0 0 0.2rem var(--focus-ring, rgba(79, 70, 229, 0.15)) !important;
+  box-shadow: 0 0 0 0.2rem var(--focus-ring, rgba(var(--primary-rgb), 0.15)) !important;
 }
 
 .form-control:disabled,
@@ -245,7 +248,7 @@ select:disabled {
 
 .form-check-input:focus {
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 0.2rem var(--focus-ring, rgba(79, 70, 229, 0.15)) !important;
+  box-shadow: 0 0 0 0.2rem var(--focus-ring, rgba(var(--primary-rgb), 0.15)) !important;
 }
 
 /* ============================================================
@@ -452,7 +455,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus-ring, rgba(79, 70, 229, 0.45));
+  outline: 3px solid var(--focus-ring, rgba(var(--primary-rgb), 0.45));
   outline-offset: 3px;
 }
 

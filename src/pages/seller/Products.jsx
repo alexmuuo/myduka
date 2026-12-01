@@ -617,7 +617,7 @@ export default function Products() {
           background: var(--card-bg);
           border: 1px solid var(--border-color);
           border-radius: 16px;
-          box-shadow: 0 25px 80px rgba(0,0,0,.22);
+          box-shadow: 0 25px 80px var(--shadow-color);
         }
 
         .md-products .md-modal-header {
@@ -1790,7 +1790,7 @@ export default function Products() {
                           <div
                             style={{
                               background: "var(--primary-light)",
-                              color: "#6d28d9",
+                              color: "var(--primary)",
                               borderRadius: 9,
                               padding: 12,
                               fontSize: 12,

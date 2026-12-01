@@ -230,7 +230,7 @@ const styles = `
 .md-subscription .sub-tab.active {
   background: var(--surface-color, var(--surface));
   color: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  box-shadow: 0 1px 3px var(--shadow-color);
 }
 
 .md-subscription .sub-table-wrap {

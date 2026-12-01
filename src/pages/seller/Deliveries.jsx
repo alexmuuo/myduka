@@ -97,7 +97,7 @@ const styles = `
 .md-deliveries .dl-empty h3 { margin: 0 0 6px; color: var(--text-primary); font-size: 17px; }
 .md-deliveries .dl-backdrop {
   position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px;
-  background: rgba(0, 0, 0, .45);
+  background: var(--shadow-color);
 }
 .md-deliveries .dl-modal {
   width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 22px;

@@ -455,7 +455,7 @@ export default function Customers() {
           gap: 12px;
           padding: 11px 14px;
           margin-bottom: 15px;
-          border: 1px solid #a7f3d0;
+          border: 1px solid var(--success-bg);
           border-radius: 9px;
           background: var(--success-bg);
           color: var(--success);
@@ -531,8 +531,8 @@ export default function Customers() {
         .md-customers-input:focus,
         .md-customers-select:focus,
         .md-customers-textarea:focus {
-          border-color: #3b82f6;
-          box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+          border-color: var(--info);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .1);
         }
 
         .md-customers-table-wrap {
@@ -642,7 +642,7 @@ export default function Customers() {
           padding: 24px;
           background: var(--card-bg);
           color: var(--text-primary);
-          box-shadow: -10px 0 35px rgba(0,0,0,.12);
+          box-shadow: -10px 0 35px var(--shadow-color);
         }
 
         .md-customers-panel-header {

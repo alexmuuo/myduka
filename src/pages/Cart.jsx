@@ -65,7 +65,7 @@ const styles = `
   border: 1px solid var(--border);
   border-radius: 15px;
   background: var(--surface);
-  box-shadow: 0 5px 18px rgba(23,32,51,.035);
+  box-shadow: 0 5px 18px var(--shadow-color);
 }
 .md-cart-image-wrap {
   width: 108px;
@@ -78,7 +78,7 @@ const styles = `
   background: var(--surface-secondary);
 }
 .md-cart-image { width: 100%; height: 100%; padding: 8px; object-fit: contain; }
-.md-cart-image-placeholder { color: #b0b8c6; font-size: 30px; }
+.md-cart-image-placeholder { color: var(--border-strong); font-size: 30px; }
 .md-cart-item-main { min-width: 0; }
 .md-cart-item-top {
   display: flex;
@@ -88,7 +88,7 @@ const styles = `
 }
 .md-cart-category {
   margin-bottom: 5px;
-  color: #8a93a3;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -101,7 +101,7 @@ const styles = `
   font-weight: 800;
   overflow-wrap: anywhere;
 }
-.md-cart-unit { margin-top: 5px; color: #8791a1; font-size: 12px; }
+.md-cart-unit { margin-top: 5px; color: var(--text-muted); font-size: 12px; }
 .md-cart-option {
   display: inline-flex;
   margin-top: 8px;
@@ -118,15 +118,15 @@ const styles = `
   gap: 5px;
   flex-shrink: 0;
   padding: 7px 9px;
-  border: 1px solid #f3dada;
+  border: 1px solid var(--danger-bg);
   border-radius: 7px;
   background: var(--surface);
-  color: #c44b4b;
+  color: var(--danger);
   cursor: pointer;
   font-size: 11px;
   font-weight: 700;
 }
-.md-cart-remove:hover { background: #fff3f3; }
+.md-cart-remove:hover { background: var(--danger-bg); }
 .md-cart-item-bottom {
   display: flex;
   align-items: flex-end;
@@ -137,7 +137,7 @@ const styles = `
 .md-cart-quantity-label {
   display: block;
   margin-bottom: 7px;
-  color: #8992a2;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 750;
 }
@@ -146,7 +146,7 @@ const styles = `
   align-items: center;
   height: 35px;
   overflow: hidden;
-  border: 1px solid #e1e5ed;
+  border: 1px solid var(--info-bg);
   border-radius: 8px;
   background: var(--surface);
 }
@@ -159,7 +159,7 @@ const styles = `
   cursor: pointer;
   font-size: 17px;
 }
-.md-cart-quantity button:disabled { color: #c5cad3; cursor: not-allowed; }
+.md-cart-quantity button:disabled { color: var(--border-strong); cursor: not-allowed; }
 .md-cart-quantity span {
   min-width: 35px;
   padding: 0 5px;
@@ -181,7 +181,7 @@ const styles = `
   border: 1px solid var(--border);
   border-radius: 15px;
   background: var(--surface);
-  box-shadow: 0 7px 24px rgba(23,32,51,.045);
+  box-shadow: 0 7px 24px var(--shadow-color);
 }
 .md-cart-summary-header {
   padding: 19px 21px;
@@ -193,7 +193,7 @@ const styles = `
   justify-content: space-between;
   gap: 15px;
   margin-bottom: 15px;
-  color: #788395;
+  color: var(--text-muted);
   font-size: 13px;
 }
 .md-cart-summary-row strong { color: var(--text-primary); font-weight: 750; text-align: right; }
@@ -244,7 +244,7 @@ const styles = `
   margin-top: 17px;
   padding: 12px;
   border-radius: 9px;
-  background: #f5f6fa;
+  background: var(--surface-secondary);
   color: var(--text-muted);
   font-size: 11px;
   line-height: 1.6;
@@ -258,7 +258,7 @@ const styles = `
   border-radius: 18px;
   background: var(--surface);
   text-align: center;
-  box-shadow: 0 7px 25px rgba(23,32,51,.04);
+  box-shadow: 0 7px 25px var(--shadow-color);
 }
 .md-cart-empty-icon {
   width: 78px;
@@ -272,7 +272,7 @@ const styles = `
   font-size: 30px;
 }
 .md-cart-empty h2 { margin: 0 0 10px; color: var(--text-primary); font-size: 23px; font-weight: 850; }
-.md-cart-empty p { max-width: 400px; margin: 0 auto 23px; color: #8791a1; font-size: 13px; line-height: 1.8; }
+.md-cart-empty p { max-width: 400px; margin: 0 auto 23px; color: var(--text-muted); font-size: 13px; line-height: 1.8; }
 .md-cart-browse {
   display: inline-flex;
   align-items: center;
@@ -289,10 +289,10 @@ const styles = `
 .md-cart-alert {
   margin-bottom: 15px;
   padding: 12px 14px;
-  border: 1px solid #f2d1d1;
+  border: 1px solid var(--danger-bg);
   border-radius: 9px;
-  background: #fff4f4;
-  color: #b64242;
+  background: var(--surface-secondary);
+  color: var(--danger);
   font-size: 12px;
   line-height: 1.6;
 }

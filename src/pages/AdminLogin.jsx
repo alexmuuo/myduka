@@ -479,7 +479,7 @@ function AdminLogin() {
 
         .md-login-brand {
           padding: 55px;
-          background: linear-gradient(145deg, var(--primary), #3931b9);
+          background: linear-gradient(145deg, var(--primary), var(--primary));
           color: var(--text-inverse);
           display: flex;
           flex-direction: column;

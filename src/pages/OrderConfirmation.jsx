@@ -46,7 +46,7 @@ function OrderConfirmation() {
       margin: 0 auto 20px;
       border-radius: 50%;
       background: var(--success-bg);
-      color: #159957;
+      color: var(--success);
       font-size: 2.3rem;
     }
 
@@ -71,7 +71,7 @@ function OrderConfirmation() {
     .md-confirmation .md-subheading {
       max-width: 540px;
       margin: 0 auto;
-      color: #697386;
+      color: var(--text-secondary);
       font-size: 0.98rem;
       line-height: 1.75;
     }
@@ -82,7 +82,7 @@ function OrderConfirmation() {
       border: 1px solid var(--border);
       border-radius: 17px;
       background: var(--surface);
-      box-shadow: 0 8px 28px rgba(23, 32, 51, 0.045);
+      box-shadow: 0 8px 28px var(--shadow-color);
     }
 
     .md-confirmation .md-panel-header {
@@ -109,7 +109,7 @@ function OrderConfirmation() {
     .md-confirmation .md-label {
       display: block;
       margin-bottom: 7px;
-      color: #8992a3;
+      color: var(--text-muted);
       font-size: 0.7rem;
       font-weight: 800;
       letter-spacing: 0.07em;
@@ -144,17 +144,17 @@ function OrderConfirmation() {
 
     .md-confirmation .md-success {
       background: var(--success-bg);
-      color: #13834c;
+      color: var(--success);
     }
 
     .md-confirmation .md-warning {
-      background: #fff5dc;
-      color: #9b6b00;
+      background: var(--warning-bg);
+      color: var(--warning);
     }
 
     .md-confirmation .md-danger {
-      background: #fff0f0;
-      color: #c43e3e;
+      background: var(--surface-secondary);
+      color: var(--danger);
     }
 
     .md-confirmation .md-item {
@@ -179,7 +179,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-item-detail {
       margin-top: 5px;
-      color: #8790a0;
+      color: var(--text-muted);
       font-size: 0.83rem;
     }
 
@@ -217,7 +217,7 @@ function OrderConfirmation() {
       gap: 13px;
       padding: 20px;
       margin-bottom: 22px;
-      border: 1px solid #e2e6ff;
+      border: 1px solid var(--info-bg);
       border-radius: 15px;
       background: var(--primary-light);
     }
@@ -230,14 +230,14 @@ function OrderConfirmation() {
 
     .md-confirmation .md-info-title {
       margin: 0 0 7px;
-      color: #27245c;
+      color: var(--info);
       font-size: 0.95rem;
       font-weight: 800;
     }
 
     .md-confirmation .md-info-text {
       margin: 0;
-      color: #555b7b;
+      color: var(--info);
       font-size: 0.88rem;
       line-height: 1.7;
     }
@@ -284,7 +284,7 @@ function OrderConfirmation() {
 
     .md-confirmation .md-btn-secondary {
       background: var(--surface);
-      border-color: #e0e4ec;
+      border-color: var(--info-bg);
       color: var(--text-primary);
     }
 
@@ -299,7 +299,7 @@ function OrderConfirmation() {
       border-radius: 18px;
       background: var(--surface);
       text-align: center;
-      box-shadow: 0 8px 28px rgba(23, 32, 51, 0.045);
+      box-shadow: 0 8px 28px var(--shadow-color);
     }
 
     .md-confirmation .md-empty-icon {
@@ -316,7 +316,7 @@ function OrderConfirmation() {
     }
 
     .md-confirmation .md-muted {
-      color: #8790a0;
+      color: var(--text-muted);
     }
 
     @media (max-width: 600px) {
@@ -351,7 +351,7 @@ function OrderConfirmation() {
       .md-confirmation .md-panel,
       .md-confirmation .md-empty {
         box-shadow: none;
-        border: 1px solid #ddd;
+        border: 1px solid var(--border);
       }
 
       .md-confirmation .md-actions {

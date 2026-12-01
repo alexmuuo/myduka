@@ -1710,7 +1710,7 @@ const receiptStyles = `
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--shadow-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1726,7 +1726,7 @@ const receiptStyles = `
   border-radius: 14px;
   padding: 28px;
   box-sizing: border-box;
-  color: #1f2937;
+  color: var(--text-primary);
 }
 .pos-receipt-header { text-align: center; }
 .pos-receipt-item {
@@ -1734,7 +1734,7 @@ const receiptStyles = `
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--surface-secondary);
 }
 .pos-receipt-muted {
   color: var(--text-secondary);
@@ -1751,7 +1751,7 @@ const receiptStyles = `
 .pos-receipt-warning {
   padding: 12px;
   background: var(--warning-bg);
-  color: #92400e;
+  color: var(--warning);
   border-radius: 6px;
   font-size: 13px;
   line-height: 1.5;
@@ -1783,7 +1783,7 @@ const receiptStyles = `
   font-weight: 600;
 }
 .pos-print-button { background: var(--primary); color: var(--text-inverse); }
-.pos-new-sale-button { background: var(--border); color: #1f2937; }
+.pos-new-sale-button { background: var(--border); color: var(--text-primary); }
 @media print {
   body * { visibility: hidden !important; }
   .pos-receipt-overlay,
@@ -1839,7 +1839,7 @@ const styles = {
     flexWrap: "wrap",
     marginBottom: "28px",
     paddingBottom: "20px",
-    borderBottom: "1px solid #dce5df",
+    borderBottom: "1px solid var(--border)",
   },
   heading: {
     margin: 0,
@@ -1916,14 +1916,14 @@ const styles = {
     padding: "22px",
     background: "var(--surface)",
     borderRadius: "14px",
-    boxShadow: "0 3px 14px rgba(0,0,0,0.04)",
+    boxShadow: "0 3px 14px var(--shadow-color)",
   },
   cartPanel: {
     minWidth: 0,
     padding: "22px",
     background: "var(--surface)",
     borderRadius: "14px",
-    boxShadow: "0 3px 14px rgba(0,0,0,0.04)",
+    boxShadow: "0 3px 14px var(--shadow-color)",
   },
   panelHeading: {
     display: "flex",

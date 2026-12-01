@@ -18,7 +18,7 @@ function readToken() {
 
 const styles = {
   page: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "var(--background)" },
-  card: { width: "100%", maxWidth: 440, background: "var(--surface)", color: "var(--text-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg, 14px)", padding: 28, boxShadow: "var(--shadow-md, 0 10px 30px rgba(0,0,0,.08))" },
+  card: { width: "100%", maxWidth: 440, background: "var(--surface)", color: "var(--text-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg, 14px)", padding: 28, boxShadow: "var(--shadow-md, 0 10px 30px var(--shadow-color))" },
   input: { width: "100%", padding: "10px 12px", margin: "6px 0 14px", borderRadius: "var(--radius-md, 8px)", border: "1px solid var(--input-border)", background: "var(--input-background)", color: "var(--input-text)", fontSize: 15, boxSizing: "border-box" },
   btn: { width: "100%", padding: "11px 14px", borderRadius: "var(--radius-md, 8px)", border: 0, background: "var(--primary)", color: "var(--text-inverse)", fontSize: 15, cursor: "pointer" },
   link: { background: "none", border: 0, color: "var(--primary)", cursor: "pointer", padding: 0, fontSize: 14 },

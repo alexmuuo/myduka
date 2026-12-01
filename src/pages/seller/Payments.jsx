@@ -382,7 +382,7 @@ const styles = `
   border-radius: 14px;
   background: var(--card-bg);
   color: var(--text-primary);
-  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  box-shadow: 0 20px 60px var(--shadow-color);
 }
 .md-payments .mp-modal-header {
   display: flex;

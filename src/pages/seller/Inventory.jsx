@@ -728,7 +728,7 @@ export default function Inventory() {
           max-width: 650px;
           border-radius: 15px;
           border: 1px solid var(--inv-border);
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+          box-shadow: 0 20px 60px var(--shadow-color);
           max-height: calc(100vh - 36px);
           overflow-y: auto;
         }
@@ -845,7 +845,7 @@ export default function Inventory() {
           border-radius: 10px;
           font-size: 12px;
           font-weight: 650;
-          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+          box-shadow: 0 8px 25px var(--shadow-color);
         }
 
         .inv-detail-grid {

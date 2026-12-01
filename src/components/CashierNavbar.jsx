@@ -263,7 +263,7 @@ function CashierNavbar() {
           background: var(--primary);
           padding-left: 15px;
           padding-right: 15px;
-          box-shadow: 0 3px 10px rgba(79, 70, 229, 0.18);
+          box-shadow: 0 3px 10px rgba(var(--primary-rgb), 0.18);
         }
 
         .md-cashier-nav-link.md-cashier-pos-link:hover,

@@ -61,7 +61,7 @@ const styles = `
 .md-employees .me-error{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-bg)}
 .md-employees .me-success{background:var(--success-bg);color:var(--success);border:1px solid var(--success-bg)}
 .md-employees .me-modal-backdrop{position:fixed;inset:0;z-index:1000;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
-.md-employees .me-modal{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:var(--surface);color:var(--text-primary);border-radius:14px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.md-employees .me-modal{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:var(--surface);color:var(--text-primary);border-radius:14px;padding:22px;box-shadow:0 20px 60px var(--shadow-color)}
 .md-employees .me-modal-header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:20px}
 .md-employees .me-modal-header h2{font-size:19px;margin:0}
 .md-employees .me-close{border:0;background:transparent;color:inherit;font-size:24px}

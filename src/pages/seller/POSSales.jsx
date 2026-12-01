@@ -755,7 +755,7 @@ export default function POSSales() {
         }
 
         .md-pos-payment-mpesa {
-          background: #d1fae5;
+          background: var(--success-bg);
           color: var(--success);
         }
 
@@ -839,7 +839,7 @@ export default function POSSales() {
           border-radius: 15px;
           background: var(--card-bg);
           color: var(--text-primary);
-          box-shadow: 0 20px 60px rgba(0,0,0,.2);
+          box-shadow: 0 20px 60px var(--shadow-color);
         }
 
         .md-pos-modal-header {

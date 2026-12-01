@@ -289,7 +289,7 @@ const styles = `
   padding: 23px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 25px 60px rgba(0,0,0,.2);
+  box-shadow: 0 25px 60px var(--shadow-color);
 }
 
 .mb-modal-header {

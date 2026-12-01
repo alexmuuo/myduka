@@ -99,7 +99,7 @@ const styles = `
 
 .md-storefront .store-brand-caption {
   display: block;
-  color: #8993a4;
+  color: var(--text-muted);
   font-size: 10px;
   letter-spacing: 1.2px;
   font-weight: 700;
@@ -113,7 +113,7 @@ const styles = `
 }
 
 .md-storefront .store-nav a {
-  color: #526071;
+  color: var(--text-secondary);
   text-decoration: none;
   font-size: 13px;
   font-weight: 650;
@@ -147,7 +147,7 @@ const styles = `
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid rgba(23, 32, 51, .16);
+  border: 1px solid var(--shadow-color);
   border-radius: 10px;
   padding: 10px 14px;
   color: var(--store-secondary, var(--text-primary));
@@ -276,7 +276,7 @@ const styles = `
 }
 
 .md-storefront .benefit span {
-  color: #8792a2;
+  color: var(--text-muted);
   font-size: 11px;
 }
 
@@ -385,7 +385,7 @@ const styles = `
 
 .md-storefront .product-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(15,23,42,.07);
+  box-shadow: 0 12px 28px var(--shadow-color);
 }
 
 .md-storefront .product-image {
@@ -403,7 +403,7 @@ const styles = `
 }
 
 .md-storefront .product-image-placeholder {
-  color: #a4adbb;
+  color: var(--border-strong);
   font-size: 38px;
 }
 
@@ -427,7 +427,7 @@ const styles = `
 }
 
 .md-storefront .product-description {
-  color: #8792a2;
+  color: var(--text-muted);
   font-size: 11px;
   line-height: 1.6;
   min-height: 35px;
@@ -466,7 +466,7 @@ const styles = `
 
 .md-storefront .empty-products {
   background: white;
-  border: 1px dashed #d5dce7;
+  border: 1px dashed var(--info-bg);
   border-radius: 14px;
   padding: 50px 20px;
   text-align: center;

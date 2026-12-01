@@ -937,7 +937,7 @@ const dashboardStyles = `
   background: var(--md-dash-card);
   color: var(--text-primary);
   text-decoration: none;
-  box-shadow: var(--shadow-sm, 0 3px 12px rgba(20,30,60,.035));
+  box-shadow: var(--shadow-sm, 0 3px 12px var(--shadow-color));
 }
 
 .md-dashboard-today-link:hover {
@@ -1042,7 +1042,7 @@ const dashboardStyles = `
   border: 1px solid var(--md-dash-border);
   border-radius: 15px;
   background: var(--md-dash-card);
-  box-shadow: var(--shadow-sm, 0 3px 12px rgba(20,30,60,.035));
+  box-shadow: var(--shadow-sm, 0 3px 12px var(--shadow-color));
 }
 
 .md-dashboard-business-main {
@@ -1128,7 +1128,7 @@ const dashboardStyles = `
 
 .md-dashboard-status.inactive {
   background: var(--danger-bg);
-  color: #be123c;
+  color: var(--danger);
 }
 
 .md-dashboard-status.inactive > span {
@@ -1214,7 +1214,7 @@ const dashboardStyles = `
   border: 1px solid var(--md-dash-border);
   border-radius: 13px;
   background: var(--md-dash-card);
-  box-shadow: var(--shadow-sm, 0 3px 12px rgba(20,30,60,.025));
+  box-shadow: var(--shadow-sm, 0 3px 12px var(--shadow-color));
 }
 
 .md-dashboard-stat-top {
@@ -1297,7 +1297,7 @@ const dashboardStyles = `
   border: 1px solid var(--md-dash-border);
   border-radius: 13px;
   background: var(--md-dash-card);
-  box-shadow: var(--shadow-sm, 0 3px 12px rgba(20,30,60,.025));
+  box-shadow: var(--shadow-sm, 0 3px 12px var(--shadow-color));
 }
 
 .md-dashboard-panel-header {
@@ -1373,13 +1373,13 @@ const dashboardStyles = `
 }
 
 .operation-icon.pink {
-  background: #fdf2f8;
-  color: #db2777;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .operation-icon.teal {
-  background: #f0fdfa;
-  color: #0d9488;
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .md-dashboard-operation > span:nth-child(2) {

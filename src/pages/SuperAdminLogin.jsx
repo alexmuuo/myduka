@@ -110,7 +110,7 @@ function SuperAdminLogin() {
           width: 420px;
           height: 420px;
           border-radius: 50%;
-          background: rgba(99, 91, 219, 0.07);
+          background: rgba(var(--primary-rgb), 0.07);
           filter: blur(2px);
           pointer-events: none;
         }
@@ -146,7 +146,7 @@ function SuperAdminLogin() {
           border: 1px solid var(--border);
           border-radius: 20px;
           padding: 38px;
-          box-shadow: var(--shadow-lg, 0 18px 55px rgba(20, 25, 50, 0.08));
+          box-shadow: var(--shadow-lg, 0 18px 55px var(--shadow-color));
         }
 
         .login-brand {
@@ -162,11 +162,11 @@ function SuperAdminLogin() {
           align-items: center;
           justify-content: center;
           border-radius: 17px;
-          background: linear-gradient(135deg, #7168ed, #5148c7);
+          background: linear-gradient(135deg, var(--primary), var(--primary));
           color: white;
           font-size: 27px;
           font-weight: 900;
-          box-shadow: 0 8px 20px rgba(99, 91, 219, 0.25);
+          box-shadow: 0 8px 20px rgba(var(--primary-rgb), 0.25);
         }
 
         .login-brand h1 {
@@ -227,7 +227,7 @@ function SuperAdminLogin() {
 
         .login-field input:focus {
           border-color: var(--primary-hover);
-          box-shadow: 0 0 0 3px rgba(99, 91, 219, 0.12);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.12);
         }
 
         .login-field input::placeholder {
@@ -258,10 +258,10 @@ function SuperAdminLogin() {
         .login-error {
           padding: 12px 14px;
           margin-bottom: 19px;
-          border: 1px solid rgba(220, 53, 69, 0.2);
+          border: 1px solid var(--danger-bg);
           border-radius: 9px;
-          background: rgba(220, 53, 69, 0.08);
-          color: #dc4545;
+          background: var(--danger-bg);
+          color: var(--danger);
           font-size: 12px;
           line-height: 1.5;
         }
@@ -271,18 +271,18 @@ function SuperAdminLogin() {
           min-height: 49px;
           border: none;
           border-radius: 9px;
-          background: linear-gradient(135deg, #7168ed, #5148c7);
+          background: linear-gradient(135deg, var(--primary), var(--primary));
           color: white;
           font-size: 13px;
           font-weight: 800;
           cursor: pointer;
           transition: 0.2s;
-          box-shadow: 0 5px 15px rgba(99, 91, 219, 0.2);
+          box-shadow: 0 5px 15px rgba(var(--primary-rgb), 0.2);
         }
 
         .login-submit:hover:not(:disabled) {
           transform: translateY(-1px);
-          box-shadow: 0 8px 20px rgba(99, 91, 219, 0.3);
+          box-shadow: 0 8px 20px rgba(var(--primary-rgb), 0.3);
         }
 
         .login-submit:disabled {

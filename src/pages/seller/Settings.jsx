@@ -34,7 +34,7 @@ const styles = `
 .md-settings .btn:disabled{opacity:.5;cursor:not-allowed}
 .md-settings .message{padding:12px 15px;border-radius:9px;font-size:13px;line-height:1.5;margin-bottom:16px}
 .md-settings .message.error{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-bg)}
-.md-settings .message.success{background:var(--success-bg);color:var(--success);border:1px solid #bbf7d0}
+.md-settings .message.success{background:var(--success-bg);color:var(--success);border:1px solid var(--success-bg)}
 .md-settings .loading{padding:45px 20px;text-align:center;color:var(--text-secondary)}
 .md-settings .status-label{font-size:11px;color:var(--text-secondary);margin-top:5px}
 .md-settings .setting-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:15px 0;border-bottom:1px solid var(--border)}

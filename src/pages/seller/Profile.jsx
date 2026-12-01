@@ -332,7 +332,7 @@ const styles = `
 
 .md-profile .profile-danger {
   border: 1px solid var(--danger-bg);
-  background: #fff7f7;
+  background: var(--surface-secondary);
   border-radius: 11px;
   padding: 16px;
 }

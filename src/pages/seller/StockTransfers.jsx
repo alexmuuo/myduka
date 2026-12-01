@@ -654,7 +654,7 @@ export default function StockTransfers() {
         }
 
         .st-orange {
-          color: #9a3412;
+          color: var(--warning);
           background: var(--warning-bg);
         }
 
@@ -733,7 +733,7 @@ export default function StockTransfers() {
           color: var(--st-text);
           border: 1px solid var(--st-border);
           border-radius: 15px;
-          box-shadow: 0 20px 60px rgba(0,0,0,.2);
+          box-shadow: 0 20px 60px var(--shadow-color);
         }
 
         .st-modal-header {
@@ -912,7 +912,7 @@ export default function StockTransfers() {
           border-radius: 10px;
           font-size: 12px;
           font-weight: 650;
-          box-shadow: 0 8px 25px rgba(0,0,0,.18);
+          box-shadow: 0 8px 25px var(--shadow-color);
         }
 
         @media (max-width: 900px) {
