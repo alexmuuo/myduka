@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
 import { vi } from "vitest";
+import html from "../../index.html?raw";
 
 // index.html carries a tiny script that sets data-theme before React loads, so
 // dark-mode users do not see a light flash. These tests run that exact script.
-const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 
 const runScript = () => new Function(script)();
