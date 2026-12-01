@@ -36,11 +36,8 @@ function CashierPOS() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
-  const [mpesaPhone, setMpesaPhone] = useState("");
   const [receipt, setReceipt] = useState(null);
 
-  const pollingRef = useRef(false);
-  const pollingSaleRef = useRef(null);
   const mountedRef = useRef(false);
 
   const cashier = useMemo(() => {
@@ -60,7 +57,6 @@ function CashierPOS() {
 
     return () => {
       mountedRef.current = false;
-      pollingRef.current = false;
     };
   }, []);
 
@@ -630,173 +626,6 @@ function CashierPOS() {
     });
 
   // ============================================================
-  // M-PESA PAYMENT STATUS POLLING
-  // ============================================================
-
-  const pollPaymentStatus = useCallback(
-    async (saleId) => {
-      if (!saleId || pollingRef.current) {
-        return;
-      }
-
-      pollingRef.current = true;
-      pollingSaleRef.current = saleId;
-
-      const startedAt = Date.now();
-      const timeoutMs = 180000;
-      const intervalMs = 3000;
-
-      try {
-        while (
-          mountedRef.current &&
-          pollingRef.current &&
-          Date.now() - startedAt < timeoutMs
-        ) {
-          try {
-            const response = await api.get(
-              `/cashier/sales/${saleId}/payment-status`
-            );
-
-            if (!mountedRef.current || !pollingRef.current) {
-              return;
-            }
-
-            const data = response.data || {};
-
-            const transactionStatus = String(
-              data.transaction_status || ""
-            ).toLowerCase();
-
-            const paymentStatus = String(
-              data.payment_status || ""
-            ).toLowerCase();
-
-            const saleStatus = String(
-              data.sale_status || ""
-            ).toLowerCase();
-
-            const isPaid =
-              paymentStatus === "paid" ||
-              transactionStatus === "paid" ||
-              transactionStatus === "success" ||
-              transactionStatus === "successful";
-
-            const isFailed =
-              transactionStatus === "failed" ||
-              transactionStatus === "cancelled" ||
-              transactionStatus === "canceled" ||
-              paymentStatus === "failed" ||
-              saleStatus === "cancelled" ||
-              saleStatus === "canceled";
-
-            if (isPaid) {
-              setReceipt((current) => {
-                if (
-                  !current ||
-                  Number(current.id) !== Number(saleId)
-                ) {
-                  return current;
-                }
-
-                return {
-                  ...current,
-                  payment_status: "paid",
-                  status: data.sale_status || "completed",
-                  mpesa_receipt_number:
-                    data.mpesa_receipt_number ||
-                    current.mpesa_receipt_number,
-                  checkout_request_id:
-                    data.checkout_request_id ||
-                    current.checkout_request_id,
-                  mpesa_phone:
-                    data.phone_number || current.mpesa_phone,
-                };
-              });
-
-              setMessage(
-                data.mpesa_receipt_number
-                  ? `M-Pesa payment confirmed. Receipt: ${data.mpesa_receipt_number}`
-                  : "M-Pesa payment confirmed successfully."
-              );
-
-              try {
-                await fetchProducts();
-              } catch (refreshError) {
-                console.error(
-                  "Payment confirmed, but branch stock refresh failed:",
-                  refreshError
-                );
-              }
-
-              return;
-            }
-
-            if (isFailed) {
-              setReceipt((current) => {
-                if (
-                  !current ||
-                  Number(current.id) !== Number(saleId)
-                ) {
-                  return current;
-                }
-
-                return {
-                  ...current,
-                  payment_status: "failed",
-                  status: data.sale_status || "cancelled",
-                  payment_message:
-                    data.message ||
-                    "The M-Pesa payment was not completed.",
-                };
-              });
-
-              setError(
-                data.message ||
-                  "M-Pesa payment failed or was cancelled. Check Sales History before retrying."
-              );
-
-              try {
-                await fetchProducts();
-              } catch (refreshError) {
-                console.error(
-                  "Unable to refresh branch stock:",
-                  refreshError
-                );
-              }
-
-              return;
-            }
-          } catch (err) {
-            console.error(
-              "Unable to check cashier M-Pesa payment status:",
-              err
-            );
-          }
-
-          await new Promise((resolve) =>
-            setTimeout(resolve, intervalMs)
-          );
-        }
-
-        if (
-          mountedRef.current &&
-          Number(pollingSaleRef.current) === Number(saleId)
-        ) {
-          setMessage(
-            "Payment is still awaiting confirmation. Keep the sale number and check Sales History before retrying."
-          );
-        }
-      } finally {
-        if (Number(pollingSaleRef.current) === Number(saleId)) {
-          pollingRef.current = false;
-          pollingSaleRef.current = null;
-        }
-      }
-    },
-    [fetchProducts]
-  );
-
-  // ============================================================
   // CHECKOUT
   // ============================================================
 
@@ -812,31 +641,6 @@ function CashierPOS() {
 
     setError("");
     setMessage("");
-
-    let normalizedPhone = "";
-
-    if (paymentMethod === "mpesa") {
-      normalizedPhone = mpesaPhone
-        .trim()
-        .replace(/[\s-]/g, "");
-
-      const validPhone =
-        /^(?:\+254|254|0)?(?:7|1)\d{8}$/.test(normalizedPhone);
-
-      if (!validPhone) {
-        setError(
-          "Enter a valid Kenyan phone number, e.g. 0712345678."
-        );
-        return;
-      }
-
-      if (pollingRef.current) {
-        setError(
-          "A payment is already being checked. Please wait."
-        );
-        return;
-      }
-    }
 
     // Prevent sending a sale with missing prices or invalid quantities.
     for (const item of cart) {
@@ -877,7 +681,7 @@ function CashierPOS() {
       // --------------------------------------------------------
 
       if (paymentMethod !== "cash") {
-        throw new Error("Only cash checkout is currently enabled. M-Pesa will be restored after its secure payment callback is connected.");
+        throw new Error("Only cash checkout is currently enabled. M-Pesa is coming soon.");
       }
 
       const businessId = localStorage.getItem("mydukaBusinessId");
@@ -923,76 +727,26 @@ function CashierPOS() {
       // STEP 2: CASH PAYMENT
       // --------------------------------------------------------
 
-      if (paymentMethod === "cash") {
-        setReceipt({
-          ...sale,
-          id: sale.id,
-          order_number: sale.sale_number,
-          payment_method: "cash",
-          payment_status: sale.payment_status || "paid",
-          items: sale.items || [],
-        });
-
-        setCart([]);
-        setSearch("");
-        setMessage("Cash sale recorded successfully!");
-
-        try {
-          await fetchProducts();
-        } catch {
-          setMessage(
-            "Cash sale recorded successfully. Refresh the page to update branch inventory."
-          );
-        }
-
-        return;
-      }
-
-      // --------------------------------------------------------
-      // STEP 3: INITIATE M-PESA FOR THE CASHIER SALE
-      // --------------------------------------------------------
-
-      const stkResponse = await api.post(
-        "/payments/cashier-stk-push",
-        {
-          sale_id: sale.id,
-          phone: normalizedPhone,
-        }
-      );
-
-      const paymentData = stkResponse.data || {};
-
       setReceipt({
         ...sale,
         id: sale.id,
         order_number: sale.sale_number,
-        payment_method: "mpesa",
-        payment_status: paymentData.payment_status || "pending",
-        checkout_request_id:
-          paymentData.checkout_request_id || null,
-        mpesa_phone: normalizedPhone,
-        mpesa_receipt_number: null,
+        payment_method: "cash",
+        payment_status: sale.payment_status || "paid",
         items: sale.items || [],
       });
 
       setCart([]);
       setSearch("");
-
-      setMessage(
-        "M-Pesa prompt initiated. Ask the customer to enter their PIN. The POS will check payment confirmation automatically."
-      );
+      setMessage("Cash sale recorded successfully!");
 
       try {
         await fetchProducts();
       } catch {
-        // Payment confirmation must continue if refreshing stock fails.
+        setMessage(
+          "Cash sale recorded successfully. Refresh the page to update branch inventory."
+        );
       }
-
-      // --------------------------------------------------------
-      // STEP 4: CHECK PAYMENT STATUS
-      // --------------------------------------------------------
-
-      void pollPaymentStatus(sale.id);
     } catch (err) {
       const serverMessage =
         err.response?.data?.error ||
@@ -1029,9 +783,6 @@ function CashierPOS() {
   // ============================================================
 
   const handleLogout = async () => {
-    pollingRef.current = false;
-    pollingSaleRef.current = null;
-
     await supabase.auth.signOut();
     localStorage.removeItem("cashierToken");
     localStorage.removeItem("cashier");
@@ -1607,36 +1358,6 @@ function CashierPOS() {
                 <option value="mpesa" disabled>M-Pesa (coming soon)</option>
               </select>
 
-              {paymentMethod === "mpesa" && (
-                <div style={styles.phoneSection}>
-                  <label
-                    htmlFor="mpesaPhone"
-                    style={styles.paymentLabel}
-                  >
-                    Customer M-Pesa Phone Number
-                  </label>
-
-                  <input
-                    id="mpesaPhone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="e.g. 0712345678"
-                    value={mpesaPhone}
-                    onChange={(event) =>
-                      setMpesaPhone(event.target.value)
-                    }
-                    disabled={checkoutLoading}
-                    style={styles.phoneInput}
-                  />
-
-                  <p style={styles.phoneHint}>
-                    The customer must be able to access this phone
-                    to enter their M-Pesa PIN.
-                  </p>
-                </div>
-              )}
-
               <div style={styles.summaryRow}>
                 <span>Items sold</span>
                 <strong>{formatQuantity(totalItems)}</strong>
@@ -1665,13 +1386,7 @@ function CashierPOS() {
                     : {}),
                 }}
               >
-                {checkoutLoading
-                  ? paymentMethod === "mpesa"
-                    ? "Initiating Payment..."
-                    : "Processing Sale..."
-                  : paymentMethod === "mpesa"
-                    ? "Initiate M-Pesa Payment"
-                    : "Complete Cash Sale"}
+                {checkoutLoading ? "Processing Sale..." : "Complete Cash Sale"}
               </button>
 
               <button
@@ -1689,9 +1404,7 @@ function CashierPOS() {
               </button>
 
               <p style={styles.notice}>
-                {paymentMethod === "mpesa"
-                  ? "M-Pesa sales remain unpaid until the backend confirms payment."
-                  : "Cash sales are recorded by the backend during checkout."}
+                Cash sales are recorded by the backend during checkout.
               </p>
             </div>
           </aside>
@@ -2137,23 +1850,6 @@ const styles = {
     background: "var(--surface)",
     fontSize: "14px",
     boxSizing: "border-box",
-  },
-  phoneSection: {
-    marginBottom: "20px",
-  },
-  phoneInput: {
-    width: "100%",
-    padding: "12px",
-    border: "1px solid var(--border-strong)",
-    borderRadius: "8px",
-    fontSize: "15px",
-    boxSizing: "border-box",
-  },
-  phoneHint: {
-    color: "var(--text-secondary)",
-    fontSize: "12px",
-    lineHeight: 1.5,
-    marginBottom: 0,
   },
   summaryRow: {
     display: "flex",

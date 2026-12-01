@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { STORE_NAME } from "../config/store";
 import api from "../api/api";
+import { supabase } from "../supabaseClient";
 import ThemeSwitcher from "./ThemeSwitcher";
 
 const NAV_GROUPS = [
@@ -251,12 +252,20 @@ function AdminNavbar() {
   // LOGOUT
   // ---------------------------------------------------------
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch (error) {
+      // Clear this device's workspace even if the sign-out call fails.
+      console.error("Sign out failed:", error);
+    }
+
     localStorage.removeItem("adminToken");
     localStorage.removeItem("admin");
+    localStorage.removeItem("mydukaBusinessId");
+    localStorage.removeItem("mydukaBranchId");
 
     setAdmin(null);
-    setUnreadMessageCount(0);
 
     navigate("/admin-login", { replace: true });
   };

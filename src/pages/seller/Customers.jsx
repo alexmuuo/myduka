@@ -1158,8 +1158,9 @@ export default function Customers() {
                 <button
                   type="submit"
                   className="md-customers-btn primary"
+                  disabled={saving}
                 >
-                  {editingCustomer ? "Save changes" : "Add customer"}
+                  {saving ? "Saving..." : editingCustomer ? "Save changes" : "Add customer"}
                 </button>
               </div>
             </form>

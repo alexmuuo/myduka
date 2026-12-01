@@ -36,16 +36,6 @@ const qty = (value) =>
     maximumFractionDigits: 3,
   });
 
-const formatDate = (value) => {
-  if (!value) return "—";
-
-  return new Date(value).toLocaleDateString("en-KE", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
-
 const formatDateTime = (value) => {
   if (!value) return "—";
 

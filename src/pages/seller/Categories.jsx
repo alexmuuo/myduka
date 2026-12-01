@@ -1114,8 +1114,9 @@ export default function Categories() {
                 <button
                   type="submit"
                   className="md-button md-primary"
+                  disabled={saving}
                 >
-                  {editingId ? "Save changes" : "Create category"}
+                  {saving ? "Saving..." : editingId ? "Save changes" : "Create category"}
                 </button>
               </div>
             </form>
