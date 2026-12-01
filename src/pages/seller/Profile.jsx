@@ -1,4 +1,6 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import api from "../../api/api";
+import { supabase } from "../../supabaseClient";
 
 const styles = `
 .md-profile {
@@ -33,9 +35,9 @@ const styles = `
   align-items: flex-start;
   gap: 12px;
   padding: 15px;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1e40af;
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
   border-radius: 12px;
   margin-bottom: 22px;
 }
@@ -263,7 +265,7 @@ const styles = `
 }
 
 .md-profile .save-message {
-  color: #15803d;
+  color: var(--success);
   font-size: 12px;
   font-weight: 650;
   margin-right: auto;
@@ -283,7 +285,7 @@ const styles = `
 .md-profile .btn-primary {
   border-color: var(--accent-color, #635bff);
   background: var(--accent-color, #635bff);
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .md-profile .btn:disabled {
@@ -410,29 +412,87 @@ const styles = `
 }
 `;
 
-const initialProfile = {
-  firstName: "",
-  lastName: "",
-  email: "",
-  phone: "",
-  position: "",
-  country: "Kenya",
-  city: "",
-  address: "",
+const ROLE_LABELS = {
+  owner: "Business Owner",
+  admin: "Administrator",
+  manager: "Manager",
+  cashier: "Cashier",
+};
+
+const splitName = (fullName) => {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+
+  return {
+    firstName: parts[0] || "",
+    lastName: parts.slice(1).join(" "),
+  };
 };
 
 export default function Profile() {
-  const [profile, setProfile] = useState(initialProfile);
-  const [photo, setPhoto] = useState("");
-  const [savedMessage, setSavedMessage] = useState("");
-  const fileInputRef = useRef(null);
+  const [profile, setProfile] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    createdAt: "",
+  });
+  const [role, setRole] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [message, setMessage] = useState({ type: "", text: "" });
+
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState({ type: "", text: "" });
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const { data } = await api.get("/profile/me");
+      const loaded = data?.profile || {};
+
+      setProfile({
+        ...splitName(loaded.full_name),
+        email: loaded.email || "",
+        phone: loaded.phone || "",
+        createdAt: loaded.created_at || "",
+      });
+
+      const businessId = localStorage.getItem("mydukaBusinessId");
+
+      if (businessId) {
+        try {
+          const response = await api.get("/businesses");
+          const current = (response.data?.businesses || []).find(
+            (item) => String(item.id) === String(businessId)
+          );
+
+          setRole(current?.role || "");
+        } catch {
+          setRole("");
+        }
+      }
+    } catch (error) {
+      setLoadError(
+        error?.response?.data?.message ||
+          "Could not load your profile. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   const update = (field, value) => {
-    setProfile((current) => ({
-      ...current,
-      [field]: value,
-    }));
-    setSavedMessage("");
+    setProfile((current) => ({ ...current, [field]: value }));
+    setMessage({ type: "", text: "" });
   };
 
   const fullName = [profile.firstName, profile.lastName]
@@ -448,61 +508,86 @@ export default function Profile() {
         .toUpperCase()
     : "U";
 
-  const handlePhotoChange = (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      alert("Please select an image file.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Profile image must be 5MB or smaller.");
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      setPhoto(reader.result);
-      setSavedMessage("");
-    };
-
-    reader.readAsDataURL(file);
-  };
-
-  const savePreview = (event) => {
+  const saveProfile = async (event) => {
     event.preventDefault();
 
-    if (!profile.firstName.trim() || !profile.lastName.trim()) {
-      alert("Please enter your first and last name.");
+    if (!profile.firstName.trim()) {
+      setMessage({ type: "error", text: "Please enter your first name." });
       return;
     }
 
-    if (
-      profile.email &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)
-    ) {
-      alert("Please enter a valid email address.");
+    setSaving(true);
+    setMessage({ type: "", text: "" });
+
+    try {
+      const { data } = await api.patch("/profile/me", {
+        full_name: fullName,
+        phone: profile.phone.trim() || null,
+      });
+
+      const saved = data?.profile || {};
+
+      setProfile((current) => ({
+        ...current,
+        ...splitName(saved.full_name ?? fullName),
+        phone: saved.phone ?? current.phone,
+      }));
+      setMessage({ type: "success", text: "Profile saved." });
+    } catch (error) {
+      setMessage({
+        type: "error",
+        text:
+          error?.response?.data?.message ||
+          "Could not save your profile. Please try again.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changePassword = async (event) => {
+    event.preventDefault();
+
+    if (password.length < 8) {
+      setPasswordMessage({
+        type: "error",
+        text: "Use at least 8 characters.",
+      });
       return;
     }
 
-    setSavedMessage(
-      "Profile preview updated. Changes have not been saved to the database."
-    );
-  };
-
-  const resetPreview = () => {
-    setProfile(initialProfile);
-    setPhoto("");
-    setSavedMessage("");
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+    if (password !== confirmPassword) {
+      setPasswordMessage({
+        type: "error",
+        text: "The two passwords do not match.",
+      });
+      return;
     }
+
+    setChangingPassword(true);
+    setPasswordMessage({ type: "", text: "" });
+
+    const { error } = await supabase.auth.updateUser({ password });
+
+    if (error) {
+      setPasswordMessage({ type: "error", text: error.message });
+    } else {
+      setPassword("");
+      setConfirmPassword("");
+      setPasswordMessage({ type: "success", text: "Password updated." });
+    }
+
+    setChangingPassword(false);
   };
+
+  const memberSince = profile.createdAt
+    ? new Date(profile.createdAt).toLocaleDateString("en-KE", {
+        year: "numeric",
+        month: "long",
+      })
+    : "—";
+
+  const roleLabel = ROLE_LABELS[role] || "Team member";
 
   return (
     <div className="md-profile">
@@ -513,72 +598,40 @@ export default function Profile() {
         <p>Manage your personal information and account details.</p>
       </div>
 
-      <div className="profile-notice">
-        <div className="notice-icon">ⓘ</div>
-        <div>
-          <strong>Frontend preview mode</strong>
-          <p>
-            Profile information and photo changes are temporary.
-            They will be connected to your authenticated account
-            during backend integration.
-          </p>
+      {loadError && (
+        <div className="profile-notice" role="alert">
+          <div className="notice-icon">ⓘ</div>
+          <div>
+            <strong>Something went wrong</strong>
+            <p>{loadError}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="profile-layout">
         <aside className="profile-card">
           <div className="avatar-wrap">
-            <div className="avatar">
-              {photo ? (
-                <img src={photo} alt="Profile preview" />
-              ) : (
-                initials
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="avatar-edit"
-              title="Change profile photo"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              ✎
-            </button>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={handlePhotoChange}
-            />
+            <div className="avatar">{initials}</div>
           </div>
 
-          <h2>{fullName || "Your name"}</h2>
+          <h2>{loading ? "Loading…" : fullName || "Your name"}</h2>
 
           <div className="profile-email">
             {profile.email || "No email added"}
           </div>
 
-          <div className="role-badge">
-            ◈ Business Owner
-          </div>
+          <div className="role-badge">◈ {roleLabel}</div>
 
           <hr className="profile-card-divider" />
 
           <div className="profile-card-info">
-            <span>Account type</span>
-            <span>Business Owner</span>
-          </div>
-
-          <div className="profile-card-info">
-            <span>Account status</span>
-            <span>—</span>
+            <span>Your role here</span>
+            <span>{roleLabel}</span>
           </div>
 
           <div className="profile-card-info">
             <span>Member since</span>
-            <span>—</span>
+            <span>{memberSince}</span>
           </div>
         </aside>
 
@@ -592,13 +645,11 @@ export default function Profile() {
               </p>
             </div>
 
-            <form onSubmit={savePreview}>
+            <form onSubmit={saveProfile}>
               <div className="section-body">
                 <div className="form-grid">
                   <div className="field">
-                    <label htmlFor="profile-firstName">
-                      First name
-                    </label>
+                    <label htmlFor="profile-firstName">First name</label>
                     <input
                       id="profile-firstName"
                       value={profile.firstName}
@@ -606,14 +657,13 @@ export default function Profile() {
                         update("firstName", event.target.value)
                       }
                       placeholder="Enter first name"
+                      disabled={loading}
                       required
                     />
                   </div>
 
                   <div className="field">
-                    <label htmlFor="profile-lastName">
-                      Last name
-                    </label>
+                    <label htmlFor="profile-lastName">Last name</label>
                     <input
                       id="profile-lastName"
                       value={profile.lastName}
@@ -621,32 +671,26 @@ export default function Profile() {
                         update("lastName", event.target.value)
                       }
                       placeholder="Enter last name"
-                      required
+                      disabled={loading}
                     />
                   </div>
 
                   <div className="field">
-                    <label htmlFor="profile-email">
-                      Email address
-                    </label>
+                    <label htmlFor="profile-email">Email address</label>
                     <input
                       id="profile-email"
                       type="email"
                       value={profile.email}
-                      onChange={(event) =>
-                        update("email", event.target.value)
-                      }
-                      placeholder="you@example.com"
+                      readOnly
+                      disabled
                     />
                     <div className="field-hint">
-                      Your account email address.
+                      This is your sign-in email and cannot be changed here.
                     </div>
                   </div>
 
                   <div className="field">
-                    <label htmlFor="profile-phone">
-                      Phone number
-                    </label>
+                    <label htmlFor="profile-phone">Phone number</label>
                     <input
                       id="profile-phone"
                       type="tel"
@@ -655,84 +699,34 @@ export default function Profile() {
                         update("phone", event.target.value)
                       }
                       placeholder="+254..."
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="profile-position">
-                      Position / Job title
-                    </label>
-                    <input
-                      id="profile-position"
-                      value={profile.position}
-                      onChange={(event) =>
-                        update("position", event.target.value)
-                      }
-                      placeholder="e.g. Business Owner"
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="profile-country">
-                      Country
-                    </label>
-                    <select
-                      id="profile-country"
-                      value={profile.country}
-                      onChange={(event) =>
-                        update("country", event.target.value)
-                      }
-                    >
-                      <option value="Kenya">Kenya</option>
-                      <option value="Uganda">Uganda</option>
-                      <option value="Tanzania">Tanzania</option>
-                      <option value="Rwanda">Rwanda</option>
-                      <option value="Other">Other</option>
-                    </select>
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="profile-city">
-                      City / Town
-                    </label>
-                    <input
-                      id="profile-city"
-                      value={profile.city}
-                      onChange={(event) =>
-                        update("city", event.target.value)
-                      }
-                      placeholder="Enter city or town"
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="profile-address">
-                      Address
-                    </label>
-                    <input
-                      id="profile-address"
-                      value={profile.address}
-                      onChange={(event) =>
-                        update("address", event.target.value)
-                      }
-                      placeholder="Enter address"
+                      maxLength={30}
+                      disabled={loading}
                     />
                   </div>
                 </div>
               </div>
 
               <div className="section-footer">
-                {savedMessage && (
-                  <span className="save-message">
-                    {savedMessage}
+                {message.text && (
+                  <span
+                    className="save-message"
+                    role="status"
+                    style={
+                      message.type === "error"
+                        ? { color: "var(--danger)" }
+                        : undefined
+                    }
+                  >
+                    {message.text}
                   </span>
                 )}
 
                 <button
                   type="submit"
                   className="btn btn-primary"
+                  disabled={loading || saving}
                 >
-                  Save profile
+                  {saving ? "Saving…" : "Save profile"}
                 </button>
               </div>
             </form>
@@ -740,88 +734,70 @@ export default function Profile() {
 
           <section className="profile-section">
             <div className="section-heading">
-              <h2>Account security</h2>
-              <p>
-                Manage access and security for your MyDuka account.
-              </p>
+              <h2>Change password</h2>
+              <p>Choose a new password for signing in to MyDuka.</p>
             </div>
 
-            <div className="section-body">
-              <div className="security-row">
-                <div className="security-info">
-                  <strong>Password</strong>
-                  <p>
-                    Update your password to keep your account secure.
-                  </p>
-                </div>
+            <form onSubmit={changePassword}>
+              <div className="section-body">
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="profile-new-password">
+                      New password
+                    </label>
+                    <input
+                      id="profile-new-password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      minLength={8}
+                    />
+                  </div>
 
-                <span className="security-status">
-                  Not connected
-                </span>
+                  <div className="field">
+                    <label htmlFor="profile-confirm-password">
+                      Confirm new password
+                    </label>
+                    <input
+                      id="profile-confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
+                      minLength={8}
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="security-row">
-                <div className="security-info">
-                  <strong>Two-factor authentication</strong>
-                  <p>
-                    Add another verification step when signing in.
-                  </p>
-                </div>
+              <div className="section-footer">
+                {passwordMessage.text && (
+                  <span
+                    className="save-message"
+                    role="status"
+                    style={
+                      passwordMessage.type === "error"
+                        ? { color: "var(--danger)" }
+                        : undefined
+                    }
+                  >
+                    {passwordMessage.text}
+                  </span>
+                )}
 
-                <span className="security-status">
-                  Not configured
-                </span>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={changingPassword || !password}
+                >
+                  {changingPassword ? "Updating…" : "Update password"}
+                </button>
               </div>
-
-              <div className="security-row">
-                <div className="security-info">
-                  <strong>Active sessions</strong>
-                  <p>
-                    Review devices currently signed into your account.
-                  </p>
-                </div>
-
-                <span className="security-status">
-                  Not connected
-                </span>
-              </div>
-            </div>
+            </form>
           </section>
-
-          <section className="profile-section">
-            <div className="section-heading">
-              <h2>Account actions</h2>
-              <p>
-                Important actions relating to your personal account.
-              </p>
-            </div>
-
-            <div className="section-body">
-              <div className="profile-danger">
-                <strong>Delete personal account</strong>
-                <p>
-                  Account deletion requires identity verification
-                  and a secure backend process. It is not available
-                  in this frontend preview.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-            }}
-          >
-            <button
-              type="button"
-              className="btn"
-              onClick={resetPreview}
-            >
-              Reset preview
-            </button>
-          </div>
         </main>
       </div>
     </div>
