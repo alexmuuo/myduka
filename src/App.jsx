@@ -61,36 +61,15 @@ function PagePlaceholder({ title }) {
 }
 
 // =====================================================
-// CACHED AUTOMATIC PAGE LOADER
+// LAZY PAGES
 // =====================================================
 
-const lazyPageCache = new Map();
-
-function getLazyPage(file) {
-  const possibleFiles = Array.isArray(file)
-    ? file
-    : [file];
-
-  const matchedPath = possibleFiles.find(
-    (path) => typeof pageModules[path] === "function"
-  );
-
-  if (!matchedPath) {
-    return null;
-  }
-
-  // Reuse an existing lazy component.
-  if (lazyPageCache.has(matchedPath)) {
-    return lazyPageCache.get(matchedPath);
-  }
-
-  // Create and cache the lazy component once.
-  const LazyPage = lazy(() => pageModules[matchedPath]());
-
-  lazyPageCache.set(matchedPath, LazyPage);
-
-  return LazyPage;
-}
+// Each page is wrapped in React.lazy once, when this module loads, so a
+// page's component identity never changes between renders. Nothing is
+// downloaded until the page is first rendered.
+const lazyPages = Object.fromEntries(
+  Object.entries(pageModules).map(([path, load]) => [path, lazy(load)])
+);
 
 // Old shop links (/store/<slug>) keep working and land on /s/<slug>.
 function StoreRedirect({ withProduct = false }) {
@@ -106,7 +85,9 @@ function StoreRedirect({ withProduct = false }) {
 }
 
 function AutoPage({ file, title }) {
-  const PageComponent = getLazyPage(file);
+  const possibleFiles = Array.isArray(file) ? file : [file];
+  const matchedPath = possibleFiles.find((path) => lazyPages[path]);
+  const PageComponent = matchedPath ? lazyPages[matchedPath] : null;
 
   if (!PageComponent) {
     console.error(
@@ -132,7 +113,7 @@ function AutoPage({ file, title }) {
 // (/login, /account, /products ...) go to the shop the visitor last used, or
 // to the MyDuka home page when there is none.
 function lastShopPath(suffix = "") {
-  let slug = "";
+  let slug;
 
   try {
     slug = localStorage.getItem("mydukaActiveStore") || "";

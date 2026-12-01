@@ -637,7 +637,7 @@ function Addresses({ slug, onExpired }) {
       setEditing(null);
     } catch (err) {
       if (isSessionExpired(err)) return onExpired();
-      throw new Error(accountErrorMessage(err, "We could not save this address."));
+      throw new Error(accountErrorMessage(err, "We could not save this address."), { cause: err });
     }
   };
 
