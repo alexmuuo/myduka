@@ -37,6 +37,43 @@ SELECT public.execute_stock_transfer(
 ) AS transfer_id
 """
 
+# Batch-safe stock adjustment (damage, count correction, other). Returns the
+# reference that every resulting stock movement carries.
+EXECUTE_ADJUSTMENT = """
+SELECT public.adjust_stock(
+    :business_id,
+    :branch_id,
+    :user_id,
+    :movement_type,
+    :reason,
+    CAST(:items AS jsonb),
+    :reference
+) AS reference
+"""
+
+ADJUSTMENT_MOVEMENTS = """
+SELECT
+    m.id,
+    m.product_id,
+    p.name AS product_name,
+    p.unit,
+    m.movement_type,
+    m.previous_stock,
+    m.quantity_changed,
+    m.new_stock,
+    m.reference,
+    m.notes,
+    m.created_at
+FROM public.stock_movements m
+JOIN public.products p
+  ON p.id = m.product_id AND p.business_id = m.business_id
+WHERE m.business_id = :business_id
+  AND m.branch_id = :branch_id
+  AND m.reference = :reference
+  AND m.movement_type IN ('adjustment', 'damage', 'correction')
+ORDER BY m.created_at, m.id
+"""
+
 # Catalogue defaults, used only when a receipt line omits its prices.
 PRODUCT_DEFAULT_PRICES = """
 SELECT id, buying_price, price AS selling_price

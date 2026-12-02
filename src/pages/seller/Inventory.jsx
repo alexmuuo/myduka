@@ -4,11 +4,6 @@ import api from "../../api/api";
 /*
   MYDUKA — INVENTORY MANAGEMENT
 
-  FRONTEND PREVIEW:
-  - Data is stored in component state only.
-  - Refreshing the page clears preview records.
-  - No backend/API calls are made yet.
-
   IMPORTANT:
   Every stock receipt records its own:
   - Quantity
@@ -49,6 +44,22 @@ const initialReceiptForm = {
   notes: "",
 };
 
+const initialAdjustForm = {
+  branch: "",
+  product: "",
+  batch: "",
+  direction: "remove",
+  adjustmentType: "damage",
+  quantity: "",
+  reason: "",
+};
+
+const ADJUSTMENT_TYPE_OPTIONS = [
+  { value: "damage", label: "Damaged or expired" },
+  { value: "correction", label: "Stock count correction" },
+  { value: "adjustment", label: "Other adjustment" },
+];
+
 export default function Inventory() {
   const businessId = localStorage.getItem("mydukaBusinessId");
   const [receipts, setReceipts] = useState([]);
@@ -71,6 +82,11 @@ export default function Inventory() {
 
   const [receiptForm, setReceiptForm] = useState(initialReceiptForm);
   const [receiptError, setReceiptError] = useState("");
+
+  const [showAdjustModal, setShowAdjustModal] = useState(false);
+  const [adjustForm, setAdjustForm] = useState(initialAdjustForm);
+  const [adjustError, setAdjustError] = useState("");
+  const [savingAdjust, setSavingAdjust] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
 
   const loadInventory = useCallback(async () => {
@@ -356,6 +372,92 @@ export default function Inventory() {
     setReceiptError("");
     setReceiptForm(initialReceiptForm);
     setShowReceiptModal(true);
+  };
+
+  const updateAdjustForm = (field, value) => {
+    setAdjustForm((previous) => {
+      const next = { ...previous, [field]: value };
+      if (field === "branch" || field === "product") next.batch = "";
+      if (field === "direction" && value === "add" && previous.adjustmentType === "damage") {
+        next.adjustmentType = "correction";
+      }
+      if (field === "adjustmentType" && value === "damage") next.direction = "remove";
+      return next;
+    });
+  };
+
+  const openAdjustModal = () => {
+    setAdjustError("");
+    setAdjustForm(initialAdjustForm);
+    setShowAdjustModal(true);
+  };
+
+  const adjustBatches = batchRows.filter(
+    (batch) =>
+      batch.branch_id === adjustForm.branch &&
+      batch.product_id === adjustForm.product &&
+      (adjustForm.direction === "add" || Number(batch.quantity_remaining || 0) > 0)
+  );
+  const selectedBatch = adjustBatches.find((batch) => batch.id === adjustForm.batch);
+
+  const submitAdjustment = async (event) => {
+    event.preventDefault();
+    setAdjustError("");
+
+    const qty = Number(adjustForm.quantity);
+
+    if (!adjustForm.branch || !adjustForm.product || !adjustForm.batch) {
+      setAdjustError("Select a branch, a product and the batch to adjust.");
+      return;
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setAdjustError("Enter a quantity greater than zero.");
+      return;
+    }
+    if (
+      adjustForm.direction === "remove" &&
+      selectedBatch &&
+      qty > Number(selectedBatch.quantity_remaining || 0)
+    ) {
+      setAdjustError("You cannot remove more than the " + quantity(selectedBatch.quantity_remaining) + " left in this batch.");
+      return;
+    }
+    if (adjustForm.reason.trim().length < 3) {
+      setAdjustError("Give a short reason (at least 3 characters).");
+      return;
+    }
+    if (!businessId) {
+      setAdjustError("Select a business before adjusting stock.");
+      return;
+    }
+
+    setSavingAdjust(true);
+    try {
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/inventory/adjustments",
+        {
+          branch_id: adjustForm.branch,
+          adjustment_type: adjustForm.adjustmentType,
+          reason: adjustForm.reason.trim(),
+          items: [{
+            product_id: adjustForm.product,
+            batch_id: adjustForm.batch,
+            quantity_change: adjustForm.direction === "remove" ? -qty : qty,
+          }],
+        }
+      );
+
+      await loadInventory();
+      setShowAdjustModal(false);
+      showSuccess(data?.message || "Stock adjusted successfully.");
+    } catch (requestError) {
+      setAdjustError(
+        requestError?.response?.data?.message ||
+        "Unable to adjust this stock. Please try again."
+      );
+    } finally {
+      setSavingAdjust(false);
+    }
   };
 
   const formatDate = (date) => {
@@ -951,12 +1053,8 @@ export default function Inventory() {
         </div>
 
         <div className="inv-actions">
-          <button
-            className="inv-btn"
-            disabled
-            title="A batch-safe adjustment endpoint has not been implemented yet."
-          >
-            ± Stock adjustments coming soon
+          <button className="inv-btn" onClick={openAdjustModal}>
+            ± Adjust Stock
           </button>
 
           <button
@@ -1345,6 +1443,171 @@ export default function Inventory() {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {/* ADJUST STOCK MODAL */}
+
+      {showAdjustModal && (
+        <div
+          className="inv-modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowAdjustModal(false);
+            }
+          }}
+        >
+          <form className="inv-modal" onSubmit={submitAdjustment}>
+            <div className="inv-modal-header">
+              <div>
+                <h2>Adjust stock</h2>
+                <p>
+                  Remove damaged or expired stock, or correct a count. Every
+                  change is applied to one batch and recorded in stock history.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="inv-close"
+                aria-label="Close"
+                onClick={() => setShowAdjustModal(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="inv-modal-body">
+              {adjustError && <div className="inv-error" role="alert">{adjustError}</div>}
+
+              <div className="inv-form-grid">
+                <div className="inv-field">
+                  <label htmlFor="adj-branch">Branch <span>*</span></label>
+                  <select
+                    id="adj-branch"
+                    className="inv-select"
+                    value={adjustForm.branch}
+                    onChange={(event) => updateAdjustForm("branch", event.target.value)}
+                    required
+                  >
+                    <option value="">Select branch</option>
+                    {branchOptions.filter((branch) => branch.is_active).map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="inv-field">
+                  <label htmlFor="adj-product">Product <span>*</span></label>
+                  <select
+                    id="adj-product"
+                    className="inv-select"
+                    value={adjustForm.product}
+                    onChange={(event) => updateAdjustForm("product", event.target.value)}
+                    required
+                  >
+                    <option value="">Select a product</option>
+                    {products.filter((product) => product.is_active).map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name}{product.sku ? " · " + product.sku : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="inv-field full">
+                  <label htmlFor="adj-batch">Batch <span>*</span></label>
+                  <select
+                    id="adj-batch"
+                    className="inv-select"
+                    value={adjustForm.batch}
+                    onChange={(event) => updateAdjustForm("batch", event.target.value)}
+                    disabled={!adjustForm.branch || !adjustForm.product}
+                    required
+                  >
+                    <option value="">
+                      {adjustBatches.length || !adjustForm.branch || !adjustForm.product
+                        ? "Select a batch"
+                        : "No batches with stock here"}
+                    </option>
+                    {adjustBatches.map((batch) => (
+                      <option key={batch.id} value={batch.id}>
+                        {(batch.batch_number || "No batch no.") +
+                          " · " + quantity(batch.quantity_remaining) + " left" +
+                          (batch.expiry_date ? " · expires " + formatDate(batch.expiry_date) : "")}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Choose the batch that was actually affected.</small>
+                </div>
+
+                <div className="inv-field">
+                  <label htmlFor="adj-type">Reason type <span>*</span></label>
+                  <select
+                    id="adj-type"
+                    className="inv-select"
+                    value={adjustForm.adjustmentType}
+                    onChange={(event) => updateAdjustForm("adjustmentType", event.target.value)}
+                  >
+                    {ADJUSTMENT_TYPE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="inv-field">
+                  <label htmlFor="adj-direction">Change <span>*</span></label>
+                  <select
+                    id="adj-direction"
+                    className="inv-select"
+                    value={adjustForm.direction}
+                    onChange={(event) => updateAdjustForm("direction", event.target.value)}
+                  >
+                    <option value="remove">Remove stock</option>
+                    <option value="add" disabled={adjustForm.adjustmentType === "damage"}>
+                      Add stock
+                    </option>
+                  </select>
+                </div>
+
+                <div className="inv-field">
+                  <label htmlFor="adj-quantity">Quantity <span>*</span></label>
+                  <input
+                    id="adj-quantity"
+                    className="inv-input"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={adjustForm.quantity}
+                    onChange={(event) => updateAdjustForm("quantity", event.target.value)}
+                    placeholder="0.000"
+                    required
+                  />
+                </div>
+
+                <div className="inv-field full">
+                  <label htmlFor="adj-reason">Reason <span>*</span></label>
+                  <textarea
+                    id="adj-reason"
+                    className="inv-textarea"
+                    value={adjustForm.reason}
+                    onChange={(event) => updateAdjustForm("reason", event.target.value)}
+                    placeholder="e.g. Cartons crushed in delivery, or recount found 3 fewer"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="inv-modal-footer">
+              <button type="button" className="inv-btn" onClick={() => setShowAdjustModal(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="inv-btn inv-btn-primary" disabled={savingAdjust}>
+                {savingAdjust ? "Saving…" : "Save Adjustment"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
