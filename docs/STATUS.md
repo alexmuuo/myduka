@@ -21,7 +21,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 | Customer accounts per shop (step B2): sign up and sign in at `/s/<slug>/account`, saved addresses, order history, checkout linked to the account | In the customer-accounts PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`, `0011_customer_accounts_switch`. Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`, `0011_customer_accounts_switch`, `0012_stock_adjustments` (applied to the live project). Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
 - GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0008 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
@@ -100,3 +100,9 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - Headlines: the home page was stacking the shop navbar (with a customer **Sign in** that pointed at a removed login) on top of its own header; this is fixed. About, Terms, Privacy and the legacy customer pages still show the shop navbar. About 2,100 hard-coded colours bypass `theme.css`, so dark mode is only partly applied. Eight admin pages (Website Sales, POS Sales, Stock History, Deliveries, Payments, Messages, Subscription, Business profile) are preview-only in production. 32 frontend calls have no backend route (legacy customer pages, shop navbar bell, cashier orders/deliveries/stock history, M-Pesa).
 - `scripts/check_api_contract.py` lists every frontend call with no backend route (`--strict` fails on any); it is meant to join CI once the legacy pages are removed.
 - Not verified: nothing was viewed in a browser, and `npm run build` and ESLint were not run for this change (no packages or network in the sandbox); CI will run the build.
+
+## Stock adjustments (F9)
+
+- Inventory, "Adjust Stock": pick branch, product and the specific batch, then remove stock (damaged or expired, count correction, other) or add stock for a correction. Reason is required.
+- `POST /api/businesses/<id>/inventory/adjustments` (permission `inventory.adjust`) calls `adjust_stock()` (migration 0012). A removal reduces that batch; an addition creates a new batch that copies the source batch's prices and expiry (`source_batch_id` keeps the lineage), so receipt history and valuation stay true. Each change writes a `stock_movements` row of type `damage`, `correction` or `adjustment`, shown in Stock History.
+- Known gap: adjustments do not account for stock reserved by pending online orders; a later confirm fails with a clear message.
