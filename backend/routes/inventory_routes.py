@@ -971,6 +971,167 @@ def create_transfer(business_id):
         db.session.remove()
 
 
+ADJUSTMENT_TYPES = ("damage", "correction", "adjustment")
+
+
+def parse_adjustment_payload(data):
+    """Validate a stock adjustment request: (payload, None) or (None, message).
+
+    Each item changes one specific batch by a signed quantity. The database
+    function repeats the important checks; this gives clear messages first.
+    """
+
+    if not isinstance(data, dict):
+        return None, "A valid JSON request body is required."
+
+    branch_id = parse_uuid(data.get("branch_id"))
+
+    if not branch_id:
+        return None, "A branch is required."
+
+    movement_type = data.get("adjustment_type")
+
+    if movement_type not in ADJUSTMENT_TYPES:
+        return None, "Choose what kind of adjustment this is."
+
+    reason, err = clean_text(data.get("reason"), 300, "Reason")
+
+    if err:
+        return None, err
+
+    if not reason or len(reason) < 3:
+        return None, "A reason is required (at least 3 characters)."
+
+    reference, err = clean_text(data.get("reference"), 60, "Reference")
+
+    if err:
+        return None, err
+
+    raw_items = data.get("items")
+
+    if not isinstance(raw_items, list) or not raw_items:
+        return None, "At least one item is required."
+
+    if len(raw_items) > MAX_ITEMS:
+        return None, f"An adjustment cannot have more than {MAX_ITEMS} items."
+
+    items = []
+    seen_batches = set()
+
+    for position, raw in enumerate(raw_items, start=1):
+
+        if not isinstance(raw, dict):
+            return None, f"Item {position} is invalid."
+
+        product_id = parse_uuid(raw.get("product_id"))
+        batch_id = parse_uuid(raw.get("batch_id"))
+
+        if not product_id or not batch_id:
+            return None, f"Item {position}: choose a product and a batch."
+
+        if batch_id in seen_batches:
+            return None, f"Item {position}: each batch can appear only once."
+
+        seen_batches.add(batch_id)
+
+        change, err = parse_decimal(
+            raw.get("quantity_change"), 3, -MAX_AMOUNT,
+            f"Item {position} quantity"
+        )
+
+        if err:
+            return None, err
+
+        if change == 0:
+            return None, f"Item {position}: the quantity cannot be zero."
+
+        if movement_type == "damage" and change > 0:
+            return None, (
+                f"Item {position}: damaged or expired stock can only be "
+                "removed."
+            )
+
+        items.append({
+            "product_id": str(product_id),
+            "batch_id": str(batch_id),
+            "quantity_change": str(change),
+        })
+
+    return {
+        "branch_id": branch_id,
+        "movement_type": movement_type,
+        "reason": reason,
+        "reference": reference,
+        "items": items,
+    }, None
+
+
+@inventory_bp.route("/adjustments", methods=["POST"])
+@business_permission_required("inventory.adjust")
+def create_adjustment(business_id):
+
+    denied = check_business_access(business_id)
+
+    if denied:
+        return denied
+
+    payload, err = parse_adjustment_payload(request.get_json(silent=True))
+
+    if err:
+        return error(err)
+
+    denied = check_branch_access(payload["branch_id"])
+
+    if denied:
+        return denied
+
+    try:
+        reference = db.session.execute(
+            text(q.EXECUTE_ADJUSTMENT),
+            {
+                "business_id": business_id,
+                "branch_id": payload["branch_id"],
+                "user_id": g.current_user_id,
+                "movement_type": payload["movement_type"],
+                "reason": payload["reason"],
+                "items": json.dumps(payload["items"]),
+                "reference": payload["reference"],
+            }
+        ).scalar()
+
+        db.session.commit()
+
+        movements = rows_to_dicts(
+            db.session.execute(
+                text(q.ADJUSTMENT_MOVEMENTS),
+                {
+                    "business_id": business_id,
+                    "branch_id": payload["branch_id"],
+                    "reference": reference,
+                }
+            )
+        )
+
+        return jsonify({
+            "status": "success",
+            "message": "Stock adjusted successfully.",
+            "reference": reference,
+            "movements": movements
+        }), 201
+
+    except DBAPIError as exc:
+        db.session.rollback()
+        return database_error_response(exc, "adjusting stock")
+
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unexpected error while adjusting stock.")
+        return error("An unexpected error occurred.", 500)
+
+    finally:
+        db.session.remove()
+
+
 def _load_transfer(business_id, transfer_id):
     params = {"business_id": business_id, "transfer_id": transfer_id}
 
