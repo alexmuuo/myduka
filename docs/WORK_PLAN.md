@@ -75,8 +75,8 @@ Owner-only steps: add the first `platform_admins` row; set `CUSTOMER_AUTH_SECRET
 
 ## Phase 6: Clean-up (S)
 - [x] Delete dead code listed in the audit (2.4): `seller/Dashboard.jsx`, `MyMessages.jsx`, `AdminRouteGate.jsx`, `ProductCard.jsx`, `Footer.jsx`, `AdminOrderDetails.jsx` and its route, legacy customer pages and `/account/*`, cashier orphan pages and routes, M-Pesa calls that reach missing routes (keep the disabled option with a clear "coming soon" until F16), unused `config/store.js` values.
-- [ ] Remove stale ORM models for tables the app no longer uses, or mark them read-only.
-- [ ] Switch `check_api_contract.py` to `--strict` in CI.
+- [x] Remove stale ORM models for tables the app no longer uses (13 unused model files removed; all queries use SQL; the tables stay in the database).
+- [x] Switch `check_api_contract.py` to `--strict` in CI.
 - **Acceptance:** contract check reports **0** unmatched calls.
 
 ## Phase 7: Testing (last, but gated: nothing is "done" until this passes)
