@@ -26,6 +26,7 @@ from auth import (
 )
 
 import permissions
+import superadmin_platform
 
 from models.branch import Branch
 from models.business import Business, PROFILE_EXTRA_GROUP
@@ -392,6 +393,21 @@ def create_business():
             "message": "Phone number is too long."
         }), 400
 
+    try:
+        sign_ups_open = superadmin_platform.registrations_open(db.session)
+    except Exception:
+        db.session.rollback()
+        sign_ups_open = True
+
+    if not sign_ups_open:
+        return jsonify({
+            "status": "error",
+            "message": (
+                "New business registration is closed at the moment. "
+                "Please try again later."
+            )
+        }), 403
+
     supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.getenv("SUPABASE_ANON_KEY", "")
 
@@ -456,6 +472,26 @@ def create_business():
                     "Business creation returned an invalid response."
                 )
             }), 500
+
+        try:
+            days = superadmin_platform.read_settings(
+                db.session
+            )["default_trial_days"]
+            db.session.execute(
+                text(
+                    "UPDATE public.subscriptions "
+                    "SET trial_ends_at = now() + (:days * interval '1 day') "
+                    "WHERE business_id = :business_id AND status = 'trial'"
+                ),
+                {"days": int(days), "business_id": business_id}
+            )
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            logger.warning(
+                "Could not apply the default trial length to %s.",
+                business_id
+            )
 
         business = db.session.get(Business, business_id)
 

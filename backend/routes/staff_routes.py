@@ -31,6 +31,7 @@ from flask import Blueprint, request, g
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
+import superadmin_platform
 from auth import (
     permission_required,
     supabase_auth_required,
@@ -468,6 +469,17 @@ def create_invitation(business_id):
 
     except ValidationError as problem:
         return error(str(problem), 400)
+
+    try:
+        limit_problem = superadmin_platform.limit_message(
+            db.session, business_id, "staff"
+        )
+    except Exception:
+        db.session.rollback()
+        limit_problem = None
+
+    if limit_problem:
+        return error(limit_problem, 403)
 
     try:
         branches = validate_branches(

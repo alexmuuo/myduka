@@ -17,6 +17,7 @@ from flask import Blueprint, request, g
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
+import superadmin_platform
 from auth import permission_required, accessible_branch_ids
 
 import permissions
@@ -292,6 +293,17 @@ def create_branch(business_id):
 
     except ValidationError as problem:
         return error(str(problem), 400)
+
+    try:
+        limit_problem = superadmin_platform.limit_message(
+            db.session, business_id, "branches"
+        )
+    except Exception:
+        db.session.rollback()
+        limit_problem = None
+
+    if limit_problem:
+        return error(limit_problem, 403)
 
     try:
         if name_in_use(values["name"]):

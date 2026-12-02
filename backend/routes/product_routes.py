@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
+import superadmin_platform
 from auth import business_permission_required
 from models.product import Product
 from models.category import Category
@@ -275,6 +276,17 @@ def create_product(business_id):
     values, validation_error = _validate_product(data, business_id)
     if validation_error:
         return _error(validation_error)
+
+    try:
+        limit_problem = superadmin_platform.limit_message(
+            db.session, business_id, "products"
+        )
+    except Exception:
+        db.session.rollback()
+        limit_problem = None
+
+    if limit_problem:
+        return _error(limit_problem, 403)
 
     if _unique_value(business_id, "sku", values["sku"]):
         return _error("This SKU is already assigned to another product.", 409)
