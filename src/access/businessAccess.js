@@ -16,7 +16,7 @@ export function clearBusinessAccessCache() {
   inflight = null;
 }
 
-function readAccess(businesses, businessId) {
+function readAccess(businesses, businessId, user) {
   const membership = (businesses || []).find(
     (business) => String(business.id) === String(businessId)
   );
@@ -25,6 +25,9 @@ function readAccess(businesses, businessId) {
 
   return {
     role: membership.role,
+    businessName: membership.name || "",
+    logoUrl: membership.logo_url || "",
+    user,
     // null means "unknown" (an older backend): callers must not block.
     permissions: Array.isArray(membership.permissions)
       ? new Set(membership.permissions)
@@ -35,9 +38,16 @@ function readAccess(businesses, businessId) {
 export async function loadBusinessAccess() {
   const businessId = localStorage.getItem("mydukaBusinessId");
   const { data } = await supabase.auth.getSession();
-  const userId = data?.session?.user?.id;
+  const sessionUser = data?.session?.user;
+  const userId = sessionUser?.id;
 
   if (!businessId || !userId) return null;
+
+  const metadata = sessionUser.user_metadata || {};
+  const user = {
+    email: sessionUser.email || "",
+    name: metadata.full_name || metadata.name || "",
+  };
 
   const key = `${userId}:${businessId}`;
 
@@ -50,7 +60,7 @@ export async function loadBusinessAccess() {
   const promise = api
     .get("/businesses")
     .then((response) => {
-      const value = readAccess(response.data?.businesses, businessId);
+      const value = readAccess(response.data?.businesses, businessId, user);
       cached = { key, at: Date.now(), value };
       return value;
     })
@@ -66,6 +76,9 @@ export async function loadBusinessAccess() {
 export function canAccess(access, required) {
   // Unknown access never blocks: the backend is the real gate.
   if (!access || !access.permissions) return true;
+
+  // An entry that needs no permission is open to every member.
+  if (required == null) return true;
 
   const list = Array.isArray(required) ? required : [required];
 

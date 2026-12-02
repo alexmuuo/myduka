@@ -105,6 +105,7 @@ def env(monkeypatch):
         return flask.jsonify(ok=True), 200
 
     state["client"] = app.test_client()
+    state["auth"] = auth
     yield state
     monkeypatch.delitem(sys.modules, "auth", raising=False)
 
@@ -182,3 +183,28 @@ def test_suspended_business_blocks_writes(env):
 def test_unknown_role_has_no_access(env):
     setup_member(env, "superhero")
     assert call(env, "get", BIZ_A, BIZ_A).status_code == 403
+
+
+def test_permissions_for_role_lists_what_each_role_holds(env):
+    auth = env["auth"]
+
+    owner = auth.permissions_for_role("owner")
+    manager = auth.permissions_for_role("manager")
+    cashier = auth.permissions_for_role("cashier")
+
+    # Sorted, so the UI gets a stable list.
+    assert owner == sorted(owner)
+
+    # Owners hold everything a manager does, and more.
+    assert set(manager) < set(owner)
+    assert "branches.create" in owner
+    assert "branches.create" not in manager
+
+    # A cashier can sell but cannot manage staff or settings.
+    assert "sales.create" in cashier
+    assert "staff.view" not in cashier
+    assert "settings.view" not in cashier
+
+
+def test_permissions_for_an_unknown_role_is_empty(env):
+    assert env["auth"].permissions_for_role("stranger") == []

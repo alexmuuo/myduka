@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { canAccess, loadBusinessAccess } from "../access/businessAccess";
+import { canAccess } from "../access/businessAccess";
+import useBusinessAccess from "../access/useBusinessAccess";
 import "./RequirePermission.css";
 
 const ROLE_LABELS = {
@@ -14,25 +14,9 @@ const ROLE_LABELS = {
 // the page explains it instead of loading and failing. If the permission list
 // cannot be read, the page is shown (the backend still refuses the requests).
 function RequirePermission({ permission, children }) {
-  const [state, setState] = useState({ ready: false, access: null });
+  const { ready, access } = useBusinessAccess();
 
-  useEffect(() => {
-    let active = true;
-
-    loadBusinessAccess()
-      .then((access) => {
-        if (active) setState({ ready: true, access });
-      })
-      .catch(() => {
-        if (active) setState({ ready: true, access: null });
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (!state.ready) {
+  if (!ready) {
     return (
       <div className="md-no-access-loading">
         <div className="spinner-border" role="status">
@@ -42,10 +26,10 @@ function RequirePermission({ permission, children }) {
     );
   }
 
-  if (canAccess(state.access, permission)) return children;
+  if (canAccess(access, permission)) return children;
 
-  const role = ROLE_LABELS[state.access?.role] || "current";
-  const isCashier = state.access?.role === "cashier";
+  const role = ROLE_LABELS[access?.role] || "current";
+  const isCashier = access?.role === "cashier";
 
   return (
     <main className="md-no-access" role="alert">
