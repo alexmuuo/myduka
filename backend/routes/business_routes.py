@@ -19,7 +19,11 @@ from supabase import create_client
 from supabase.lib.client_options import ClientOptions
 
 from extensions import db
-from auth import supabase_auth_required, permission_required
+from auth import (
+    supabase_auth_required,
+    permission_required,
+    permissions_for_role,
+)
 
 import permissions
 
@@ -334,6 +338,7 @@ def list_businesses():
             {
                 **business.to_dict(),
                 "role": membership.role,
+                "permissions": permissions_for_role(membership.role),
                 "membership_id": str(membership.id)
             }
             for membership, business in memberships

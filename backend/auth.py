@@ -167,6 +167,11 @@ ROLE_PERMISSIONS = {
 }
 
 
+def permissions_for_role(role):
+    """Sorted list of every business permission a role holds (for the UI)."""
+    return sorted(ROLE_PERMISSIONS.get(role, ()))
+
+
 # ============================================================
 # SUPABASE CONFIGURATION
 # ============================================================
