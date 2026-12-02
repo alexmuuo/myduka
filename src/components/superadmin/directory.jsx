@@ -98,3 +98,54 @@ export const directoryStyles = `
 .sd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sd-chips .sa-tag { margin-left: 0; }
 `;
+
+// A small dialog and form pieces for the Super Admin edit screens.
+export function Modal({ title, onClose, children }) {
+  return (
+    <div
+      className="sd-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="sd-modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sd-modal-head">
+          <h2>{title}</h2>
+          <button type="button" className="sa-btn" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Field({ id, label, hint, children }) {
+  return (
+    <div className="sd-field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {hint ? <small>{hint}</small> : null}
+    </div>
+  );
+}
+
+export const modalStyles = `
+.sd-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--overlay); }
+.sd-modal { width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 20px; border-radius: 14px; background: var(--surface); color: var(--text-primary); border: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+.sd-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sd-modal-head h2 { margin: 0; font-size: 16px; }
+.sd-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.sd-field { display: flex; flex-direction: column; gap: 5px; }
+.sd-field.full { grid-column: 1 / -1; }
+.sd-field label { font-size: 12px; font-weight: 700; }
+.sd-field small { font-size: 11px; color: var(--text-muted); }
+.sd-field input, .sd-field select, .sd-field textarea { padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 9px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; }
+.sd-field textarea { min-height: 70px; resize: vertical; }
+.sd-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sd-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; grid-column: 1 / -1; }
+.sd-notice { padding: 11px 13px; margin-bottom: 14px; border-radius: 10px; background: var(--success-bg); color: var(--success); font-size: 13px; }
+@media (max-width: 560px) { .sd-form { grid-template-columns: 1fr; } }
+`;

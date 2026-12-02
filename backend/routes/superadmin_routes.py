@@ -8,6 +8,7 @@ import superadmin_analytics
 import superadmin_business_detail
 import superadmin_businesses
 import superadmin_directory
+import superadmin_platform
 from routes.storefront_routes import _json_safe
 
 from models.business import Business
@@ -358,3 +359,152 @@ def superadmin_list_audit_logs():
         page=request.args.get("page"),
         per_page=request.args.get("per_page"),
     )
+
+
+# ============================================================
+# PLANS, PLATFORM SETTINGS AND SUBSCRIPTION CHANGES
+# ============================================================
+
+def _failed(label, business_id=None):
+    db.session.rollback()
+    logging.getLogger("myduka.superadmin").exception("%s failed.", label)
+    return jsonify({
+        "status": "error",
+        "message": f"Unable to {label.lower()}."
+    }), 500
+
+
+def _bad(message, status=400):
+    return jsonify({"status": "error", "message": message}), status
+
+
+@superadmin_bp.route("/plans", methods=["GET"])
+@platform_admin_required
+def superadmin_list_plans():
+
+    try:
+        payload = superadmin_platform.list_plans(db.session)
+        response = jsonify(_json_safe({"status": "success", **payload}))
+        response.headers["Cache-Control"] = "no-store"
+        return response, 200
+    except Exception:
+        return _failed("Load plans")
+
+
+@superadmin_bp.route("/plans", methods=["POST"])
+@platform_admin_required
+def superadmin_create_plan():
+
+    fields, err = superadmin_platform.parse_plan(request.get_json(silent=True), True)
+
+    if err:
+        return _bad(err)
+
+    try:
+        code, err = superadmin_platform.create_plan(db.session, fields, g.current_user_id)
+
+        if err:
+            db.session.rollback()
+            return _bad(err, 409)
+
+        db.session.commit()
+        return jsonify({"status": "success", "code": code}), 201
+    except Exception:
+        return _failed("Create the plan")
+
+
+@superadmin_bp.route("/plans/<code>", methods=["PATCH"])
+@platform_admin_required
+def superadmin_update_plan(code):
+
+    fields, err = superadmin_platform.parse_plan(request.get_json(silent=True), False)
+
+    if err:
+        return _bad(err)
+
+    try:
+        found, err = superadmin_platform.update_plan(
+            db.session, code.lower(), fields, g.current_user_id
+        )
+
+        if not found:
+            db.session.rollback()
+            return _bad("Plan not found.", 404)
+
+        if err:
+            db.session.rollback()
+            return _bad(err)
+
+        db.session.commit()
+        return jsonify({"status": "success"}), 200
+    except Exception:
+        return _failed("Update the plan")
+
+
+@superadmin_bp.route("/settings", methods=["GET"])
+@platform_admin_required
+def superadmin_get_settings():
+
+    try:
+        response = jsonify({
+            "status": "success",
+            "settings": superadmin_platform.read_settings(db.session)
+        })
+        response.headers["Cache-Control"] = "no-store"
+        return response, 200
+    except Exception:
+        return _failed("Load settings")
+
+
+@superadmin_bp.route("/settings", methods=["PATCH"])
+@platform_admin_required
+def superadmin_update_settings():
+
+    fields, err = superadmin_platform.parse_settings(request.get_json(silent=True))
+
+    if err:
+        return _bad(err)
+
+    try:
+        settings = superadmin_platform.update_settings(
+            db.session, fields, g.current_user_id
+        )
+        db.session.commit()
+        return jsonify({"status": "success", "settings": settings}), 200
+    except Exception:
+        return _failed("Save settings")
+
+
+@superadmin_bp.route(
+    "/subscriptions/<uuid:business_id>", methods=["PATCH"]
+)
+@platform_admin_required
+def superadmin_update_subscription(business_id):
+
+    fields, err = superadmin_platform.parse_subscription_change(
+        request.get_json(silent=True)
+    )
+
+    if err:
+        return _bad(err)
+
+    try:
+        subscription, err = superadmin_platform.change_subscription(
+            db.session, business_id, fields, g.current_user_id
+        )
+
+        if subscription is None and err is None:
+            db.session.rollback()
+            return _bad("Subscription not found.", 404)
+
+        if err:
+            db.session.rollback()
+            return _bad(err)
+
+        db.session.commit()
+        return jsonify(_json_safe({
+            "status": "success",
+            "subscription": subscription
+        })), 200
+    except Exception:
+        return _failed("Update the subscription")
