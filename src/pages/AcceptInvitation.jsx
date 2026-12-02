@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import api from "../api/api";
+import AuthLayout, {
+  AuthAlert,
+  AuthField,
+  AuthInput,
+  PasswordInput,
+} from "../components/AuthLayout";
 
 const ROLE_LABELS = { manager: "Manager", cashier: "Cashier", admin: "Manager", owner: "Owner" };
 
@@ -15,17 +21,6 @@ function readToken() {
   const hash = window.location.hash.replace(/^#/, "");
   return new URLSearchParams(hash).get("token") || "";
 }
-
-const styles = {
-  page: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "var(--background)" },
-  card: { width: "100%", maxWidth: 440, background: "var(--surface)", color: "var(--text-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg, 14px)", padding: 28, boxShadow: "var(--shadow-md, 0 10px 30px var(--shadow-color))" },
-  input: { width: "100%", padding: "10px 12px", margin: "6px 0 14px", borderRadius: "var(--radius-md, 8px)", border: "1px solid var(--input-border)", background: "var(--input-background)", color: "var(--input-text)", fontSize: 15, boxSizing: "border-box" },
-  btn: { width: "100%", padding: "11px 14px", borderRadius: "var(--radius-md, 8px)", border: 0, background: "var(--primary)", color: "var(--text-inverse)", fontSize: 15, cursor: "pointer" },
-  link: { background: "none", border: 0, color: "var(--primary)", cursor: "pointer", padding: 0, fontSize: 14 },
-  alert: { padding: "10px 12px", borderRadius: "var(--radius-md, 8px)", marginBottom: 14, fontSize: 14 },
-  error: { background: "var(--danger-bg)", color: "var(--danger)" },
-  success: { background: "var(--success-bg)", color: "var(--success)" },
-};
 
 export default function AcceptInvitation() {
   const [params] = useSearchParams();
@@ -142,80 +137,75 @@ export default function AcceptInvitation() {
   }
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <h1 style={{ marginTop: 0, fontSize: 22 }}>Team invitation</h1>
+    <AuthLayout tagline="Team invitation">
+      {state === "loading" && <p>Checking your invitation…</p>}
 
-        {state === "loading" && <p>Checking your invitation…</p>}
+      {state === "invalid" && (
+        <>
+          <p>This invitation link is not valid. It may have expired, been revoked or already been used.</p>
+          <p>Ask the business owner to send you a new invitation.</p>
+          <Link to="/">Return home</Link>
+        </>
+      )}
 
-        {state === "invalid" && (
-          <>
-            <p>This invitation link is not valid. It may have expired, been revoked or already been used.</p>
-            <p>Ask the business owner to send you a new invitation.</p>
-            <Link to="/">Return home</Link>
-          </>
-        )}
+      {state === "done" && (
+        <>
+          <p>You have joined <strong>{invitation.business_name}</strong> as {ROLE_LABELS[invitation.role] || invitation.role}.</p>
+          <button className="auth-submit" onClick={() => navigate("/admin")}>Continue</button>
+        </>
+      )}
 
-        {state === "done" && (
-          <>
-            <p>You have joined <strong>{invitation.business_name}</strong> as {ROLE_LABELS[invitation.role] || invitation.role}.</p>
-            <button style={styles.btn} onClick={() => navigate("/admin")}>Continue</button>
-          </>
-        )}
+      {state === "ready" && invitation && (
+        <>
+          <p>
+            You have been invited to join <strong>{invitation.business_name}</strong> as a{" "}
+            <strong>{ROLE_LABELS[invitation.role] || invitation.role}</strong>.
+          </p>
+          <p style={{ fontSize: 14 }}>Invitation for: <strong>{invitation.email}</strong></p>
 
-        {state === "ready" && invitation && (
-          <>
-            <p>
-              You have been invited to join <strong>{invitation.business_name}</strong> as a{" "}
-              <strong>{ROLE_LABELS[invitation.role] || invitation.role}</strong>.
-            </p>
-            <p style={{ fontSize: 14 }}>Invitation for: <strong>{invitation.email}</strong></p>
+          {error && <AuthAlert>{error}</AuthAlert>}
+          {notice && <AuthAlert tone="success">{notice}</AuthAlert>}
 
-            {error && <div role="alert" style={{ ...styles.alert, ...styles.error }}>{error}</div>}
-            {notice && <div role="status" style={{ ...styles.alert, ...styles.success }}>{notice}</div>}
+          {session && !wrongAccount && (
+            <button className="auth-submit" onClick={accept} disabled={busy}>
+              {busy ? "Joining…" : "Accept invitation"}
+            </button>
+          )}
 
-            {session && !wrongAccount && (
-              <button style={styles.btn} onClick={accept} disabled={busy}>
-                {busy ? "Joining…" : "Accept invitation"}
+          {session && wrongAccount && (
+            <>
+              <p>You are signed in as {signedInEmail}, but this invitation is for {invitation.email}.</p>
+              <button className="auth-submit" onClick={switchAccount}>Sign out and use the invited email</button>
+            </>
+          )}
+
+          {!session && (
+            <form onSubmit={authenticate}>
+              <AuthField id="invite-email" label="Email">
+                <AuthInput id="invite-email" value={invitation.email} readOnly />
+              </AuthField>
+              <AuthField id="invite-password" label="Password">
+                <PasswordInput
+                  id="invite-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                  required
+                />
+              </AuthField>
+              <button className="auth-submit" type="submit" disabled={busy}>
+                {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
               </button>
-            )}
-
-            {session && wrongAccount && (
-              <>
-                <p>You are signed in as {signedInEmail}, but this invitation is for {invitation.email}.</p>
-                <button style={styles.btn} onClick={switchAccount}>Sign out and use the invited email</button>
-              </>
-            )}
-
-            {!session && (
-              <form onSubmit={authenticate}>
-                <label>Email
-                  <input style={styles.input} value={invitation.email} readOnly />
-                </label>
-                <label>Password
-                  <input
-                    style={styles.input}
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    minLength={8}
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    required
-                  />
-                </label>
-                <button style={styles.btn} type="submit" disabled={busy}>
-                  {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+              <p style={{ textAlign: "center", marginBottom: 0 }}>
+                <button type="button" className="auth-link" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }}>
+                  {mode === "signin" ? "New to MyDuka? Create an account" : "Already have an account? Sign in"}
                 </button>
-                <p style={{ textAlign: "center", marginBottom: 0 }}>
-                  <button type="button" style={styles.link} onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }}>
-                    {mode === "signin" ? "New to MyDuka? Create an account" : "Already have an account? Sign in"}
-                  </button>
-                </p>
-              </form>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+              </p>
+            </form>
+          )}
+        </>
+      )}
+    </AuthLayout>
   );
 }
