@@ -2,13 +2,19 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/api";
 import { supabase } from "../../supabaseClient";
+import AuthLayout, {
+  AuthAlert,
+  AuthField,
+  AuthInput,
+  AuthSelect,
+  PasswordInput,
+} from "../../components/AuthLayout";
 
 function CashierLogin() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingBranches, setLoadingBranches] = useState(false);
   const [error, setError] = useState("");
@@ -167,100 +173,80 @@ function CashierLogin() {
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <div style={styles.icon}>🛒</div>
-        <h1 style={styles.title}>Cashier Login</h1>
-        <p style={styles.subtitle}>
-          Sign in with your MyDuka account to access an assigned business branch.
-        </p>
+    <AuthLayout
+      logo="🛒"
+      tagline="Cashier workspace"
+      heading="Cashier sign-in"
+      description="Sign in with your MyDuka account to access an assigned business branch."
+      note="Authorized business members only."
+    >
+      {error && <AuthAlert>{error}</AuthAlert>}
 
-        {error && <div style={styles.error} role="alert">{error}</div>}
-
-        {!authUser ? (
-          <form onSubmit={handleLogin}>
-            <label style={styles.label}>Email address</label>
-            <input
+      {!authUser ? (
+        <form onSubmit={handleLogin}>
+          <AuthField id="cashier-email" label="Email address">
+            <AuthInput
+              id="cashier-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="Enter your work email"
               autoComplete="username"
               required
-              style={styles.input}
             />
+          </AuthField>
 
-            <label style={styles.label}>Password</label>
-            <div style={styles.passwordContainer}>
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter your password"
-                autoComplete="current-password"
-                required
-                style={styles.passwordInput}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((previous) => !previous)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                style={styles.toggleButton}
+          <AuthField id="cashier-password" label="Password">
+            <PasswordInput
+              id="cashier-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+            />
+          </AuthField>
+
+          <button type="submit" className="auth-submit" disabled={loading}>
+            {loading ? "Signing in…" : "Sign In"}
+          </button>
+        </form>
+      ) : (
+        <div>
+          <div className="auth-info">
+            Signed in as <strong>{authUser.email}</strong>
+          </div>
+
+          {businesses.length > 1 && (
+            <AuthField id="cashier-business" label="Business workspace">
+              <AuthSelect
+                id="cashier-business"
+                value={selectedBusinessId}
+                onChange={(event) => setSelectedBusinessId(event.target.value)}
               >
-                {showPassword ? "Hide" : "Show"}
-              </button>
+                <option value="">Select a business</option>
+                {businesses.map((business) => (
+                  <option key={business.id} value={business.id}>
+                    {business.name} · {business.role}
+                  </option>
+                ))}
+              </AuthSelect>
+            </AuthField>
+          )}
+
+          {businesses.length === 1 && (
+            <div className="auth-info" style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+              <strong>{businesses[0].name}</strong>
+              <span>{businesses[0].role}</span>
             </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                ...styles.button,
-                opacity: loading ? 0.7 : 1,
-                cursor: loading ? "not-allowed" : "pointer",
-              }}
-            >
-              {loading ? "Signing in…" : "Sign In"}
-            </button>
-          </form>
-        ) : (
-          <div>
-            <div style={styles.signedIn}>
-              Signed in as <strong>{authUser.email}</strong>
-            </div>
-
-            {businesses.length > 1 && (
-              <>
-                <label style={styles.label}>Business workspace</label>
-                <select
-                  value={selectedBusinessId}
-                  onChange={(event) => setSelectedBusinessId(event.target.value)}
-                  style={styles.input}
-                >
-                  <option value="">Select a business</option>
-                  {businesses.map((business) => (
-                    <option key={business.id} value={business.id}>
-                      {business.name} · {business.role}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
-
-            {businesses.length === 1 && (
-              <div style={styles.workspace}>
-                <strong>{businesses[0].name}</strong>
-                <span>{businesses[0].role}</span>
-              </div>
-            )}
-
-            <label style={styles.label}>Assigned branch</label>
-            <select
+          <AuthField id="cashier-branch" label="Assigned branch">
+            <AuthSelect
+              id="cashier-branch"
               value={selectedBranchId}
               onChange={(event) => setSelectedBranchId(event.target.value)}
               disabled={loadingBranches || branches.length === 0}
-              style={styles.input}
             >
               <option value="">
                 {loadingBranches ? "Loading branches…" : "Select a branch"}
@@ -268,165 +254,25 @@ function CashierLogin() {
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>{branch.name}</option>
               ))}
-            </select>
+            </AuthSelect>
+          </AuthField>
 
-            <button
-              type="button"
-              onClick={handleContinue}
-              disabled={loadingBranches || !selectedBusinessId || !selectedBranchId}
-              style={{
-                ...styles.button,
-                opacity: loadingBranches || !selectedBusinessId || !selectedBranchId ? 0.6 : 1,
-                cursor: loadingBranches || !selectedBusinessId || !selectedBranchId ? "not-allowed" : "pointer",
-              }}
-            >
-              Continue to POS
-            </button>
+          <button
+            type="button"
+            className="auth-submit"
+            onClick={handleContinue}
+            disabled={loadingBranches || !selectedBusinessId || !selectedBranchId}
+          >
+            Continue to POS
+          </button>
 
-            <button type="button" onClick={changeAccount} style={styles.changeAccount}>
-              Sign in with a different account
-            </button>
-          </div>
-        )}
-
-        <p style={styles.footer}>Authorized business members only.</p>
-      </div>
-    </div>
+          <button type="button" className="auth-secondary" onClick={changeAccount}>
+            Sign in with a different account
+          </button>
+        </div>
+      )}
+    </AuthLayout>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "85vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "24px",
-    background: "var(--background)",
-  },
-  card: {
-    width: "100%",
-    maxWidth: "440px",
-    padding: "32px",
-    background: "var(--surface)",
-    border: "1px solid var(--border)",
-    borderRadius: "16px",
-    boxShadow: "var(--shadow-md)",
-  },
-  icon: { fontSize: "42px", textAlign: "center", marginBottom: "12px" },
-  title: {
-    textAlign: "center",
-    color: "var(--primary)",
-    fontSize: "28px",
-    marginBottom: "8px",
-  },
-  subtitle: {
-    textAlign: "center",
-    color: "var(--text-secondary)",
-    marginBottom: "24px",
-    lineHeight: 1.5,
-  },
-  error: {
-    padding: "12px",
-    marginBottom: "16px",
-    color: "var(--danger)",
-    background: "var(--danger-bg)",
-    borderRadius: "8px",
-    fontSize: "14px",
-  },
-  label: {
-    display: "block",
-    marginBottom: "8px",
-    marginTop: "16px",
-    fontWeight: "600",
-    color: "var(--text-primary)",
-  },
-  input: {
-    width: "100%",
-    padding: "12px",
-    border: "1px solid var(--input-border)",
-    borderRadius: "8px",
-    fontSize: "15px",
-    boxSizing: "border-box",
-    background: "var(--input-background)",
-    color: "var(--text-primary)",
-  },
-  passwordContainer: {
-    display: "flex",
-    width: "100%",
-    border: "1px solid var(--input-border)",
-    borderRadius: "8px",
-    overflow: "hidden",
-    boxSizing: "border-box",
-    background: "var(--input-background)",
-  },
-  passwordInput: {
-    flex: 1,
-    minWidth: 0,
-    padding: "12px",
-    border: "none",
-    outline: "none",
-    fontSize: "15px",
-    boxSizing: "border-box",
-    background: "transparent",
-    color: "var(--text-primary)",
-  },
-  toggleButton: {
-    padding: "0 12px",
-    border: "none",
-    borderLeft: "1px solid var(--border)",
-    background: "var(--surface-secondary)",
-    color: "var(--text-primary)",
-    fontSize: "14px",
-    fontWeight: "600",
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  },
-  button: {
-    width: "100%",
-    marginTop: "24px",
-    padding: "13px",
-    background: "var(--primary)",
-    color: "var(--text-inverse)",
-    border: "none",
-    borderRadius: "8px",
-    fontSize: "16px",
-    fontWeight: "600",
-  },
-  signedIn: {
-    padding: "12px",
-    borderRadius: "9px",
-    background: "var(--surface-secondary)",
-    color: "var(--text-secondary)",
-    fontSize: "13px",
-    overflowWrap: "anywhere",
-  },
-  workspace: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: "12px",
-    marginTop: "14px",
-    padding: "12px",
-    border: "1px solid var(--border)",
-    borderRadius: "9px",
-    color: "var(--text-primary)",
-  },
-  changeAccount: {
-    width: "100%",
-    marginTop: "12px",
-    padding: "10px",
-    border: "1px solid var(--border)",
-    borderRadius: "8px",
-    background: "transparent",
-    color: "var(--text-secondary)",
-    cursor: "pointer",
-  },
-  footer: {
-    textAlign: "center",
-    marginTop: "20px",
-    color: "var(--text-secondary)",
-    fontSize: "13px",
-  },
-};
 
 export default CashierLogin;
