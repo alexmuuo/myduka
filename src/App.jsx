@@ -21,6 +21,7 @@ import PlatformFooter from "./components/PlatformFooter";
 
 // Existing route protection
 import AdminProtectedRoute from "./components/AdminProtectedRoute";
+import RequirePermission from "./components/RequirePermission";
 import CashierProtectedRoute from "./components/CashierProtectedRoute";
 import SuperAdminProtectedRoute from "./components/SuperAdminProtectedRoute";
 
@@ -615,70 +616,84 @@ function App() {
           <Route
             path="/admin/products"
             element={
-              <AutoPage
-                file="./pages/seller/Products.jsx"
-                title="Products"
-              />
+              <RequirePermission permission="products.view">
+                <AutoPage
+                  file="./pages/seller/Products.jsx"
+                  title="Products"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/categories"
             element={
-              <AutoPage
-                file="./pages/seller/Categories.jsx"
-                title="Categories"
-              />
+              <RequirePermission permission="products.create">
+                <AutoPage
+                  file="./pages/seller/Categories.jsx"
+                  title="Categories"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/inventory"
             element={
-              <AutoPage
-                file="./pages/seller/Inventory.jsx"
-                title="Inventory"
-              />
+              <RequirePermission permission="inventory.view">
+                <AutoPage
+                  file="./pages/seller/Inventory.jsx"
+                  title="Inventory"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/stock-history"
             element={
-              <AutoPage
-                file="./pages/seller/StockHistory.jsx"
-                title="Stock history"
-              />
+              <RequirePermission permission="inventory.view">
+                <AutoPage
+                  file="./pages/seller/StockHistory.jsx"
+                  title="Stock history"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/stock-transfers"
             element={
-              <AutoPage
-                file="./pages/seller/StockTransfers.jsx"
-                title="Stock transfers"
-              />
+              <RequirePermission permission="inventory.transfer">
+                <AutoPage
+                  file="./pages/seller/StockTransfers.jsx"
+                  title="Stock transfers"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/orders"
             element={
-              <AutoPage
-                file="./pages/seller/Orders.jsx"
-                title="Orders"
-              />
+              <RequirePermission permission="orders.view">
+                <AutoPage
+                  file="./pages/seller/Orders.jsx"
+                  title="Orders"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/customers"
             element={
-              <AutoPage
-                file="./pages/seller/Customers.jsx"
-                title="Customers"
-              />
+              <RequirePermission permission="customers.view">
+                <AutoPage
+                  file="./pages/seller/Customers.jsx"
+                  title="Customers"
+                />
+              </RequirePermission>
             }
           />
           <Route
@@ -689,50 +704,60 @@ function App() {
           <Route
             path="/admin/deliveries"
             element={
-              <AutoPage
-                file="./pages/seller/Deliveries.jsx"
-                title="Deliveries"
-              />
+              <RequirePermission permission="orders.view">
+                <AutoPage
+                  file="./pages/seller/Deliveries.jsx"
+                  title="Deliveries"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/sales"
             element={
-              <AutoPage
-                file="./pages/seller/Sales.jsx"
-                title="Sales"
-              />
+              <RequirePermission permission="sales.view">
+                <AutoPage
+                  file="./pages/seller/Sales.jsx"
+                  title="Sales"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/pos-sales"
             element={
-              <AutoPage
-                file="./pages/seller/POSSales.jsx"
-                title="POS sales"
-              />
+              <RequirePermission permission="sales.view">
+                <AutoPage
+                  file="./pages/seller/POSSales.jsx"
+                  title="POS sales"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/reports"
             element={
-              <AutoPage
-                file="./pages/seller/Reports.jsx"
-                title="Reports"
-              />
+              <RequirePermission permission="reports.view">
+                <AutoPage
+                  file="./pages/seller/Reports.jsx"
+                  title="Reports"
+                />
+              </RequirePermission>
             }
           />
 
           <Route
             path="/admin/cashiers"
             element={
-              <AutoPage
-                file="./pages/seller/Cashiers.jsx"
-                title="Cashiers"
-              />
+              <RequirePermission permission="staff.view">
+                <AutoPage
+                  file="./pages/seller/Cashiers.jsx"
+                  title="Cashiers"
+                />
+              </RequirePermission>
             }
           />
 
@@ -749,10 +774,12 @@ function App() {
           <Route
             path="/admin/payments"
             element={
-              <AutoPage
-                file="./pages/seller/Payments.jsx"
-                title="Payments"
-              />
+              <RequirePermission permission="payments.view">
+                <AutoPage
+                  file="./pages/seller/Payments.jsx"
+                  title="Payments"
+                />
+              </RequirePermission>
             }
           />
 
@@ -769,10 +796,12 @@ function App() {
           <Route
             path="/admin/settings"
             element={
-              <AutoPage
-                file="./pages/seller/Settings.jsx"
-                title="Business settings"
-              />
+              <RequirePermission permission="settings.view">
+                <AutoPage
+                  file="./pages/seller/Settings.jsx"
+                  title="Business settings"
+                />
+              </RequirePermission>
             }
           />
 

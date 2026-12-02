@@ -1,10 +1,68 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { STORE_NAME } from "../config/store";
 import api from "../api/api";
 import { supabase } from "../supabaseClient";
+import { canAccess, clearBusinessAccessCache } from "../access/businessAccess";
+import useBusinessAccess from "../access/useBusinessAccess";
 import ThemeSwitcher from "./ThemeSwitcher";
+
+// The permission a member needs to see each menu entry. Entries that are not
+// listed are open to every member. The backend enforces the same rules on
+// every request, so this only keeps the menu honest.
+const ITEM_PERMISSIONS = {
+  "/admin/products": "products.view",
+  "/admin/categories": "products.create",
+  "/admin/inventory": "inventory.view",
+  "/admin/stock-history": "inventory.view",
+  "/admin/stock-transfers": "inventory.transfer",
+  "/admin/branches": "branches.view",
+  "/admin/orders": "orders.view",
+  "/admin/sales": "sales.view",
+  "/admin/pos-sales": "sales.view",
+  "/admin/deliveries": "orders.view",
+  "/admin/payments": "payments.view",
+  "/admin/reports": "reports.view",
+  "/admin/customers": "customers.view",
+  "/admin/cashiers": "staff.view",
+  "/admin/subscription": "business.view",
+};
+
+const SETTINGS_PERMISSION = "settings.view";
+
+const ROLE_LABELS = {
+  owner: "Business owner",
+  admin: "Manager",
+  manager: "Manager",
+  cashier: "Cashier",
+};
+
+// Drop dividers that would sit first, last, or next to another divider after
+// some entries were hidden.
+function tidyDividers(items) {
+  const tidy = [];
+
+  items.forEach((item) => {
+    if (item.divider && (tidy.length === 0 || tidy[tidy.length - 1].divider)) {
+      return;
+    }
+    tidy.push(item);
+  });
+
+  if (tidy.length && tidy[tidy.length - 1].divider) tidy.pop();
+
+  return tidy;
+}
+
+function initialsOf(name) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
 
 const NAV_GROUPS = [
   {
@@ -121,54 +179,39 @@ function AdminNavbar() {
   const location = useLocation();
 
   const [pendingOrderCount, setPendingOrderCount] = useState(0);
-
-  const [admin, setAdmin] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("admin") || "null");
-    } catch {
-      return null;
-    }
-  });
+  const [logoFailed, setLogoFailed] = useState(false);
 
   // ---------------------------------------------------------
-  // ADMIN DETAILS
+  // WHO IS SIGNED IN, AND WHAT THEY MAY OPEN
   // ---------------------------------------------------------
 
-  useEffect(() => {
-    const loadAdmin = () => {
-      try {
-        setAdmin(JSON.parse(localStorage.getItem("admin") || "null"));
-      } catch {
-        setAdmin(null);
-      }
-    };
+  const { ready, access } = useBusinessAccess();
 
-    loadAdmin();
-    window.addEventListener("storage", loadAdmin);
+  const businessName = access?.businessName || STORE_NAME || "MyDuka";
+  const logoUrl = logoFailed ? "" : access?.logoUrl || "";
 
-    return () => window.removeEventListener("storage", loadAdmin);
-  }, []);
+  const userName = access?.user?.name || access?.user?.email || "";
+  const userInitials = access?.user?.name ? initialsOf(access.user.name) : "";
+  const roleLabel = ROLE_LABELS[access?.role] || "";
 
-  const adminName =
-    admin?.full_name ||
-    admin?.name ||
-    admin?.username ||
-    admin?.first_name ||
-    "Administrator";
+  const canSeeSettings = ready && canAccess(access, SETTINGS_PERMISSION);
+  const canSeeOrders = ready && canAccess(access, "orders.view");
 
-  const businessName =
-    admin?.business?.name ||
-    admin?.business_name ||
-    admin?.store_name ||
-    STORE_NAME ||
-    "MyDuka";
+  // Until the first answer arrives only the dashboard is listed, so a role
+  // with fewer rights never sees entries appear and then vanish.
+  const visibleGroups = useMemo(() => {
+    if (!ready) return [];
 
-  const adminRole =
-    admin?.role === "owner" || admin?.role === "business_owner"
-      ? "Business Owner"
-      : admin?.role
-        ? admin.role.replace(/_/g, " ")
-        : "Business Owner";
+    return NAV_GROUPS.map((group) => ({
+      ...group,
+      items: tidyDividers(
+        group.items.filter(
+          (item) =>
+            item.divider || canAccess(access, ITEM_PERMISSIONS[item.path])
+        )
+      ),
+    })).filter((group) => group.items.some((item) => !item.divider));
+  }, [ready, access]);
 
   // ---------------------------------------------------------
   // ACTIVE ROUTES
@@ -193,15 +236,14 @@ function AdminNavbar() {
   // ---------------------------------------------------------
 
   useEffect(() => {
+    if (!canSeeOrders) return undefined;
+
     let cancelled = false;
 
     const loadPendingOrders = async () => {
       const businessId = localStorage.getItem("mydukaBusinessId");
 
-      if (!businessId) {
-        setPendingOrderCount(0);
-        return;
-      }
+      if (!businessId || document.hidden) return;
 
       try {
         const response = await api.get(
@@ -214,8 +256,8 @@ function AdminNavbar() {
           );
         }
       } catch {
-        // The badge is a convenience: stay quiet if the user may not see
-        // orders or the request fails, and try again on the next poll.
+        // The badge is a convenience: stay quiet if the request fails and
+        // try again on the next poll.
         if (!cancelled) setPendingOrderCount(0);
       }
     };
@@ -223,12 +265,16 @@ function AdminNavbar() {
     loadPendingOrders();
 
     const interval = setInterval(loadPendingOrders, 30000);
+    document.addEventListener("visibilitychange", loadPendingOrders);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", loadPendingOrders);
     };
-  }, [location.pathname]);
+  }, [canSeeOrders, location.pathname]);
+
+  const shownPendingCount = canSeeOrders ? pendingOrderCount : 0;
 
   // ---------------------------------------------------------
   // CLOSE MOBILE NAVIGATION AFTER ROUTE CHANGE
@@ -260,12 +306,11 @@ function AdminNavbar() {
       console.error("Sign out failed:", error);
     }
 
+    clearBusinessAccessCache();
     localStorage.removeItem("adminToken");
     localStorage.removeItem("admin");
     localStorage.removeItem("mydukaBusinessId");
     localStorage.removeItem("mydukaBranchId");
-
-    setAdmin(null);
 
     navigate("/admin-login", { replace: true });
   };
@@ -302,11 +347,19 @@ function AdminNavbar() {
 
           <Link to="/admin" className="navbar-brand md-admin-brand">
             <span className="md-admin-brand-icon">
-              <i className="bi bi-grid-1x2-fill" />
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt=""
+                  onError={() => setLogoFailed(true)}
+                />
+              ) : (
+                <i className="bi bi-grid-1x2-fill" />
+              )}
             </span>
 
             <span className="md-admin-brand-text">
-              <span className="md-admin-brand-name">
+              <span className="md-admin-brand-name" title={businessName}>
                 {businessName}
               </span>
 
@@ -342,6 +395,7 @@ function AdminNavbar() {
                 <Link
                   to="/admin"
                   className={normalLinkClass("/admin")}
+                  aria-current={isActive("/admin") ? "page" : undefined}
                 >
                   <i className="bi bi-speedometer2" />
                   <span>Dashboard</span>
@@ -350,7 +404,7 @@ function AdminNavbar() {
 
               {/* DROPDOWN GROUPS */}
 
-              {NAV_GROUPS.map((group) => (
+              {visibleGroups.map((group) => (
                 <li
                   className="nav-item dropdown md-admin-nav-dropdown"
                   key={group.label}
@@ -359,6 +413,7 @@ function AdminNavbar() {
                     type="button"
                     className={dropdownClass(group)}
                     data-bs-toggle="dropdown"
+                    aria-haspopup="true"
                     aria-expanded="false"
                   >
                     <i className={`bi ${group.icon}`} />
@@ -366,14 +421,18 @@ function AdminNavbar() {
                     <span>{group.label}</span>
 
                     {group.items.some((item) => item.pendingOrders) &&
-                      pendingOrderCount > 0 && (
-                        <span
-                          className="md-admin-unread-badge"
-                          style={{ marginLeft: 6 }}
-                          aria-hidden="true"
-                        >
-                          {pendingOrderCount > 99 ? "99+" : pendingOrderCount}
-                        </span>
+                      shownPendingCount > 0 && (
+                        <>
+                          <span
+                            className="md-admin-unread-badge md-admin-group-badge"
+                            aria-hidden="true"
+                          >
+                            {shownPendingCount > 99 ? "99+" : shownPendingCount}
+                          </span>
+                          <span className="visually-hidden">
+                            {shownPendingCount} online orders waiting
+                          </span>
+                        </>
                       )}
 
                     <i className="bi bi-chevron-down md-admin-chevron" />
@@ -395,6 +454,7 @@ function AdminNavbar() {
                           <Link
                             to={item.path}
                             className={linkClass(item.path)}
+                            aria-current={isActive(item.path) ? "page" : undefined}
                           >
                             <i className={`bi ${item.icon}`} />
 
@@ -406,15 +466,15 @@ function AdminNavbar() {
                               </span>
                             )}
 
-                            {item.pendingOrders && pendingOrderCount > 0 && (
+                            {item.pendingOrders && shownPendingCount > 0 && (
                               <span
                                 className="md-admin-unread-badge"
                                 title="Online orders waiting for confirmation"
-                                aria-label={`${pendingOrderCount} online orders waiting for confirmation`}
+                                aria-label={`${shownPendingCount} online orders waiting for confirmation`}
                               >
-                                {pendingOrderCount > 99
+                                {shownPendingCount > 99
                                   ? "99+"
-                                  : pendingOrderCount}
+                                  : shownPendingCount}
                               </span>
                             )}
                           </Link>
@@ -444,31 +504,40 @@ function AdminNavbar() {
                   isActive("/admin/profile") ? "active" : ""
                 }`}
               >
-                <div className="md-admin-avatar">
-                  <i className="bi bi-person-fill" />
+                <div className="md-admin-avatar" aria-hidden="true">
+                  {userInitials ? (
+                    <span className="md-admin-initials">{userInitials}</span>
+                  ) : (
+                    <i className="bi bi-person-fill" />
+                  )}
                 </div>
 
                 <div className="md-admin-profile-details">
-                  <span className="md-admin-profile-name">
-                    {adminName}
+                  <span className="md-admin-profile-name" title={userName}>
+                    {userName || "My profile"}
                   </span>
 
-                  <span className="md-admin-profile-role">
-                    {adminRole}
-                  </span>
+                  {roleLabel && (
+                    <span className="md-admin-profile-role">
+                      {roleLabel}
+                    </span>
+                  )}
                 </div>
               </Link>
 
-              <Link
-                to="/admin/settings"
-                className={`md-admin-icon-button ${
-                  isActive("/admin/settings") ? "active" : ""
-                }`}
-                title="Settings"
-                aria-label="Settings"
-              >
-                <i className="bi bi-gear" />
-              </Link>
+              {canSeeSettings && (
+                <Link
+                  to="/admin/settings"
+                  className={`md-admin-icon-button ${
+                    isActive("/admin/settings") ? "active" : ""
+                  }`}
+                  title="Settings"
+                  aria-label="Settings"
+                  aria-current={isActive("/admin/settings") ? "page" : undefined}
+                >
+                  <i className="bi bi-gear" />
+                </Link>
+              )}
 
               <button
                 type="button"
@@ -528,6 +597,7 @@ function AdminNavbar() {
         .md-admin-brand-icon {
           width: 39px;
           height: 39px;
+          overflow: hidden;
 
           display: flex;
           align-items: center;
@@ -541,13 +611,24 @@ function AdminNavbar() {
           font-size: 17px;
         }
 
+        .md-admin-brand-icon img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
         .md-admin-brand-text {
+          min-width: 0;
           display: flex;
           flex-direction: column;
           line-height: 1.2;
         }
 
         .md-admin-brand-name {
+          max-width: 190px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
           color: var(--text-primary);
 
           font-size: 14px;
@@ -757,6 +838,10 @@ function AdminNavbar() {
           font-weight: 800;
         }
 
+        .md-admin-group-badge {
+          margin-left: 6px;
+        }
+
         .md-admin-unread-badge {
           margin-left: auto;
 
@@ -845,7 +930,17 @@ function AdminNavbar() {
           line-height: 1.3;
         }
 
+        .md-admin-initials {
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 0.3px;
+        }
+
         .md-admin-profile-name {
+          max-width: 160px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
           color: var(--text-primary);
 
           font-size: 11.5px;
@@ -922,7 +1017,7 @@ function AdminNavbar() {
 
         .md-admin-logout:hover {
           border-color: var(--danger);
-          background: var(--danger-light, var(--surface-secondary));
+          background: var(--danger-bg);
           color: var(--danger);
         }
 

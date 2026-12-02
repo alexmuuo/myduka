@@ -5,11 +5,25 @@ import { vi } from "vitest";
 const signOut = vi.fn();
 
 vi.mock("../supabaseClient", () => ({
-  supabase: { auth: { signOut: (...args) => signOut(...args) } },
+  supabase: {
+    auth: {
+      signOut: (...args) => signOut(...args),
+      getSession: () =>
+        Promise.resolve({ data: { session: { user: { id: "u1" } } } }),
+    },
+  },
 }));
 
 vi.mock("../api/api", () => ({
-  default: { get: vi.fn().mockResolvedValue({ data: { summary: { pending: 0 } } }) },
+  default: {
+    get: vi.fn((url) =>
+      Promise.resolve(
+        url === "/businesses"
+          ? { data: { businesses: [] } }
+          : { data: { summary: { pending: 0 } } }
+      )
+    ),
+  },
 }));
 
 vi.mock("../context/ThemeContext", () => ({
