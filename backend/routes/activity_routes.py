@@ -12,6 +12,7 @@ from decimal import Decimal
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy import text
 
+import alerts
 from auth import accessible_branch_ids, business_permission_required
 from extensions import db
 
@@ -378,3 +379,31 @@ def get_subscription(business_id):
         "status": "success",
         "subscription": _json_safe(dict(row)) if row else None,
     }), 200
+
+
+# ============================================================
+# NAVBAR ALERTS
+# ============================================================
+
+@activity_bp.route(
+    "/api/businesses/<uuid:business_id>/alerts",
+    methods=["GET"],
+)
+@business_permission_required()
+def navbar_alerts(business_id):
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    try:
+        can_see_stock = "inventory.view" in getattr(g, "business_permissions", set())
+        payload = alerts.navbar_alerts(
+            db.session, business_id, can_see_stock, accessible_branch_ids()
+        )
+    except Exception:
+        db.session.rollback()
+        return _error("Unable to load alerts.", 500)
+
+    response = jsonify({"status": "success", **payload})
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200

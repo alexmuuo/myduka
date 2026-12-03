@@ -18,42 +18,14 @@ const toTransaction = (payment) => ({
   branch: payment.branch_name,
 });
 
-const INITIAL_METHODS = [
-  {
-    id: "cash",
-    name: "Cash",
-    description: "Accept cash payments at your business locations.",
-    enabled: true,
-    details: "",
-  },
-  {
-    id: "mpesa",
-    name: "M-Pesa",
-    description: "Accept mobile money payments through M-Pesa.",
-    enabled: false,
-    details: "",
-  },
-  {
-    id: "card",
-    name: "Card Payments",
-    description: "Accept debit and credit card payments.",
-    enabled: false,
-    details: "",
-  },
-  {
-    id: "bank",
-    name: "Bank Transfer",
-    description: "Accept direct payments to your business bank account.",
-    enabled: false,
-    details: "",
-  },
-  {
-    id: "other",
-    name: "Other",
-    description: "Record payments received through other methods.",
-    enabled: false,
-    details: "",
-  },
+// What the POS and the online shop actually take today. Only cash is accepted;
+// the others are listed so owners can see what is planned.
+const METHODS = [
+  { id: "cash", name: "Cash", description: "Accept cash payments at your business locations.", available: true },
+  { id: "mpesa", name: "M-Pesa", description: "Accept mobile money payments through M-Pesa.", available: false },
+  { id: "card", name: "Card Payments", description: "Accept debit and credit card payments.", available: false },
+  { id: "bank", name: "Bank Transfer", description: "Accept direct payments to your business bank account.", available: false },
+  { id: "other", name: "Other", description: "Record payments received through other methods.", available: false },
 ];
 
 const STATUS_OPTIONS = [
@@ -63,14 +35,6 @@ const STATUS_OPTIONS = [
   { value: "refunded", label: "Refunded" },
   { value: "voided", label: "Voided sale" },
 ];
-
-const EMPTY_METHOD = {
-  id: "",
-  name: "",
-  description: "",
-  enabled: true,
-  details: "",
-};
 
 const styles = `
 .md-payments {
@@ -547,7 +511,6 @@ export default function Payments() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [truncated, setTruncated] = useState(false);
-  const [methods, setMethods] = useState(INITIAL_METHODS);
   const [activeTab, setActiveTab] = useState("transactions");
 
   const [search, setSearch] = useState("");
@@ -557,9 +520,6 @@ export default function Payments() {
 
   const [modal, setModal] = useState(null);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
-  const [selectedMethod, setSelectedMethod] = useState(null);
-  const [methodForm, setMethodForm] = useState(EMPTY_METHOD);
-  const [error, setError] = useState("");
 
   const loadPayments = useCallback(async () => {
     if (!businessId) {
@@ -663,51 +623,6 @@ export default function Payments() {
     });
   }, [transactions, search, statusFilter, methodFilter, sourceFilter]);
 
-  function updateMethod(field, value) {
-    setMethodForm((current) => ({ ...current, [field]: value }));
-  }
-
-  function openEditMethod(method) {
-    setSelectedMethod(method);
-    setMethodForm({ ...method });
-    setError("");
-    setModal("method");
-  }
-
-  function saveMethod(event) {
-    event.preventDefault();
-    setError("");
-
-    const name = methodForm.name.trim();
-
-    if (!name) {
-      setError("Enter a payment method name.");
-      return;
-    }
-
-    if (selectedMethod) {
-      setMethods((current) =>
-        current.map((item) =>
-          item.id === selectedMethod.id
-            ? { ...item, ...methodForm, name }
-            : item
-        )
-      );
-    }
-
-    setModal(null);
-  }
-
-  function toggleMethod(methodId) {
-    setMethods((current) =>
-      current.map((method) =>
-        method.id === methodId
-          ? { ...method, enabled: !method.enabled }
-          : method
-      )
-    );
-  }
-
   return (
     <div className="md-payments">
       <style>{styles}</style>
@@ -810,7 +725,7 @@ export default function Payments() {
               onChange={(event) => setMethodFilter(event.target.value)}
             >
               <option value="all">All methods</option>
-              {methods.map((method) => (
+              {METHODS.filter((method) => method.available).map((method) => (
                 <option key={method.id} value={method.id}>
                   {method.name}
                 </option>
@@ -917,12 +832,12 @@ export default function Payments() {
               Accepted Payment Methods
             </h2>
             <p className="mp-subtitle">
-              Enable the methods your business accepts and configure their details.
+              What your point of sale and online shop accept today.
             </p>
           </div>
 
           <div className="mp-method-grid">
-            {methods.map((method) => {
+            {METHODS.map((method) => {
               const icons = {
                 cash: "💵",
                 mpesa: "📱",
@@ -937,15 +852,6 @@ export default function Payments() {
                     <div className="mp-method-icon">
                       {icons[method.id] || "💰"}
                     </div>
-
-                    <label className="mp-switch">
-                      <input
-                        type="checkbox"
-                        checked={method.enabled}
-                        onChange={() => toggleMethod(method.id)}
-                      />
-                      <span className="mp-slider" />
-                    </label>
                   </div>
 
                   <h3>{method.name}</h3>
@@ -953,22 +859,7 @@ export default function Payments() {
 
                   <div className="mp-method-details">
                     <strong>Status:</strong>{" "}
-                    {method.enabled ? "Enabled" : "Disabled"}
-                    {method.details && (
-                      <>
-                        <br />
-                        <strong>Configuration:</strong> {method.details}
-                      </>
-                    )}
-                  </div>
-
-                  <div className="mp-method-actions">
-                    <button
-                      className="mp-btn"
-                      onClick={() => openEditMethod(method)}
-                    >
-                      Configure
-                    </button>
+                    {method.available ? "Accepted" : "Not available yet"}
                   </div>
                 </div>
               );
@@ -976,108 +867,11 @@ export default function Payments() {
           </div>
 
           <div className="mp-notice">
-            <strong>Payment integration:</strong> Enabling a method here only
-            changes its preview setting. M-Pesa Daraja, card gateways and bank
-            payment verification will require secure backend integrations.
-            Never enter API secrets or passwords into this page.
+            <strong>Cash only for now:</strong> sales and online orders are
+            paid in cash (on delivery or at pickup). Other methods will appear
+            here once their payment integrations are connected.
           </div>
         </>
-      )}
-
-      {modal === "method" && selectedMethod && (
-        <div
-          className="mp-modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setModal(null);
-          }}
-        >
-          <form className="mp-modal" onSubmit={saveMethod}>
-            <div className="mp-modal-header">
-              <h2>Configure {selectedMethod.name}</h2>
-              <button
-                type="button"
-                className="mp-close"
-                onClick={() => setModal(null)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="mp-form-grid">
-              <div className="mp-field mp-full">
-                <label>Payment method name</label>
-                <input
-                  className="mp-input"
-                  value={methodForm.name}
-                  onChange={(event) => updateMethod("name", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="mp-field mp-full">
-                <label>Description</label>
-                <textarea
-                  className="mp-textarea"
-                  rows="3"
-                  value={methodForm.description}
-                  onChange={(event) =>
-                    updateMethod("description", event.target.value)
-                  }
-                />
-              </div>
-
-              <div className="mp-field mp-full">
-                <label>Public payment details</label>
-                <input
-                  className="mp-input"
-                  value={methodForm.details}
-                  onChange={(event) =>
-                    updateMethod("details", event.target.value)
-                  }
-                  placeholder="e.g. Till number or account name"
-                />
-                <small>
-                  Only enter details intended to be displayed to customers.
-                  Do not enter passwords, API keys or secret credentials.
-                </small>
-              </div>
-
-              <div className="mp-field mp-full">
-                <label>Method status</label>
-                <select
-                  className="mp-select"
-                  value={methodForm.enabled ? "enabled" : "disabled"}
-                  onChange={(event) =>
-                    updateMethod("enabled", event.target.value === "enabled")
-                  }
-                >
-                  <option value="enabled">Enabled</option>
-                  <option value="disabled">Disabled</option>
-                </select>
-              </div>
-            </div>
-
-            {error && (
-              <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 14 }}>
-                {error}
-              </div>
-            )}
-
-            <div className="mp-modal-footer">
-              <button
-                type="button"
-                className="mp-btn"
-                onClick={() => setModal(null)}
-              >
-                Cancel
-              </button>
-
-              <button type="submit" className="mp-btn mp-primary">
-                Save Configuration
-              </button>
-            </div>
-          </form>
-        </div>
       )}
 
       {modal === "transaction" && selectedTransaction && (

@@ -181,17 +181,22 @@ function SelectField({ label, value, onChange, options }) {
   );
 }
 
-function Toggle({ title, description, checked, onChange }) {
+function Toggle({ title, description, checked, onChange, unavailable }) {
   return (
     <div className="setting-row">
       <div>
         <strong>{title}</strong>
-        <small>{description}</small>
+        <small>
+          {unavailable ? "Not available yet. " : ""}
+          {description}
+        </small>
       </div>
       <label className="switch">
         <input
           type="checkbox"
-          checked={Boolean(checked)}
+          checked={unavailable ? false : Boolean(checked)}
+          disabled={unavailable}
+          aria-label={title}
           onChange={(event) => onChange(event.target.checked)}
         />
         <span />
@@ -772,11 +777,11 @@ export default function Settings() {
     return (
       <Panel
         title="Notification preferences"
-        description="Choose which business events should trigger notifications."
+        description="Choose which alerts show in your admin menu: a count on Website Orders and on Stock Management. Email and SMS are not available yet."
       >
         <Toggle
           title="New order notifications"
-          description="Receive a notification when a customer places a new order."
+          description="Show a count on Website Orders while online orders wait for you."
           checked={notifications.newOrderNotification}
           onChange={(value) =>
             updateSetting("notifications", "newOrderNotification", value)
@@ -785,7 +790,7 @@ export default function Settings() {
 
         <Toggle
           title="Low stock alerts"
-          description="Receive alerts when products reach low stock levels."
+          description="Show a count on Stock Management for products at or below their reorder level."
           checked={notifications.lowStockNotification}
           onChange={(value) =>
             updateSetting("notifications", "lowStockNotification", value)
@@ -794,7 +799,8 @@ export default function Settings() {
 
         <Toggle
           title="Payment notifications"
-          description="Receive notifications about payment events."
+          description="Alerts about payment events will arrive with online payments."
+          unavailable
           checked={notifications.paymentNotification}
           onChange={(value) =>
             updateSetting("notifications", "paymentNotification", value)
@@ -803,7 +809,8 @@ export default function Settings() {
 
         <Toggle
           title="Email notifications"
-          description="Allow business notifications to be sent through email."
+          description="Business notifications by email."
+          unavailable
           checked={notifications.emailNotifications}
           onChange={(value) =>
             updateSetting("notifications", "emailNotifications", value)
@@ -812,7 +819,8 @@ export default function Settings() {
 
         <Toggle
           title="SMS notifications"
-          description="Allow business notifications to be sent through SMS."
+          description="Business notifications by SMS."
+          unavailable
           checked={notifications.smsNotifications}
           onChange={(value) =>
             updateSetting("notifications", "smsNotifications", value)

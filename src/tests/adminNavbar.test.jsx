@@ -64,6 +64,7 @@ const mockBusiness = ({
   name = "Green Valley Agrovet",
   logo = "",
   pending = 0,
+  alerts = null,
 } = {}) => {
   apiGet.mockImplementation((url) => {
     if (url === "/businesses") {
@@ -72,6 +73,9 @@ const mockBusiness = ({
           businesses: [{ id: "b1", name, logo_url: logo, role, permissions }],
         },
       });
+    }
+    if (url.endsWith("/alerts") && alerts) {
+      return Promise.resolve({ data: alerts });
     }
     if (url.endsWith("/orders/summary")) {
       return Promise.resolve({ data: { summary: { pending } } });
@@ -225,5 +229,36 @@ describe("Admin navbar orders badge", () => {
 
     const asked = apiGet.mock.calls.map(([url]) => url);
     expect(asked).toEqual(["/businesses"]);
+  });
+});
+
+describe("Admin navbar alerts follow the owner's preferences", () => {
+  it("shows a low-stock count on Stock Management", async () => {
+    mockBusiness({
+      alerts: { new_orders: { enabled: true }, low_stock: { enabled: true, count: 3 } },
+    });
+    renderNavbar();
+    expect(await screen.findAllByText("3 products low on stock")).not.toHaveLength(0);
+  });
+
+  it("hides the low-stock count when the owner switched it off", async () => {
+    mockBusiness({
+      alerts: { new_orders: { enabled: true }, low_stock: { enabled: false, count: null } },
+    });
+    renderNavbar();
+    await screen.findByText("Green Valley Agrovet");
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith(expect.stringMatching(/\/alerts$/)));
+    expect(screen.queryByText(/products low on stock/)).not.toBeInTheDocument();
+  });
+
+  it("hides the waiting-orders count when new-order alerts are off", async () => {
+    mockBusiness({
+      pending: 5,
+      alerts: { new_orders: { enabled: false }, low_stock: { enabled: false, count: null } },
+    });
+    renderNavbar();
+    await screen.findByText("Green Valley Agrovet");
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith(expect.stringMatching(/orders\/summary$/)));
+    expect(screen.queryByText(/online orders waiting/)).not.toBeInTheDocument();
   });
 });
