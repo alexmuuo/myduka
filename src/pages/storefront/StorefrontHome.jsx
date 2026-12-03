@@ -44,7 +44,7 @@ const styles = `
 
 .md-storefront .store-topbar {
   background: var(--store-secondary, var(--text-primary));
-  color: white;
+  color: var(--store-on-secondary, var(--text-inverse));
   padding: 9px 5%;
   text-align: center;
   font-size: 12px;
@@ -83,7 +83,7 @@ const styles = `
   height: 43px;
   border-radius: 12px;
   background: var(--store-primary, var(--primary));
-  color: white;
+  color: var(--store-on-primary, var(--text-inverse));
   display: grid;
   place-items: center;
   font-size: 21px;
@@ -134,7 +134,7 @@ const styles = `
   align-items: center;
   gap: 9px;
   background: var(--store-primary, var(--primary));
-  color: white;
+  color: var(--store-on-primary, var(--text-inverse));
   border: 0;
   border-radius: 10px;
   padding: 11px 15px;
@@ -186,7 +186,7 @@ const styles = `
   background:
     radial-gradient(circle at 85% 20%, rgba(255,255,255,.16), transparent 30%),
     linear-gradient(125deg, var(--store-secondary, var(--text-primary)), var(--store-primary, var(--primary)));
-  color: white;
+  color: var(--store-on-secondary, var(--text-inverse));
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -351,7 +351,7 @@ const styles = `
 
 .md-storefront .category-chip.active {
   background: var(--store-primary, var(--primary));
-  color: white;
+  color: var(--store-on-primary, var(--text-inverse));
   border-color: var(--store-primary, var(--primary));
 }
 
@@ -453,7 +453,7 @@ const styles = `
   border: 0;
   border-radius: 8px;
   padding: 10px;
-  color: white;
+  color: var(--store-on-primary, var(--text-inverse));
   background: var(--store-primary, var(--primary));
   font-size: 11px;
   font-weight: 750;
@@ -498,7 +498,7 @@ const styles = `
 
 .md-storefront .store-footer {
   background: var(--store-secondary, var(--text-primary));
-  color: white;
+  color: var(--store-on-secondary, var(--text-inverse));
   padding: 35px 25px;
 }
 
@@ -522,7 +522,7 @@ const styles = `
 }
 
 .md-storefront .store-footer a {
-  color: white;
+  color: var(--store-on-secondary, var(--text-inverse));
   text-decoration: none;
   font-size: 12px;
 }
@@ -699,6 +699,9 @@ export default function StorefrontHome() {
     "--store-primary": store.primaryColor,
     "--store-secondary": store.secondaryColor,
     "--store-background": store.backgroundColor,
+    // Text on the shop's own colours is white; on the theme's fallback colours it follows the theme.
+    "--store-on-primary": store.primaryColor ? "white" : "var(--text-inverse)",
+    "--store-on-secondary": store.secondaryColor ? "white" : "var(--text-inverse)",
   };
 
   return (
