@@ -24,6 +24,7 @@ from routes.business_customer_routes import business_customer_bp
 from routes.business_order_routes import business_order_bp
 from routes.report_routes import report_bp
 from routes.activity_routes import activity_bp
+from routes.support_routes import support_bp
 
 
 # ============================================================
@@ -220,6 +221,7 @@ app.register_blueprint(business_customer_bp)
 app.register_blueprint(business_order_bp)
 app.register_blueprint(report_bp)
 app.register_blueprint(activity_bp)
+app.register_blueprint(support_bp)
 
 
 # ============================================================

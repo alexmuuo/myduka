@@ -44,6 +44,13 @@ CHECKS = (
            FROM public.businesses b WHERE b.is_active IS FALSE""",
     ),
     (
+        "open_support", "warning", "Support requests waiting for a reply",
+        "/superadmin/support",
+        """SELECT count(*) AS n,
+                  (array_agg(t.subject ORDER BY t.last_message_at))[1:{sample}] AS names
+           FROM public.support_tickets t WHERE t.status = 'open'""",
+    ),
+    (
         "new_businesses", "info", "New businesses in the last {new_days} days",
         "/superadmin/businesses",
         """SELECT count(*) AS n,
