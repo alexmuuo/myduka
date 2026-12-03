@@ -9,7 +9,7 @@
 // no rows; a page that crashes or has contrast problems is a real finding.
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:4173";
 const OUT = "visual-report";
@@ -36,8 +36,13 @@ const PAGES = [
       "settings", "support", "subscription", "profile"].map((p) => ({
     path: "/admin" + (p ? "/" + p : ""), name: "admin-" + (p || "home"), auth: true,
   })),
-  { path: "/cashier/pos", name: "cashier-pos", auth: true },
+  ...["pos", "sales-history", "stock"].map((p) => ({
+    path: "/cashier/" + p, name: "cashier-" + p, auth: true, cashier: true,
+  })),
 ];
+
+// Every in-app link seen on any page, checked at the end against the routes in App.jsx.
+const seenLinks = new Map();
 
 const VIEWPORTS = [
   { label: "desktop", width: 1366, height: 900 },
@@ -56,6 +61,7 @@ function canned(url) {
   if (path === "/superadmin/notifications") return { status: "success", notifications: [{ id: "past_due", severity: "danger", title: "Subscriptions past due", count: 1, names: ["Duka A"], more: 0, link: "/superadmin/subscriptions" }] };
   if (path === "/superadmin/support/tickets") return { status: "success", tickets: [ticket], total: 1, page: 1, per_page: 20, counts: { open: 1, pending: 0, resolved: 0, closed: 0 } };
   if (path === "/businesses") return { businesses: [{ id: "b1", name: "Green Valley Agrovet", role: "owner", logo_url: "", permissions: PERMISSIONS }] };
+  if (path === "/businesses/b1/branches") return { status: "success", branches: [{ id: "br1", name: "Main Branch", is_active: true, is_main: true }] };
   if (path.endsWith("/alerts")) return { status: "success", new_orders: { enabled: true }, low_stock: { enabled: true, count: 3 } };
   if (path.endsWith("/orders/summary")) return { summary: { pending: 2 } };
   if (path.endsWith("/support")) return { status: "success", tickets: [ticket], contact: { email: "help@myduka.co", phone: "" } };
@@ -82,6 +88,8 @@ for (const theme of THEMES) {
       await context.addInitScript(
         ([signedIn, stored]) => {
           localStorage.setItem("mydukaBusinessId", "b1");
+          localStorage.setItem("mydukaBranchId", "br1");
+          localStorage.setItem("cashier", JSON.stringify({ user_id: "u1", business_id: "b1", branch_id: "br1", full_name: "Platform Owner", role: "owner", business_name: "Green Valley Agrovet", branch_name: "Main Branch" }));
           if (signedIn) localStorage.setItem("sb-example-auth-token", JSON.stringify(stored));
         },
         [auth, session]
@@ -102,6 +110,10 @@ for (const theme of THEMES) {
           await tab.goto(BASE + page.path, { waitUntil: "networkidle", timeout: 30000 });
           await tab.waitForTimeout(900);
           entry.finalUrl = new URL(tab.url()).pathname;
+          for (const href of await tab.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href")))) {
+            const clean = href.split(/[?#]/)[0];
+            if (!seenLinks.has(clean)) seenLinks.set(clean, id);
+          }
           entry.overflow = await tab.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
           if (entry.overflow) {
             entry.wide = await tab.evaluate(() =>
@@ -132,6 +144,13 @@ for (const theme of THEMES) {
 }
 await browser.close();
 
+// Broken-link check: does each in-app link match a route declared in App.jsx?
+const appSource = readFileSync("src/App.jsx", "utf8");
+const routePatterns = [...appSource.matchAll(/path="([^"]+)"/g)].map((m) => m[1])
+  .filter((r) => r !== "*")
+  .map((r) => new RegExp("^" + r.replace(/:[A-Za-z]+/g, "[^/]+").replace(/\//g, "\\/") + "/?$"));
+const brokenLinks = [...seenLinks].filter(([href]) => href && !routePatterns.some((re) => re.test(href)));
+
 writeFileSync(`${OUT}/report.json`, JSON.stringify(results, null, 1));
 
 const lines = ["# Visual check", "", `Pages: ${results.length}`, ""];
@@ -140,6 +159,7 @@ lines.push("## Pages that ended on another URL", ...redirected.map((r) => `- ${r
 lines.push("## Horizontal overflow", ...results.filter((r) => r.overflow).slice(0, 4).map((r) => `- ${r.id}: ${(r.wide || []).join("; ")}`), "");
 lines.push("## Console or page errors");
 for (const r of results.filter((r) => r.errors.length)) lines.push(`- ${r.id}: ${[...new Set(r.errors)].slice(0, 3).join(" | ")}`);
+lines.push("", "## Links that match no route", ...brokenLinks.map(([h, id]) => `- ${h} (first seen on ${id})`));
 lines.push("", "## Accessibility (axe, WCAG 2 A/AA)");
 const byRule = {};
 for (const r of results) for (const v of r.violations) {
