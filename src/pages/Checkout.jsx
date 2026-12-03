@@ -93,7 +93,7 @@ const styles = `
   padding: 8px 12px;
   border: 1px solid var(--checkout-border);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 750;
@@ -123,7 +123,7 @@ const styles = `
   place-items: center;
   border: 1px solid var(--checkout-border);
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
   font-size: 12px;
 }
 
@@ -153,7 +153,7 @@ const styles = `
   overflow: hidden;
   border: 1px solid var(--checkout-border);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 
 .md-checkout-section-header {
@@ -215,7 +215,7 @@ const styles = `
   border: 1px solid var(--checkout-border);
   border-radius: 9px;
   outline: none;
-  background: white;
+  background: var(--surface);
   color: var(--checkout-text);
   font-size: 13px;
   transition: border-color .2s, box-shadow .2s;
@@ -265,7 +265,7 @@ const styles = `
   padding: 15px;
   border: 1px solid var(--checkout-border);
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   transition: border-color .2s, background .2s;
 }
@@ -343,7 +343,7 @@ const styles = `
   overflow: hidden;
   border: 1px solid var(--checkout-border);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 
 .md-checkout-summary-header {
@@ -481,7 +481,7 @@ const styles = `
   padding: 11px;
   border: 1px solid var(--checkout-border);
   border-radius: 9px;
-  background: white;
+  background: var(--surface);
   color: var(--checkout-text);
   cursor: pointer;
   font-size: 12px;
@@ -518,7 +518,7 @@ const styles = `
   padding: 45px 24px;
   border: 1px solid var(--checkout-border);
   border-radius: 15px;
-  background: white;
+  background: var(--surface);
   text-align: center;
 }
 
@@ -563,8 +563,8 @@ const styles = `
 .md-checkout-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255,255,255,.35);
-  border-top-color: white;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
   border-radius: 50%;
   animation: md-checkout-spin .7s linear infinite;
 }

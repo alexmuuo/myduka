@@ -316,7 +316,7 @@ const styles = `
   left: 3px;
   top: 3px;
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
   transition: .2s;
 }
 .md-payments .mp-switch input:checked + .mp-slider {

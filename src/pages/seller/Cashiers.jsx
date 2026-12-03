@@ -29,7 +29,7 @@ const styles = `
 .md-employees h1{font-size:26px;margin:0 0 7px;font-weight:750}
 .md-employees .me-subtitle{color:var(--text-secondary);margin:0;font-size:14px}
 .md-employees .me-btn{border:1px solid var(--border,var(--border));border-radius:9px;padding:10px 14px;font-weight:650;background:var(--surface);color:var(--text-primary);display:inline-flex;align-items:center;justify-content:center;gap:7px}
-.md-employees .me-primary{background:var(--primary);border-color:var(--primary);color:white}
+.md-employees .me-primary{background:var(--primary);border-color:var(--primary);color:var(--text-inverse)}
 .md-employees .me-danger{color:var(--danger);border-color:var(--danger-bg)}
 .md-employees .me-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
 .md-employees .me-stat{background:var(--surface);border:1px solid var(--border,var(--border));border-radius:12px;padding:17px}

@@ -196,7 +196,7 @@ color: var(--text-primary);
 
     .sales-history-count {
       background: var(--success-bg);
-      color: var(--primary);
+      color: var(--success);
       padding: 12px 18px;
       border-radius: 10px;
       font-weight: 700;
@@ -207,7 +207,7 @@ color: var(--text-primary);
       align-items: end;
       gap: 14px;
       flex-wrap: wrap;
-      background: white;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 18px;
@@ -223,6 +223,7 @@ color: var(--text-primary);
     .sales-history-field label {
       font-size: 13px;
       font-weight: 700;
+      color: var(--text-primary);
     }
 
     .sales-history-field input {
@@ -256,7 +257,7 @@ color: var(--text-primary);
     }
 
     .sales-history-table-wrap {
-      background: white;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow-x: auto;
@@ -390,7 +391,7 @@ color: var(--text-primary);
     .sales-receipt {
       width: 100%;
       max-width: 440px;
-      background: white;
+      background: var(--surface);
       padding: 24px;
       border-radius: 10px;
       color: var(--text-primary);
