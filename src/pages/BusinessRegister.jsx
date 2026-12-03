@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import ThemeSwitcher from "../components/ThemeSwitcher";
+import AuthLayout, {
+  AuthAlert,
+  AuthField,
+  AuthInput,
+  PasswordInput,
+} from "../components/AuthLayout";
 
 function BusinessRegister() {
   const navigate = useNavigate();
@@ -17,7 +22,6 @@ function BusinessRegister() {
     confirmPassword: "",
   });
 
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -136,400 +140,131 @@ function BusinessRegister() {
     }
   };
 
+  const grid = {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+    columnGap: 16,
+  };
+  const section = {
+    margin: "18px 0 10px",
+    fontSize: 12,
+    fontWeight: 700,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    color: "var(--text-secondary)",
+  };
+
   return (
-    <div className="md-register-page">
-      <style>{`
-        .md-register-page {
-          min-height: 100vh;
-          padding: 35px 20px 55px;
-          background: var(--background);
-          color: var(--text-primary);
-          font-family: var(--font-family);
-        }
+    <AuthLayout
+      logo={<i className="bi bi-shop-window" />}
+      tagline="Create your business account"
+      heading="Create your business account"
+      description="Set up your MyDuka account and register your business workspace."
+      footer={
+        <>
+          Already have an account? <Link to="/admin-login">Sign in</Link>
+        </>
+      }
+      wide
+    >
+      {error && <AuthAlert>{error}</AuthAlert>}
+      {success && <AuthAlert tone="success">{success}</AuthAlert>}
 
-        .md-register-topbar {
-          max-width: 1100px;
-          margin: 0 auto 35px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 15px;
-        }
-
-        .md-register-logo {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 24px;
-          font-weight: 800;
-          color: var(--text-primary);
-          text-decoration: none;
-        }
-
-        .md-register-logo-icon {
-          width: 42px;
-          height: 42px;
-          display: grid;
-          place-items: center;
-          border-radius: 12px;
-          color: var(--text-inverse);
-          background: var(--primary);
-          font-size: 22px;
-        }
-
-        .md-register-card {
-          width: 100%;
-          max-width: 760px;
-          margin: auto;
-          padding: 36px;
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: var(--radius-xl);
-          box-shadow: var(--shadow-lg);
-        }
-
-        .md-register-heading {
-          font-size: 29px;
-          font-weight: 800;
-          letter-spacing: -.8px;
-          margin: 0 0 7px;
-        }
-
-        .md-register-description {
-          color: var(--text-secondary);
-          font-size: 14px;
-          margin-bottom: 28px;
-        }
-
-        .md-register-section {
-          margin: 27px 0 17px;
-          padding-bottom: 10px;
-          border-bottom: 1px solid var(--border);
-          color: var(--text-primary);
-          font-size: 14px;
-          font-weight: 750;
-        }
-
-        .md-register-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 18px;
-        }
-
-        .md-register-field label {
-          display: block;
-          margin-bottom: 7px;
-          font-size: 12px;
-          font-weight: 700;
-          color: var(--text-primary);
-        }
-
-        .md-register-input {
-          width: 100%;
-          min-height: 46px;
-          padding: 11px 13px;
-          border: 1px solid var(--input-border);
-          border-radius: var(--radius-md);
-          background: var(--input-background);
-          color: var(--input-text);
-          outline: none;
-        }
-
-        .md-register-input:focus {
-          border-color: var(--primary);
-          box-shadow: 0 0 0 4px var(--focus-ring);
-        }
-
-        .md-register-input:disabled {
-          opacity: .7;
-        }
-
-        .md-register-hint {
-          margin-top: 5px;
-          font-size: 11px;
-          color: var(--text-muted);
-        }
-
-        .md-register-password {
-          position: relative;
-        }
-
-        .md-register-password button {
-          position: absolute;
-          right: 12px;
-          top: 50%;
-          transform: translateY(-50%);
-          border: 0;
-          background: transparent;
-          color: var(--text-secondary);
-          cursor: pointer;
-        }
-
-        .md-register-alert {
-          padding: 12px 14px;
-          border-radius: var(--radius-md);
-          margin-bottom: 18px;
-          font-size: 13px;
-          line-height: 1.6;
-        }
-
-        .md-register-error {
-          color: var(--danger);
-          background: var(--danger-bg);
-        }
-
-        .md-register-success {
-          color: var(--success);
-          background: var(--success-bg);
-        }
-
-        .md-register-submit {
-          width: 100%;
-          min-height: 49px;
-          margin-top: 27px;
-          border: 0;
-          border-radius: var(--radius-md);
-          background: var(--primary);
-          color: var(--text-inverse);
-          font-weight: 750;
-          cursor: pointer;
-        }
-
-        .md-register-submit:hover {
-          background: var(--primary-hover);
-        }
-
-        .md-register-submit:disabled {
-          opacity: .65;
-          cursor: not-allowed;
-        }
-
-        .md-register-footer {
-          margin-top: 22px;
-          text-align: center;
-          color: var(--text-secondary);
-          font-size: 13px;
-        }
-
-        .md-register-footer a {
-          color: var(--primary);
-          font-weight: 750;
-        }
-
-        @media(max-width: 600px) {
-          .md-register-card {
-            padding: 23px 18px;
-          }
-
-          .md-register-grid {
-            grid-template-columns: 1fr;
-            gap: 14px;
-          }
-
-          .md-register-heading {
-            font-size: 25px;
-          }
-
-          .md-register-page {
-            padding: 22px 13px 35px;
-          }
-        }
-      `}</style>
-
-      <header className="md-register-topbar">
-        <Link to="/" className="md-register-logo">
-          <span className="md-register-logo-icon">
-            <i className="bi bi-shop-window" />
-          </span>
-          MyDuka
-        </Link>
-
-        <ThemeSwitcher />
-      </header>
-
-      <main className="md-register-card">
-        <h1 className="md-register-heading">
-          Create your business account
-        </h1>
-
-        <p className="md-register-description">
-          Set up your MyDuka account and register your business workspace.
-        </p>
-
-        {error && (
-          <div className="md-register-alert md-register-error">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="md-register-alert md-register-success">
-            {success}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="md-register-section">
-            Account information
-          </div>
-
-          <div className="md-register-grid">
-            <div className="md-register-field">
-              <label>Your full name *</label>
-              <input
-                className="md-register-input"
+      <form onSubmit={handleSubmit}>
+        <div style={section}>Account information</div>
+        <div style={grid}>
+            <AuthField id="reg-name" label="Your full name *">
+              <AuthInput
+                id="reg-name"
                 value={form.ownerName}
-                onChange={(e) =>
-                  updateField("ownerName", e.target.value)
-                }
+                onChange={(e) => updateField("ownerName", e.target.value)}
                 placeholder="Full name"
                 autoComplete="name"
                 required
               />
-            </div>
-
-            <div className="md-register-field">
-              <label>Email address *</label>
-              <input
-                className="md-register-input"
-                type="email"
+            </AuthField>
+            <AuthField id="reg-email" label="Email address *">
+              <AuthInput
+                id="reg-email"
                 value={form.email}
-                onChange={(e) =>
-                  updateField("email", e.target.value)
-                }
+                onChange={(e) => updateField("email", e.target.value)}
                 placeholder="you@example.com"
+                type="email"
                 autoComplete="email"
                 required
               />
-            </div>
+            </AuthField>
+            <AuthField id="reg-password" label="Password *">
+              <PasswordInput
+                id="reg-password"
+                value={form.password}
+                onChange={(e) => updateField("password", e.target.value)}
+                placeholder="At least 8 characters"
+                autoComplete="new-password"
+                required
+              />
+            </AuthField>
 
-            <div className="md-register-field">
-              <label>Password *</label>
-
-              <div className="md-register-password">
-                <input
-                  className="md-register-input"
-                  type={showPassword ? "text" : "password"}
-                  value={form.password}
-                  onChange={(e) =>
-                    updateField("password", e.target.value)
-                  }
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  required
-                />
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowPassword((value) => !value)
-                  }
-                  aria-label="Toggle password visibility"
-                >
-                  <i
-                    className={`bi ${
-                      showPassword ? "bi-eye-slash" : "bi-eye"
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-
-            <div className="md-register-field">
-              <label>Confirm password *</label>
-              <input
-                className="md-register-input"
-                type={showPassword ? "text" : "password"}
+            <AuthField id="reg-confirm" label="Confirm password *">
+              <PasswordInput
+                id="reg-confirm"
                 value={form.confirmPassword}
-                onChange={(e) =>
-                  updateField("confirmPassword", e.target.value)
-                }
+                onChange={(e) => updateField("confirmPassword", e.target.value)}
                 placeholder="Confirm password"
                 autoComplete="new-password"
                 required
               />
-            </div>
+            </AuthField>
           </div>
 
-          <div className="md-register-section">
-            Business information
-          </div>
-
-          <div className="md-register-grid">
-            <div className="md-register-field">
-              <label>Business name *</label>
-              <input
-                className="md-register-input"
+          <div style={section}>Business information</div>
+          <div style={grid}>
+            <AuthField id="reg-business" label="Business name *">
+              <AuthInput
+                id="reg-business"
                 value={form.businessName}
-                onChange={(e) =>
-                  handleBusinessName(e.target.value)
-                }
+                onChange={(e) => handleBusinessName(e.target.value)}
                 placeholder="e.g. Retail Store"
                 required
               />
-            </div>
-
-            <div className="md-register-field">
-              <label>Store URL slug *</label>
-              <input
-                className="md-register-input"
+            </AuthField>
+            <AuthField id="reg-slug" label="Store URL slug *">
+              <AuthInput
+                id="reg-slug"
                 value={form.slug}
-                onChange={(e) =>
-                  updateField("slug", createSlug(e.target.value))
-                }
+                onChange={(e) => updateField("slug", createSlug(e.target.value))}
                 placeholder="retail-store"
                 required
               />
-
-              <div className="md-register-hint">
+              <small style={{ display: "block", marginTop: 6, color: "var(--text-secondary)" }}>
                 Used to identify your store. You can customise it later.
-              </div>
-            </div>
-
-            <div className="md-register-field">
-              <label>Business phone *</label>
-              <input
-                className="md-register-input"
-                type="tel"
+              </small>
+            </AuthField>
+            <AuthField id="reg-phone" label="Business phone *">
+              <AuthInput
+                id="reg-phone"
                 value={form.phone}
-                onChange={(e) =>
-                  updateField("phone", e.target.value)
-                }
+                onChange={(e) => updateField("phone", e.target.value)}
                 placeholder="Business phone number"
+                type="tel"
                 required
               />
-            </div>
-
-            <div className="md-register-field">
-              <label>Business address</label>
-              <input
-                className="md-register-input"
+            </AuthField>
+            <AuthField id="reg-address" label="Business address">
+              <AuthInput
+                id="reg-address"
                 value={form.address}
-                onChange={(e) =>
-                  updateField("address", e.target.value)
-                }
+                onChange={(e) => updateField("address", e.target.value)}
                 placeholder="Town, location or address"
               />
-            </div>
+            </AuthField>
           </div>
 
-          <button
-            className="md-register-submit"
-            disabled={loading}
-            type="submit"
-          >
-            {loading
-              ? "Creating your account..."
-              : "Create business account"}
+          <button className="auth-submit" disabled={loading} type="submit">
+            {loading ? "Creating your account..." : "Create business account"}
           </button>
         </form>
-
-        <div className="md-register-footer">
-          Already have an account?{" "}
-          <Link to="/admin-login">Sign in</Link>
-        </div>
-      </main>
-    </div>
+    </AuthLayout>
   );
 }
 

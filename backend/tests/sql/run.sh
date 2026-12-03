@@ -15,7 +15,7 @@ must -f "$sql/0001_baseline_schema.sql"
 for f in 0002_batch_inventory 0003_business_foundation 0004_customer_profile_fields \
          0005_storefront_foundation 0006_place_online_order 0007_online_order_fulfilment \
          0008_customer_accounts 0009_harden_report_views 0010_reset_throttle 0011_customer_accounts_switch \
-         0012_stock_adjustments 0013_platform_plans_settings 0014_support_tickets; do
+         0012_stock_adjustments 0013_platform_plans_settings 0014_support_tickets 0015_security_hardening 0016_adjust_respects_reservations; do
   must -f "$sql/$f.sql"
   must -f "$sql/$f.sql"   # idempotent: a second run must also succeed
   echo "applied twice: $f"
@@ -110,5 +110,8 @@ psql -v ON_ERROR_STOP=1 -q -f "$here/test_platform.sql" 2>&1 | { grep -v NOTICE 
 
 echo "== support tickets"
 psql -v ON_ERROR_STOP=1 -q -f "$here/test_support.sql" 2>&1 | { grep -v NOTICE || true; }
+
+echo "== hardening tests (create_business honours the registrations switch)"
+psql -v ON_ERROR_STOP=1 -q -f "$here/test_hardening.sql" 2>&1 | { grep -v NOTICE || true; }
 
 echo "ALL DATABASE TESTS PASSED"
