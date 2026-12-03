@@ -56,13 +56,13 @@ const styles = `
 
 .mb-primary {
   background: var(--primary);
-  color: white;
+  color: var(--text-inverse);
   border-color: var(--primary);
 }
 
 .mb-primary:hover {
   background: var(--primary-hover);
-  color: white;
+  color: var(--text-inverse);
 }
 
 .mb-danger {

@@ -357,12 +357,12 @@ img {
 
 .md-btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--text-inverse);
 }
 
 .md-btn-primary:hover {
   background: var(--primary-hover);
-  color: #ffffff;
+  color: var(--text-inverse);
   transform: translateY(-1px);
 }
 

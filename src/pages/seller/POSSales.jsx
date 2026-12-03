@@ -467,13 +467,13 @@ export default function POSSales() {
 
         .md-pos-btn-primary {
           background: var(--primary-color);
-          color: white;
+          color: var(--text-inverse);
           border-color: var(--primary-color);
         }
 
         .md-pos-btn-primary:hover:not(:disabled) {
           background: var(--primary-hover);
-          color: white;
+          color: var(--text-inverse);
         }
 
         .md-pos-notice {

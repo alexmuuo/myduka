@@ -907,7 +907,7 @@ export default function StockTransfers() {
           bottom: 22px;
           z-index: 10001;
           background: var(--success);
-          color: white;
+          color: var(--text-inverse);
           padding: 13px 17px;
           border-radius: 10px;
           font-size: 12px;

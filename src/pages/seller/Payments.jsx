@@ -94,7 +94,7 @@ const styles = `
 .md-payments .mp-primary {
   background: var(--primary-color);
   border-color: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
 }
 .md-payments .mp-danger { color: var(--danger); }
 .md-payments .mp-btn:disabled {

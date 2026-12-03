@@ -468,7 +468,7 @@ export default function Products() {
 
         .md-products .md-primary {
           background: var(--primary-color);
-          color: white;
+          color: var(--text-inverse);
           border: 1px solid var(--primary-color);
         }
 
