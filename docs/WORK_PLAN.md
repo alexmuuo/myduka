@@ -126,3 +126,8 @@ Checkpoints for the owner: after Phase 1 (navigation), after 3.3 (storefront), a
 - 2026-12-01 (later): colour migration finished apart from white-alpha overlays on brand surfaces and per-shop brand colours set inline; `theme_allowlist.json` is down to 0 to 1 entries. Added `--shadow-color` token. 3.2 (unified AuthLayout component) still open: auth pages use tokens now but keep their own layouts. Needs a visual check in light and dark, which is the Phase 7 screenshot job.
 - 2026-12-01 (later): Phase 7.2 started. Vitest + Testing Library added and run in CI (8 tests: platform header links, admin route gate with no bypass, shop navbar sign-in link and cart count; all pass in CI). Still to write: other route gates, wired pages (loading, empty, error, populated), ThemeContext, ESLint step and `--strict` contract check in CI, Playwright screenshots, axe scan.
 
+## Super Admin completion
+
+- [x] Plans, editable Subscriptions, platform Settings, plan limits (PR #27, migration 0013)
+- [x] Notifications from live data (PR #28)
+- [x] Support inbox and business Help & Support (PR #29, migration 0014)

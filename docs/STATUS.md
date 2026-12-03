@@ -21,7 +21,7 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 | Customer accounts per shop (step B2): sign up and sign in at `/s/<slug>/account`, saved addresses, order history, checkout linked to the account | In the customer-accounts PR |
 
 ## Migrations (run in order in the Supabase SQL editor, after a backup; all are additive and idempotent)
-`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`, `0011_customer_accounts_switch`, `0012_stock_adjustments` (applied to the live project). Files are in `backend/migrations/sql/`.
+`0001` baseline (existing project: do not run, stamp it), `0002_batch_inventory`, `0003_business_foundation`, `0004_customer_profile_fields`, `0005_storefront_foundation`, `0006_place_online_order`, `0007_online_order_fulfilment`, `0008_customer_accounts`, `0009_harden_report_views`, `0010_reset_throttle`, `0011_customer_accounts_switch`, `0012_stock_adjustments`, `0013_platform_plans_settings`, `0014_support_tickets` (all applied to the live project). Files are in `backend/migrations/sql/`.
 
 ## Verified vs not
 - GitHub Actions runs on every push and pull request: the backend tests, the production frontend build, and a **database job** that applies migrations 0001 to 0008 (each twice) to an empty PostgreSQL 16, then runs assertion tests for order placement and for confirm, progress, cancel and payment (stock deduction, same-batch restore, rollback on shortage, tenant isolation, privileges), the real storefront catalogue query, and a 10-way concurrency race for the last unit of stock. All pass.
@@ -106,3 +106,12 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - Inventory, "Adjust Stock": pick branch, product and the specific batch, then remove stock (damaged or expired, count correction, other) or add stock for a correction. Reason is required.
 - `POST /api/businesses/<id>/inventory/adjustments` (permission `inventory.adjust`) calls `adjust_stock()` (migration 0012). A removal reduces that batch; an addition creates a new batch that copies the source batch's prices and expiry (`source_batch_id` keeps the lineage), so receipt history and valuation stay true. Each change writes a `stock_movements` row of type `damage`, `correction` or `adjustment`, shown in Stock History.
 - Known gap: adjustments do not account for stock reserved by pending online orders; a later confirm fails with a clear message.
+
+## Super Admin completion (Dec 2026)
+
+- **Plans**: `plans` table (only Free is seeded; the owner adds the rest and sets prices). Create, edit, switch off (Free cannot be switched off). Plan limits for branches, staff (members plus pending invitations) and products are enforced when a business adds one more.
+- **Subscriptions**: Change plan, status and dates per business; every change is written to the audit log.
+- **Settings**: registrations open or closed, trial length for new businesses, support email and phone (shown on the business Help & Support page), and the theme.
+- **Notifications**: alerts built from live data (trials ended or ending, past due, suspended, new businesses, support requests waiting). Nothing is stored.
+- **Support**: businesses (owner and manager) open requests and reply from Help & Support; the Super Admin inbox filters, replies and sets resolved, closed or reopened. No email is sent (email is out of scope for now).
+- Not yet done: nothing in the Super Admin area is a placeholder any more; none of it has been viewed in a browser.
