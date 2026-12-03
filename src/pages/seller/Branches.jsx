@@ -715,6 +715,7 @@ export default function Branches() {
         />
 
         <select
+          aria-label="Filter by status"
           className="mb-input mb-filter"
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}

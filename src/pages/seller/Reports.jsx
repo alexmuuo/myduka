@@ -610,6 +610,7 @@ export default function Reports() {
         <div className="mr-field">
           <label>Report type</label>
           <select
+            aria-label="Report type"
             className="mr-select"
             value={reportType}
             onChange={(event) => {
@@ -628,6 +629,7 @@ export default function Reports() {
         <div className="mr-field">
           <label>Start date</label>
           <input
+            aria-label="Start date"
             className="mr-input"
             type="date"
             value={startDate}
@@ -639,6 +641,7 @@ export default function Reports() {
         <div className="mr-field">
           <label>End date</label>
           <input
+            aria-label="End date"
             className="mr-input"
             type="date"
             value={endDate}
@@ -650,6 +653,7 @@ export default function Reports() {
         <div className="mr-field">
           <label>Branch</label>
           <select
+            aria-label="Branch"
             className="mr-select"
             value={branch}
             onChange={(event) => setBranch(event.target.value)}

@@ -35,7 +35,7 @@ const styles = `
 .legal-card h2 { margin: 28px 0 8px; font-size: 17px; }
 .legal-card p, .legal-card li { font-size: 14.5px; line-height: 1.75; color: var(--text-secondary); }
 .legal-card ul { padding-left: 20px; margin: 8px 0; }
-.legal-card a { color: var(--primary); }
+.legal-card a { color: var(--primary); text-decoration: underline; }
 .legal-updated { margin: 0 0 20px; font-size: 13px !important; color: var(--text-muted) !important; }
 .legal-links { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 22px; font-size: 13px; }
 .legal-links a { color: var(--text-secondary); text-decoration: none; font-weight: 600; }

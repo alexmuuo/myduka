@@ -290,7 +290,7 @@ function BusinessRegister() {
           border: 0;
           border-radius: var(--radius-md);
           background: var(--primary);
-          color: white;
+          color: var(--text-inverse);
           font-weight: 750;
           cursor: pointer;
         }

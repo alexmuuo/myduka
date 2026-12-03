@@ -1148,6 +1148,7 @@ export default function Inventory() {
             />
 
             <select
+              aria-label="Filter by branch"
               className="inv-select inv-filter-select"
               value={branchFilter}
               onChange={(event) => setBranchFilter(event.target.value)}
@@ -1161,6 +1162,7 @@ export default function Inventory() {
             </select>
 
             <select
+              aria-label="Filter by stock level"
               className="inv-select inv-filter-select"
               value={stockFilter}
               onChange={(event) => setStockFilter(event.target.value)}

@@ -68,15 +68,15 @@ export default function SuperAdminShell({ title, subtitle, actions, children }) 
 
 const shellStyles = `
 .sa-layout { min-height: 100vh; display: flex; background: var(--background); color: var(--text-primary); font-family: var(--font-family, Inter, sans-serif); }
-.sa-sidebar { width: 240px; flex-shrink: 0; padding: 24px 14px; background: var(--info); color: var(--border-strong); }
-.sa-brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 24px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.sa-sidebar { width: 240px; flex-shrink: 0; padding: 24px 14px; background: var(--sidebar-background); color: var(--sidebar-text); border-right: 1px solid var(--sidebar-border); }
+.sa-brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 24px; margin-bottom: 20px; border-bottom: 1px solid var(--sidebar-border); }
 .sa-brand-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--primary); color: var(--text-inverse); font-weight: 800; }
-.sa-brand strong { display: block; font-size: 17px; color: var(--text-inverse); }
+.sa-brand strong { display: block; font-size: 17px; color: var(--text-primary); }
 .sa-brand small { display: block; margin-top: 2px; font-size: 10px; letter-spacing: 1.2px; }
 .sa-nav { display: flex; flex-direction: column; gap: 4px; }
 .sa-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 9px; color: inherit; text-decoration: none; font-size: 13px; font-weight: 600; }
-.sa-nav a.active { box-shadow: inset 3px 0 0 var(--info); }
-.sa-nav a:hover, .sa-nav a.active { color: var(--text-inverse); background: rgba(255,255,255,.1); }
+.sa-nav a.active { box-shadow: inset 3px 0 0 var(--primary); }
+.sa-nav a:hover, .sa-nav a.active { color: var(--sidebar-text-active); background: var(--sidebar-hover); }
 .sa-main { flex: 1; min-width: 0; }
 .sa-content { max-width: 1280px; margin: 0 auto; padding: 28px 24px 48px; }
 .sa-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
