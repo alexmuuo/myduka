@@ -453,7 +453,7 @@ const styles = `
   border: 0;
   border-radius: 9px;
   background: var(--checkout-primary);
-  color: white;
+  color: var(--text-inverse);
   cursor: pointer;
   font-size: 13px;
   font-weight: 850;
@@ -554,7 +554,7 @@ const styles = `
   padding: 12px 17px;
   border-radius: 9px;
   background: var(--checkout-primary);
-  color: white;
+  color: var(--text-inverse);
   font-size: 12px;
   font-weight: 800;
   text-decoration: none;

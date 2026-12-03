@@ -558,7 +558,7 @@ export default function Inventory() {
         .inv-btn-primary {
           background: var(--inv-primary);
           border-color: var(--inv-primary);
-          color: white;
+          color: var(--text-inverse);
         }
 
         .inv-btn-primary:hover {
