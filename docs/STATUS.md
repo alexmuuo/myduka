@@ -129,3 +129,18 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - Found and fixed: admin menu wider than a 1366px screen; low-contrast muted text, primary and status colours (light theme darkened); superadmin sidebar used the blue info accent as its background (now uses the sidebar tokens); ~20 unlabelled filter selects and report inputs; links in legal text not underlined; white text on brand buttons in dark mode (now `--text-inverse`).
 - Result after fixes: no overflow, no console errors, no unnamed controls; remaining contrast cases limited to dark-mode primary buttons where white text was hard-coded (storefront excluded on purpose: shop owners choose those colours).
 - Still open: nobody has looked at the screenshots by eye (only the scan results); the six owed smoke tests; shared UI primitives (2.2); AdminLogin and BusinessRegister on AuthLayout; ~32 lint warnings.
+
+## Full system audit and fixes (Dec 3 2026)
+
+Done:
+- **Migration 0015** (applied live): `create_business` refuses when the platform owner has closed registrations (it was callable directly through the public API), uses the platform trial length, and is not callable by the signed-out role. Backend-only tables carry a comment explaining why they have no policies.
+- **Migration 0016** (applied live): stock adjustments cannot remove units that are held for active online orders.
+- Business admin login and business registration now use the shared sign-in layout (3.2 complete); one missing-dependency lint warning fixed.
+- Visual pass now also renders the cashier workspace and checks every in-app link against the routes in `App.jsx`.
+- `docs/DESIGN_SYSTEM.md` written.
+
+Not done, and why:
+- The other lint warnings (about 30, mostly "set state in effect" on loading flags) need refactors that change behaviour; they should be done with the tests running locally, not blind.
+- Shared button/card/table/modal styles (2.2) need someone looking at the pages.
+- Stale GitHub branches could not be deleted from this environment (write access to branches is blocked); 29 branches whose pull requests were merged can be deleted by the owner.
+- Playwright and axe packages are installed in the CI job, not saved in `package.json`, because the lockfile cannot be regenerated offline.

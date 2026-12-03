@@ -191,3 +191,47 @@ begin
     'public.adjust_stock(uuid,uuid,uuid,text,text,jsonb,text)', 'execute'), 'anon can adjust stock';
 end;
 $$;
+
+-- ---- stock held for online orders cannot be removed (migration 0016)
+do $$
+declare
+  v_b constant uuid := '00000000-0000-0000-0000-000000000b01';
+  v_branch constant uuid := '00000000-0000-0000-0000-00000000b0b1';
+  v_user constant uuid := '00000000-0000-0000-0000-0000000000aa';
+  v_product constant uuid := '00000000-0000-0000-0000-000000000a03';
+  v_batch uuid;
+  v_before numeric;
+  v_failed boolean := false;
+  v_res uuid := gen_random_uuid();
+begin
+  select id into v_batch from public.stock_batches
+   where product_id = v_product and branch_id = v_branch and quantity_remaining > 4
+   order by received_at limit 1;
+  select quantity into v_before from public.branch_product_stock
+   where product_id = v_product and branch_id = v_branch;
+
+  -- Hold everything except 2 units (a stand-in reservation: its order rows are not needed here).
+  set local session_replication_role = replica;
+  insert into public.stock_reservations (id, business_id, branch_id, product_id, order_id, order_item_id, quantity, status)
+  values (v_res, v_b, v_branch, v_product, gen_random_uuid(), gen_random_uuid(), v_before - 2, 'active');
+  set local session_replication_role = origin;
+
+  begin
+    perform public.adjust_stock(v_b, v_branch, v_user, 'damage', 'Would eat reserved stock',
+      jsonb_build_array(jsonb_build_object('product_id', v_product, 'batch_id', v_batch, 'quantity_change', -3)));
+  exception when others then
+    v_failed := true;
+    assert sqlerrm like 'ADJUST:%held for online orders%', 'reserved-stock message: ' || sqlerrm;
+  end;
+  assert v_failed, 'removal below reserved quantity refused';
+  assert (select quantity from public.branch_product_stock
+           where product_id = v_product and branch_id = v_branch) = v_before, 'stock unchanged after refusal';
+
+  -- Removing only the free units still works.
+  perform public.adjust_stock(v_b, v_branch, v_user, 'damage', 'Free units only',
+    jsonb_build_array(jsonb_build_object('product_id', v_product, 'batch_id', v_batch, 'quantity_change', -2)));
+
+  set local session_replication_role = replica;
+  delete from public.stock_reservations where id = v_res;
+  set local session_replication_role = origin;
+end $$;
