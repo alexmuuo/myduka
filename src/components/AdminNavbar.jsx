@@ -84,6 +84,7 @@ const NAV_GROUPS = [
         label: "Stock Management",
         path: "/admin/inventory",
         icon: "bi-clipboard-data",
+        lowStock: true,
       },
       {
         label: "Stock History",
@@ -186,6 +187,7 @@ function AdminNavbar() {
   const location = useLocation();
 
   const [pendingOrderCount, setPendingOrderCount] = useState(0);
+  const [alertPrefs, setAlertPrefs] = useState({ newOrders: true, lowStock: null });
   const [logoFailed, setLogoFailed] = useState(false);
 
   // ---------------------------------------------------------
@@ -243,7 +245,7 @@ function AdminNavbar() {
   // ---------------------------------------------------------
 
   useEffect(() => {
-    if (!canSeeOrders) return undefined;
+    if (!ready) return undefined;
 
     let cancelled = false;
 
@@ -251,6 +253,26 @@ function AdminNavbar() {
       const businessId = localStorage.getItem("mydukaBusinessId");
 
       if (!businessId || document.hidden) return;
+
+      // Which alerts the owner switched on (Settings > Notification
+      // preferences) and the low-stock count. Quiet on failure: the badges
+      // are a convenience and the next poll tries again.
+      try {
+        const response = await api.get(`/businesses/${businessId}/alerts`);
+
+        if (!cancelled) {
+          const low = response.data?.low_stock;
+
+          setAlertPrefs({
+            newOrders: response.data?.new_orders?.enabled !== false,
+            lowStock: low?.enabled ? Number(low.count) || 0 : null,
+          });
+        }
+      } catch {
+        if (!cancelled) setAlertPrefs({ newOrders: true, lowStock: null });
+      }
+
+      if (!canSeeOrders) return;
 
       try {
         const response = await api.get(
@@ -263,8 +285,6 @@ function AdminNavbar() {
           );
         }
       } catch {
-        // The badge is a convenience: stay quiet if the request fails and
-        // try again on the next poll.
         if (!cancelled) setPendingOrderCount(0);
       }
     };
@@ -279,9 +299,11 @@ function AdminNavbar() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", loadPendingOrders);
     };
-  }, [canSeeOrders, location.pathname]);
+  }, [ready, canSeeOrders, location.pathname]);
 
-  const shownPendingCount = canSeeOrders ? pendingOrderCount : 0;
+  const shownPendingCount =
+    canSeeOrders && alertPrefs.newOrders ? pendingOrderCount : 0;
+  const shownLowStockCount = alertPrefs.lowStock || 0;
 
   // ---------------------------------------------------------
   // CLOSE MOBILE NAVIGATION AFTER ROUTE CHANGE
@@ -442,6 +464,21 @@ function AdminNavbar() {
                         </>
                       )}
 
+                    {group.items.some((item) => item.lowStock) &&
+                      shownLowStockCount > 0 && (
+                        <>
+                          <span
+                            className="md-admin-unread-badge md-admin-group-badge"
+                            aria-hidden="true"
+                          >
+                            {shownLowStockCount > 99 ? "99+" : shownLowStockCount}
+                          </span>
+                          <span className="visually-hidden">
+                            {shownLowStockCount} products low on stock
+                          </span>
+                        </>
+                      )}
+
                     <i className="bi bi-chevron-down md-admin-chevron" />
                   </button>
 
@@ -470,6 +507,18 @@ function AdminNavbar() {
                             {item.badge && (
                               <span className="md-admin-pos-badge">
                                 {item.badge}
+                              </span>
+                            )}
+
+                            {item.lowStock && shownLowStockCount > 0 && (
+                              <span
+                                className="md-admin-unread-badge"
+                                title="Products at or below their reorder level"
+                                aria-label={`${shownLowStockCount} products low on stock`}
+                              >
+                                {shownLowStockCount > 99
+                                  ? "99+"
+                                  : shownLowStockCount}
                               </span>
                             )}
 
