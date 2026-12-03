@@ -43,6 +43,52 @@ jobs:
       - name: Every frontend API call has a backend route
         run: python3 scripts/check_api_contract.py --strict
 
+  visual:
+    name: Visual and accessibility pass (report only)
+    runs-on: ubuntu-latest
+    # Report only for now: it uploads screenshots and an axe scan as an artifact
+    # and never blocks a merge.
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright @axe-core/playwright
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build with placeholder Supabase settings
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: visual-check-key
+
+      - name: Serve the build
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > preview.log 2>&1 &
+          npx --yes wait-on -t 60000 http://127.0.0.1:4173
+
+      - name: Screenshots and accessibility scan
+        run: node scripts/visual_check.mjs
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: visual-report
+          retention-days: 14
+
   backend:
     name: Backend syntax and tests
     runs-on: ubuntu-latest
