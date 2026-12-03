@@ -115,3 +115,10 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - **Notifications**: alerts built from live data (trials ended or ending, past due, suspended, new businesses, support requests waiting). Nothing is stored.
 - **Support**: businesses (owner and manager) open requests and reply from Help & Support; the Super Admin inbox filters, replies and sets resolved, closed or reopened. No email is sent (email is out of scope for now).
 - Not yet done: nothing in the Super Admin area is a placeholder any more; none of it has been viewed in a browser.
+
+## Audit of "looks done but isn't" (Dec 3 2026)
+
+- **Payments, payment methods tab**: the toggles only changed local screen state and the POS and shop accept cash only. The tab now shows Cash as accepted and M-Pesa, card, bank and other as "Not available yet". There is nothing to switch.
+- **Settings, notification preferences**: they were saved but nothing read them. New-order and low-stock alerts now drive the admin menu counts (Website Orders, Stock Management) through `GET /api/businesses/<id>/alerts`. Payment, email and SMS alerts are shown as not available yet.
+- Checked and fine: every Super Admin page (Dashboard, Businesses, Business details, Users, Subscriptions, Plans, Analytics, Audit logs, Notifications, Support, Settings, Profile) reads or writes real data. Fields that are disabled on purpose: sign-in email on Profile and staff email on Cashiers.
+
