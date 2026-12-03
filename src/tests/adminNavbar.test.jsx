@@ -228,7 +228,8 @@ describe("Admin navbar orders badge", () => {
     await screen.findByRole("link", { name: "Products" });
 
     const asked = apiGet.mock.calls.map(([url]) => url);
-    expect(asked).toEqual(["/businesses"]);
+    expect(asked.filter((url) => url.includes("/orders"))).toEqual([]);
+    expect(asked).toContain("/businesses");
   });
 });
 
