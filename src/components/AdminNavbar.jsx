@@ -27,6 +27,7 @@ const ITEM_PERMISSIONS = {
   "/admin/customers": "customers.view",
   "/admin/cashiers": "staff.view",
   "/admin/subscription": "business.view",
+  "/admin/support": "settings.view",
 };
 
 const SETTINGS_PERMISSION = "settings.view";
@@ -147,6 +148,7 @@ const NAV_GROUPS = [
       "/admin/customers",
       "/admin/cashiers",
       "/admin/subscription",
+      "/admin/support",
     ],
     items: [
       {
@@ -169,6 +171,11 @@ const NAV_GROUPS = [
         label: "Subscription & Billing",
         path: "/admin/subscription",
         icon: "bi-credit-card-2-front",
+      },
+      {
+        label: "Help & Support",
+        path: "/admin/support",
+        icon: "bi-life-preserver",
       },
     ],
   },
