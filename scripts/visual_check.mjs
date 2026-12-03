@@ -103,11 +103,22 @@ for (const theme of THEMES) {
           await tab.waitForTimeout(900);
           entry.finalUrl = new URL(tab.url()).pathname;
           entry.overflow = await tab.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+          if (entry.overflow) {
+            entry.wide = await tab.evaluate(() =>
+              [...document.querySelectorAll("body *")]
+                .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
+                .slice(0, 4)
+                .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} right=${Math.round(el.getBoundingClientRect().right)} of ${window.innerWidth}`));
+          }
           await tab.screenshot({ path: `${OUT}/${id}.png`, fullPage: false });
           const axe = await new AxeBuilder({ page: tab }).withTags(["wcag2a", "wcag2aa"]).analyze();
           entry.violations = axe.violations.map((v) => ({
             id: v.id, impact: v.impact, help: v.help, count: v.nodes.length,
             sample: v.nodes.slice(0, 3).map((n) => n.target.join(" ")),
+            detail: v.nodes.slice(0, 40).map((n) => {
+              const d = n.any?.[0]?.data || {};
+              return `${n.target.join(" ")} ${d.fgColor || ""} on ${d.bgColor || ""} ${d.contrastRatio || ""}`.trim();
+            }),
           }));
         } catch (error) {
           entry.errors.push("RUN ERROR: " + String(error).slice(0, 200));
@@ -126,7 +137,7 @@ writeFileSync(`${OUT}/report.json`, JSON.stringify(results, null, 1));
 const lines = ["# Visual check", "", `Pages: ${results.length}`, ""];
 const redirected = results.filter((r) => r.finalUrl && r.finalUrl !== r.path && !(r.path === "/admin" && r.finalUrl === "/admin"));
 lines.push("## Pages that ended on another URL", ...redirected.map((r) => `- ${r.id}: ${r.path} -> ${r.finalUrl}`), "");
-lines.push("## Horizontal overflow", ...results.filter((r) => r.overflow).map((r) => `- ${r.id}`), "");
+lines.push("## Horizontal overflow", ...results.filter((r) => r.overflow).slice(0, 4).map((r) => `- ${r.id}: ${(r.wide || []).join("; ")}`), "");
 lines.push("## Console or page errors");
 for (const r of results.filter((r) => r.errors.length)) lines.push(`- ${r.id}: ${[...new Set(r.errors)].slice(0, 3).join(" | ")}`);
 lines.push("", "## Accessibility (axe, WCAG 2 A/AA)");
@@ -140,3 +151,15 @@ for (const [k, v] of Object.entries(byRule).sort((a, b) => b[1].nodes - a[1].nod
   lines.push(`- ${k}: ${v.help}. ${v.nodes} nodes on ${v.pages.size} pages, e.g. ${[...v.pages].slice(0, 4).join(", ")}; ${v.sample}`);
 writeFileSync(`${OUT}/summary.md`, lines.join("\n"));
 console.log(lines.join("\n"));
+
+// Contrast detail: which selectors and colour pairs fail most often.
+const pairs = {};
+for (const r of results) for (const v of r.violations.filter((x) => x.id === "color-contrast"))
+  for (const d of v.detail) { const k = d.replace(/^.*? (#\w+ on)/, "$1"); const sel = d.split(" #")[0]; pairs[k] ||= { n: 0, sel, theme: r.theme }; pairs[k].n++; }
+console.log("\n## Contrast pairs");
+for (const [k, v] of Object.entries(pairs).sort((a, b) => b[1].n - a[1].n).slice(0, 25)) console.log(`- ${v.theme} x${v.n} ${k} | ${v.sel}`);
+const names = {};
+for (const r of results) for (const v of r.violations.filter((x) => ["select-name", "label"].includes(x.id)))
+  for (const t of v.detail) names[r.id.split("__")[0] + " " + t.split(" ")[0]] = 1;
+console.log("\n## Unnamed controls");
+for (const k of Object.keys(names).slice(0, 40)) console.log("- " + k);
