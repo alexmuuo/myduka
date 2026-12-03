@@ -784,6 +784,18 @@ function App() {
           />
 
           <Route
+            path="/admin/support"
+            element={
+              <RequirePermission permission="settings.view">
+                <AutoPage
+                  file="./pages/seller/Support.jsx"
+                  title="Help & Support"
+                />
+              </RequirePermission>
+            }
+          />
+
+          <Route
             path="/admin/subscription"
             element={
               <AutoPage

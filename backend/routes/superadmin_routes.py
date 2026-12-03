@@ -10,6 +10,7 @@ import superadmin_businesses
 import superadmin_directory
 import superadmin_notifications
 import superadmin_platform
+import support
 from routes.storefront_routes import _json_safe
 
 from models.business import Business
@@ -524,3 +525,92 @@ def superadmin_notifications_list():
         return response, 200
     except Exception:
         return _failed("Load notifications")
+
+
+# ============================================================
+# SUPPORT INBOX
+# ============================================================
+
+@superadmin_bp.route("/support/tickets", methods=["GET"])
+@platform_admin_required
+def superadmin_support_tickets():
+
+    try:
+        payload = support.admin_tickets(
+            db.session,
+            status=request.args.get("status", ""),
+            search=request.args.get("search", ""),
+            page=request.args.get("page"),
+            per_page=request.args.get("per_page"),
+        )
+        response = jsonify(_json_safe({"status": "success", **payload}))
+        response.headers["Cache-Control"] = "no-store"
+        return response, 200
+    except Exception:
+        return _failed("Load support requests")
+
+
+@superadmin_bp.route("/support/tickets/<uuid:ticket_id>", methods=["GET"])
+@platform_admin_required
+def superadmin_support_ticket(ticket_id):
+
+    try:
+        found = support.get_ticket(db.session, ticket_id)
+    except Exception:
+        return _failed("Load the request")
+
+    if not found:
+        return _bad("Request not found.", 404)
+
+    response = jsonify(_json_safe({"status": "success", **found}))
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+
+@superadmin_bp.route("/support/tickets/<uuid:ticket_id>/messages", methods=["POST"])
+@platform_admin_required
+def superadmin_support_reply(ticket_id):
+
+    body, err = support.parse_message(request.get_json(silent=True))
+
+    if err:
+        return _bad(err)
+
+    try:
+        found = support.get_ticket(db.session, ticket_id)
+
+        if not found:
+            return _bad("Request not found.", 404)
+
+        refusal = support.add_message(
+            db.session, found["ticket"], g.current_user_id, "platform", body
+        )
+
+        if refusal:
+            db.session.rollback()
+            return _bad(refusal, 409)
+
+        db.session.commit()
+        return jsonify({"status": "success"}), 201
+    except Exception:
+        return _failed("Send the reply")
+
+
+@superadmin_bp.route("/support/tickets/<uuid:ticket_id>", methods=["PATCH"])
+@platform_admin_required
+def superadmin_support_status(ticket_id):
+
+    status, err = support.parse_status(request.get_json(silent=True))
+
+    if err:
+        return _bad(err)
+
+    try:
+        if not support.get_ticket(db.session, ticket_id):
+            return _bad("Request not found.", 404)
+
+        support.set_status(db.session, ticket_id, status)
+        db.session.commit()
+        return jsonify({"status": "success"}), 200
+    except Exception:
+        return _failed("Update the request")
