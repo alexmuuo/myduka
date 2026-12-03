@@ -228,7 +228,7 @@ function CashierStock() {
             />
           </div>
 
-          <div className="cashier-stock-table-wrap">
+          <div className="cashier-stock-table-wrap" tabIndex={0} role="region" aria-label="Stock table">
             <table className="cashier-stock-table">
               <thead>
                 <tr>

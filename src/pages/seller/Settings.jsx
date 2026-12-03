@@ -30,7 +30,7 @@ const styles = `
 .md-settings .field-hint{font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5}
 .md-settings .panel-footer{padding:15px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
 .md-settings .btn{border:1px solid var(--border);background:var(--surface);color:var(--text-primary);border-radius:9px;padding:10px 15px;font-size:12px;font-weight:650;cursor:pointer}
-.md-settings .btn-primary{border-color:var(--accent);background:var(--accent);color:white}
+.md-settings .btn-primary{border-color:var(--accent);background:var(--accent);color:var(--text-inverse)}
 .md-settings .btn:disabled{opacity:.5;cursor:not-allowed}
 .md-settings .message{padding:12px 15px;border-radius:9px;font-size:13px;line-height:1.5;margin-bottom:16px}
 .md-settings .message.error{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-bg)}

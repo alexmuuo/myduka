@@ -28,6 +28,12 @@ const PAGES = [
   { path: "/admin-login", name: "admin-login" },
   { path: "/superadmin-login", name: "superadmin-login" },
   { path: "/cashier-login", name: "cashier-login" },
+  { path: "/s/demo", name: "shop-home" },
+  { path: "/s/demo/account", name: "shop-account" },
+  { path: "/cart", name: "shop-cart" },
+  { path: "/checkout", name: "shop-checkout" },
+  { path: "/track-order", name: "shop-track-order" },
+  { path: "/wishlist", name: "shop-wishlist" },
   ...["dashboard", "businesses", "subscriptions", "plans", "users", "analytics", "support",
       "notifications", "audit-logs", "settings", "profile"].map((p) => ({
     path: "/superadmin/" + p, name: "superadmin-" + p, auth: true,

@@ -51,7 +51,7 @@ const styles = `
 }
 
 .md-storefront .store-header {
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -162,7 +162,7 @@ const styles = `
 }
 
 .md-storefront .cart-count {
-  background: white;
+  background: var(--surface);
   color: var(--store-primary, var(--primary));
   border-radius: 20px;
   min-width: 21px;
@@ -231,7 +231,7 @@ const styles = `
 .md-storefront .hero-button {
   display: inline-flex;
   margin-top: 25px;
-  background: white;
+  background: var(--surface);
   color: var(--store-secondary, var(--text-primary));
   border-radius: 9px;
   padding: 12px 18px;
@@ -254,7 +254,7 @@ const styles = `
   padding: 17px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 
 .md-storefront .benefit-icon {
@@ -311,7 +311,7 @@ const styles = `
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 14px 12px 39px;
-  background: white;
+  background: var(--surface);
   color: var(--text-primary);
   font-size: 12px;
   outline: none;
@@ -340,7 +340,7 @@ const styles = `
 .md-storefront .category-chip {
   flex-shrink: 0;
   border: 1px solid var(--border);
-  background: white;
+  background: var(--surface);
   color: var(--text-secondary);
   padding: 9px 15px;
   border-radius: 30px;
@@ -376,7 +376,7 @@ const styles = `
 }
 
 .md-storefront .product-card {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 13px;
   overflow: hidden;
@@ -465,7 +465,7 @@ const styles = `
 }
 
 .md-storefront .empty-products {
-  background: white;
+  background: var(--surface);
   border: 1px dashed var(--info-bg);
   border-radius: 14px;
   padding: 50px 20px;

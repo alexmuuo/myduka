@@ -312,7 +312,7 @@ const styles = `
   .md-cart-summary-body { padding: 18px; }
 }
 @media print {
-  .md-cart { background: white; }
+  .md-cart { background: var(--background); }
   .md-cart-summary, .md-cart-remove, .md-cart-continue { display: none; }
 }
 `;
