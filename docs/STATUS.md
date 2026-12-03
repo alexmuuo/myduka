@@ -122,3 +122,10 @@ Last updated: 29 Nov 2026. Everything below is merged to `main` unless it says o
 - **Settings, notification preferences**: they were saved but nothing read them. New-order and low-stock alerts now drive the admin menu counts (Website Orders, Stock Management) through `GET /api/businesses/<id>/alerts`. Payment, email and SMS alerts are shown as not available yet.
 - Checked and fine: every Super Admin page (Dashboard, Businesses, Business details, Users, Subscriptions, Plans, Analytics, Audit logs, Notifications, Support, Settings, Profile) reads or writes real data. Fields that are disabled on purpose: sign-in email on Profile and staff email on Cashiers.
 
+
+## Visual and accessibility pass (Dec 3 2026)
+
+- CI job "Visual and accessibility pass" (`scripts/visual_check.mjs`, report only) builds the app with placeholder Supabase settings, answers every API call with canned data, and visits ~30 pages in light and dark at desktop and phone width. It saves screenshots (uploaded as the `visual-report` artifact, 14 days) and prints an axe-core WCAG A/AA summary in the job log. The screenshots cannot be downloaded from the agent sandbox; the log summary can.
+- Found and fixed: admin menu wider than a 1366px screen; low-contrast muted text, primary and status colours (light theme darkened); superadmin sidebar used the blue info accent as its background (now uses the sidebar tokens); ~20 unlabelled filter selects and report inputs; links in legal text not underlined; white text on brand buttons in dark mode (now `--text-inverse`).
+- Result after fixes: no overflow, no console errors, no unnamed controls; remaining contrast cases limited to dark-mode primary buttons where white text was hard-coded (storefront excluded on purpose: shop owners choose those colours).
+- Still open: nobody has looked at the screenshots by eye (only the scan results); the six owed smoke tests; shared UI primitives (2.2); AdminLogin and BusinessRegister on AuthLayout; ~32 lint warnings.
