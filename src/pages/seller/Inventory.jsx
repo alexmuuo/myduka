@@ -942,7 +942,7 @@ export default function Inventory() {
           bottom: 22px;
           z-index: 10001;
           background: var(--success);
-          color: white;
+          color: var(--text-inverse);
           padding: 13px 17px;
           border-radius: 10px;
           font-size: 12px;
@@ -1148,6 +1148,7 @@ export default function Inventory() {
             />
 
             <select
+              aria-label="Filter by branch"
               className="inv-select inv-filter-select"
               value={branchFilter}
               onChange={(event) => setBranchFilter(event.target.value)}
@@ -1161,6 +1162,7 @@ export default function Inventory() {
             </select>
 
             <select
+              aria-label="Filter by stock level"
               className="inv-select inv-filter-select"
               value={stockFilter}
               onChange={(event) => setStockFilter(event.target.value)}

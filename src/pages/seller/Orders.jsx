@@ -474,12 +474,12 @@ export default function Orders() {
         .md-orders-btn-primary {
           background: var(--primary-color);
           border-color: var(--primary-color);
-          color: white;
+          color: var(--text-inverse);
         }
 
         .md-orders-btn-primary:hover:not(:disabled) {
           background: var(--primary-hover);
-          color: white;
+          color: var(--text-inverse);
         }
 
         .md-orders-preview {

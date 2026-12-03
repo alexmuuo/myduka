@@ -311,7 +311,7 @@ export default function Categories() {
         }
 
         .md-categories .md-primary {
-          color: white;
+          color: var(--text-inverse);
           background: var(--primary-color);
           border: 1px solid var(--primary-color);
         }

@@ -468,7 +468,7 @@ export default function Products() {
 
         .md-products .md-primary {
           background: var(--primary-color);
-          color: white;
+          color: var(--text-inverse);
           border: 1px solid var(--primary-color);
         }
 
@@ -945,6 +945,7 @@ export default function Products() {
           </div>
 
           <select
+            aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             style={{ ...inputStyle, width: "auto", minWidth: 135 }}
@@ -958,6 +959,7 @@ export default function Products() {
           </select>
 
           <select
+            aria-label="Sort products"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             style={{ ...inputStyle, width: "auto", minWidth: 140 }}
@@ -990,6 +992,7 @@ export default function Products() {
             <div>
               <label style={labelStyle}>Product status</label>
               <select
+                aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 style={inputStyle}
@@ -1003,6 +1006,7 @@ export default function Products() {
             <div>
               <label style={labelStyle}>Portion selling</label>
               <select
+                aria-label="Filter by portion selling"
                 value={portionFilter}
                 onChange={(e) => setPortionFilter(e.target.value)}
                 style={inputStyle}
@@ -1016,6 +1020,7 @@ export default function Products() {
             <div>
               <label style={labelStyle}>Profitability</label>
               <select
+                aria-label="Filter by gross profit"
                 value={profitFilter}
                 onChange={(e) => setProfitFilter(e.target.value)}
                 style={inputStyle}

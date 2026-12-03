@@ -1081,6 +1081,28 @@ function AdminNavbar() {
            RESPONSIVE NAVIGATION
         ========================================= */
 
+        /* Laptop widths: the full menu plus the account area is wider than the
+           screen, so drop the icons and tighten the spacing. */
+        @media (min-width: 1200px) and (max-width: 1499px) {
+          .md-admin-nav-list {
+            gap: 0;
+          }
+
+          .md-admin-nav-link {
+            padding: 9px 7px !important;
+            gap: 5px;
+          }
+
+          .md-admin-nav-link > i:first-child {
+            display: none;
+          }
+
+          .md-admin-account-area {
+            padding-left: 6px;
+            gap: 6px;
+          }
+        }
+
         @media (max-width: 1199px) {
 
           .md-admin-navbar {

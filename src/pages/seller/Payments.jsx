@@ -94,7 +94,7 @@ const styles = `
 .md-payments .mp-primary {
   background: var(--primary-color);
   border-color: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
 }
 .md-payments .mp-danger { color: var(--danger); }
 .md-payments .mp-btn:disabled {
@@ -707,6 +707,7 @@ export default function Payments() {
             />
 
             <select
+              aria-label="Filter by payment status"
               className="mp-select mp-filter"
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
@@ -720,6 +721,7 @@ export default function Payments() {
             </select>
 
             <select
+              aria-label="Filter by payment method"
               className="mp-select mp-filter"
               value={methodFilter}
               onChange={(event) => setMethodFilter(event.target.value)}
@@ -733,6 +735,7 @@ export default function Payments() {
             </select>
 
             <select
+              aria-label="Filter by source"
               className="mp-select mp-filter"
               value={sourceFilter}
               onChange={(event) => setSourceFilter(event.target.value)}

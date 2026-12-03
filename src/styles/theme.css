@@ -13,10 +13,10 @@
   color-scheme: light;
 
   /* BRAND */
-  --primary: #635bff;
-  --primary-hover: #5148e5;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
   --primary-light: #eeedff;
-  --primary-rgb: 99, 91, 255;
+  --primary-rgb: 79, 70, 229;
 
   --secondary: #0f172a;
   --accent: #06b6d4;
@@ -30,34 +30,34 @@
 
   /* SIDEBAR */
   --sidebar-background: #ffffff;
-  --sidebar-text: #64748b;
-  --sidebar-text-active: #635bff;
+  --sidebar-text: #5a6a80;
+  --sidebar-text-active: #4f46e5;
   --sidebar-hover: #f1f0ff;
   --sidebar-border: #edf0f5;
 
   /* TEXT */
   --text-primary: #172033;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
+  --text-secondary: #5a6a80;
+  --text-muted: #5a6a80;
   --text-inverse: #ffffff;
 
   /* BORDERS */
   --border: #e7eaf0;
   --border-strong: #d8dee9;
   --input-border: #dce1eb;
-  --focus-ring: rgba(99, 91, 255, 0.18);
+  --focus-ring: rgba(79, 70, 229, 0.18);
 
   /* STATUS */
-  --success: #16a36a;
+  --success: #0f7a50;
   --success-bg: #e9f8f0;
 
-  --warning: #d97706;
+  --warning: #b45309;
   --warning-bg: #fff7e8;
 
-  --danger: #dc4545;
+  --danger: #c03030;
   --danger-bg: #fff0f0;
 
-  --info: #2684d9;
+  --info: #1769b8;
   --info-bg: #edf6ff;
 
   /* SHADOWS */
@@ -158,7 +158,7 @@
   /* TEXT */
   --text-primary: #f1f5f9;
   --text-secondary: #a7b4c8;
-  --text-muted: #78879e;
+  --text-muted: #8d9bb2;
   --text-inverse: #101827;
 
   /* BORDERS */
@@ -357,12 +357,12 @@ img {
 
 .md-btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--text-inverse);
 }
 
 .md-btn-primary:hover {
   background: var(--primary-hover);
-  color: #ffffff;
+  color: var(--text-inverse);
   transform: translateY(-1px);
 }
 

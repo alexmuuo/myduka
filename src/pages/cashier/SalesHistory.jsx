@@ -247,7 +247,7 @@ color: var(--text-primary);
 
     .sales-history-search {
       background: var(--primary);
-      color: white;
+      color: var(--text-inverse);
     }
 
     .sales-history-clear {
@@ -366,7 +366,7 @@ color: var(--text-primary);
 
     .sales-history-pagination button {
       background: var(--primary);
-      color: white;
+      color: var(--text-inverse);
     }
 
     .sales-history-pagination button:disabled {

@@ -1749,7 +1749,7 @@ const dashboardStyles = `
 .md-dashboard-primary-button {
   border: 1px solid var(--primary);
   background: var(--primary);
-  color: white;
+  color: var(--text-inverse);
 }
 
 .md-dashboard-secondary-button {

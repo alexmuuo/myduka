@@ -558,6 +558,7 @@ export default function Cashiers() {
         />
 
         <select
+          aria-label="Filter by role"
           className="me-select me-filter"
           value={roleFilter}
           onChange={(event) => setRoleFilter(event.target.value)}
@@ -571,6 +572,7 @@ export default function Cashiers() {
         </select>
 
         <select
+          aria-label="Filter by status"
           className="me-select me-filter"
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
