@@ -369,7 +369,7 @@ export default function StockHistory() {
         .sh-button-primary {
           background: var(--sh-primary);
           border-color: var(--sh-primary);
-          color: white;
+          color: var(--text-inverse);
         }
 
         .sh-preview {

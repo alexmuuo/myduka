@@ -449,7 +449,7 @@ export default function StockTransfers() {
 
         .st-primary {
           background: var(--st-primary);
-          color: white;
+          color: var(--text-inverse);
           border-color: var(--st-primary);
         }
 
