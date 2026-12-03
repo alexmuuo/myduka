@@ -16,7 +16,9 @@ vi.mock("../components/superadmin/SuperAdminShell", () => ({
 
 import Notifications from "../pages/superadmin/Notifications";
 
-beforeEach(() => apiGet.mockReset());
+beforeEach(() => {
+  apiGet.mockReset();
+});
 
 test("shows alerts with names and a review link", async () => {
   apiGet.mockResolvedValue({
