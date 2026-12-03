@@ -8,6 +8,7 @@ import superadmin_analytics
 import superadmin_business_detail
 import superadmin_businesses
 import superadmin_directory
+import superadmin_notifications
 import superadmin_platform
 from routes.storefront_routes import _json_safe
 
@@ -508,3 +509,18 @@ def superadmin_update_subscription(business_id):
         })), 200
     except Exception:
         return _failed("Update the subscription")
+
+
+@superadmin_bp.route("/notifications", methods=["GET"])
+@platform_admin_required
+def superadmin_notifications_list():
+
+    try:
+        response = jsonify({
+            "status": "success",
+            **superadmin_notifications.build_notifications(db.session)
+        })
+        response.headers["Cache-Control"] = "no-store"
+        return response, 200
+    except Exception:
+        return _failed("Load notifications")
