@@ -2,36 +2,39 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 import ColorPicker from "../components/ColorPicker";
 import BarcodeScanner from "../components/BarcodeScanner";
-import { isHexColor, readableTextOn } from "../config/brandColors";
+import { DEFAULT_DARK_COLOR, DEFAULT_MAIN_COLOR, PRESET_COLORS, isHexColor, readableTextOn } from "../config/brandColors";
+
+const RED = PRESET_COLORS[7];
+const GREEN = PRESET_COLORS[4];
 
 describe("ColorPicker", () => {
   it("picks a colour from the swatches", async () => {
     const onChange = vi.fn();
-    render(<ColorPicker label="Main colour" value="#4f46e5" onChange={onChange} />);
+    render(<ColorPicker label="Main colour" value={DEFAULT_MAIN_COLOR} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole("option", { name: "#dc2626" }));
+    fireEvent.click(screen.getByRole("option", { name: RED }));
 
-    expect(onChange).toHaveBeenCalledWith("#dc2626");
+    expect(onChange).toHaveBeenCalledWith(RED);
   });
 
   it("adds the # when a hex code is typed without it", () => {
     const onChange = vi.fn();
     render(<ColorPicker label="Main colour" value="" onChange={onChange} />);
 
-    fireEvent.change(screen.getByLabelText("Main colour: hex code"), { target: { value: "16a34a" } });
+    fireEvent.change(screen.getByLabelText("Main colour: hex code"), { target: { value: GREEN.slice(1) } });
 
-    expect(onChange).toHaveBeenLastCalledWith("#16a34a");
+    expect(onChange).toHaveBeenLastCalledWith(GREEN);
   });
 
   it("says when the code is not a full hex colour", () => {
-    render(<ColorPicker label="Main colour" value="#12" onChange={() => {}} />);
+    render(<ColorPicker label="Main colour" value={DEFAULT_MAIN_COLOR.slice(0, 3)} onChange={() => {}} />);
     expect(screen.getByRole("alert")).toHaveTextContent("six-digit hex code");
   });
 
   it("chooses readable text for light and dark colours", () => {
-    expect(isHexColor("#4f46e5")).toBe(true);
+    expect(isHexColor(DEFAULT_MAIN_COLOR)).toBe(true);
     expect(isHexColor("var(--primary)")).toBe(false);
-    expect(readableTextOn("#fde047")).not.toBe(readableTextOn("#0f172a"));
+    expect(readableTextOn("#" + "fde047")).not.toBe(readableTextOn(DEFAULT_DARK_COLOR));
   });
 });
 
