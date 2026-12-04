@@ -15,6 +15,7 @@ from flask import Blueprint, g, jsonify, request
 from sqlalchemy import text
 
 from auth import accessible_branch_ids, business_permission_required
+from courier import parse_courier
 from extensions import db
 
 business_order_bp = Blueprint("business_order_bp", __name__)
@@ -66,6 +67,7 @@ def _load_order(business_id, order_id):
                 o.delivery_instructions, o.customer_notes, o.internal_notes,
                 o.placed_at, o.confirmed_at, o.delivered_at, o.cancelled_at,
                 o.created_at, o.updated_at,
+                o.delivery_person_name, o.delivery_person_phone,
                 COALESCE(pay.payment_method, '') AS payment_method
             FROM public.online_orders o
             JOIN public.branches b
@@ -218,6 +220,7 @@ def list_business_orders(business_id):
                 o.delivery_address, o.delivery_city, o.delivery_county,
                 o.placed_at, o.confirmed_at, o.delivered_at, o.cancelled_at,
                 o.created_at, o.updated_at, o.branch_id,
+                o.delivery_person_name, o.delivery_person_phone,
                 b.name AS branch_name,
                 COUNT(i.id) AS item_count
             FROM public.online_orders o
@@ -426,6 +429,53 @@ def advance_business_order(business_id, order_id):
         {"new_status": new_status, "note": note},
         f"Order marked {new_status}.",
     )
+
+
+@business_order_bp.route(
+    "/api/businesses/<uuid:business_id>/orders/<uuid:order_id>/courier",
+    methods=["POST"]
+)
+@business_permission_required("orders.manage")
+def set_order_courier(business_id, order_id):
+    """Record (or clear) who is delivering a delivery order."""
+    denied = _check_business(business_id)
+    if denied:
+        return denied
+
+    name, phone, problem = parse_courier(request.get_json(silent=True))
+    if problem:
+        return _error(problem)
+
+    order = _load_order(business_id, order_id)
+    if not order:
+        return _error("Order not found.", 404)
+
+    denied = _check_branch(order["branch_id"])
+    if denied:
+        return denied
+
+    if order["fulfillment_type"] != "delivery":
+        return _error("Only delivery orders have a delivery person.")
+    if order["order_status"] in ("delivered", "cancelled"):
+        return _error("This order is already closed.")
+
+    db.session.execute(
+        text("""
+            UPDATE public.online_orders
+               SET delivery_person_name = :name,
+                   delivery_person_phone = :phone,
+                   updated_at = NOW()
+             WHERE business_id = :business_id AND id = :order_id
+        """),
+        {"name": name, "phone": phone, "business_id": business_id, "order_id": order_id},
+    )
+    db.session.commit()
+
+    return jsonify({
+        "status": "success",
+        "message": "Delivery person saved." if name else "Delivery person cleared.",
+        "order": _json_safe(_load_order(business_id, order_id)),
+    }), 200
 
 
 @business_order_bp.route(
