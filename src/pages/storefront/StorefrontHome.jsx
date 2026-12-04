@@ -521,6 +521,8 @@ const styles = `
   margin: 6px 0 0;
 }
 
+.md-storefront .store-contact { max-width: 1180px; margin: 0 auto; padding: 0 20px 22px; }
+.md-storefront .store-contact-links { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 8px; }
 .md-storefront .store-footer a {
   color: var(--store-on-secondary, var(--text-inverse));
   text-decoration: none;
@@ -605,6 +607,12 @@ const styles = `
   }
 }
 `;
+
+// wa.me wants digits only with the country code; Kenyan numbers may start 0 or +254.
+export function whatsappNumber(phone) {
+  const digits = String(phone || "").replace(/[^0-9]/g, "");
+  return digits.startsWith("0") ? "254" + digits.slice(1) : digits;
+}
 
 export default function StorefrontHome() {
   const { slug } = useParams();
@@ -964,6 +972,36 @@ export default function StorefrontHome() {
             View shopping cart ({cartCount})
           </Link>
         </div>
+
+        {(store.contact_phone || store.contact_email) && (
+          <div className="store-contact" aria-label="Contact the shop">
+            <strong>Questions about an order? Contact us</strong>
+            <div className="store-contact-links">
+              {store.contact_phone && (
+                <a href={"tel:" + String(store.contact_phone).replace(/[^0-9+]/g, "")}>
+                  <i className="bi bi-telephone me-2" />
+                  Call {store.contact_phone}
+                </a>
+              )}
+              {store.contact_phone && (
+                <a
+                  href={"https://wa.me/" + whatsappNumber(store.contact_phone)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <i className="bi bi-whatsapp me-2" />
+                  WhatsApp
+                </a>
+              )}
+              {store.contact_email && (
+                <a href={"mailto:" + store.contact_email}>
+                  <i className="bi bi-envelope me-2" />
+                  Email
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </footer>
     </div>
   );

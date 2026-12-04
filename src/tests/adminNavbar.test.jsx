@@ -293,4 +293,32 @@ describe("Admin navbar menus open and close by themselves (phone and laptop)", (
     fireEvent.keyDown(document, { key: "Escape" });
     expect(inventory).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("dims the page behind the phone menu and closes it when the dimmed area is tapped", async () => {
+    mockBusiness();
+    const { container } = renderNavbar();
+    await screen.findByRole("link", { name: "Products" });
+
+    const backdrop = container.querySelector(".md-admin-backdrop");
+    expect(backdrop).not.toHaveClass("show");
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle administrator navigation" }));
+    expect(backdrop).toHaveClass("show");
+    expect(document.body.style.overflow).toBe("hidden");
+
+    fireEvent.click(backdrop);
+    expect(document.getElementById("adminNavbar")).not.toHaveClass("show");
+    expect(document.body.style.overflow).not.toBe("hidden");
+  });
+
+  it("has a close button inside the phone menu", async () => {
+    mockBusiness();
+    renderNavbar();
+    await screen.findByRole("link", { name: "Products" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle administrator navigation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
+
+    expect(document.getElementById("adminNavbar")).not.toHaveClass("show");
+  });
 });

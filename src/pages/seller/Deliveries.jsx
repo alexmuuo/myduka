@@ -108,6 +108,10 @@ const styles = `
 .md-deliveries .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
 .md-deliveries .dl-grid label { display: block; color: var(--text-muted); font-size: 11px; font-weight: 700; }
 .md-deliveries .dl-grid div > div { margin-top: 3px; font-size: 13px; font-weight: 650; word-break: break-word; }
+.md-deliveries .dl-courier { border-top: 1px solid var(--border); padding-top: 14px; }
+.md-deliveries .dl-courier h3 { margin: 0 0 8px; font-size: 14px; }
+.md-deliveries .dl-courier-fields { display: flex; flex-wrap: wrap; gap: 8px; }
+.md-deliveries .dl-courier-fields .dl-input { flex: 1 1 160px; }
 .md-deliveries .dl-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 18px; }
 @media (max-width: 800px) { .md-deliveries .dl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .md-deliveries .dl-grid { grid-template-columns: 1fr; } .md-deliveries h1 { font-size: 22px; } }
@@ -124,6 +128,14 @@ export default function Deliveries() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
   const [selected, setSelected] = useState(null);
+  const [courierName, setCourierName] = useState("");
+  const [courierPhone, setCourierPhone] = useState("");
+
+  const openOrder = (order) => {
+    setSelected(order);
+    setCourierName(order.delivery_person_name || "");
+    setCourierPhone(order.delivery_person_phone || "");
+  };
 
   const load = useCallback(async () => {
     if (!businessId) {
@@ -230,6 +242,42 @@ export default function Deliveries() {
     }
   };
 
+  const saveCourier = async () => {
+    if (busy || !selected) return;
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { data } = await api.post(
+        "/businesses/" + businessId + "/orders/" + selected.id + "/courier",
+        { name: courierName, phone: courierPhone }
+      );
+      const updated = data?.order;
+
+      if (updated) {
+        setOrders((current) =>
+          current.map((item) =>
+            item.id === updated.id ? { ...item, ...updated } : item
+          )
+        );
+        setSelected((current) =>
+          current?.id === updated.id ? { ...current, ...updated } : current
+        );
+      }
+
+      setMessage(data?.message || "Delivery person saved.");
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          "Could not save the delivery person. Please try again."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="md-deliveries">
       <style>{styles}</style>
@@ -327,6 +375,7 @@ export default function Deliveries() {
                 <th>DESTINATION</th>
                 <th>PLACED</th>
                 <th>TOTAL</th>
+                <th>DELIVERY PERSON</th>
                 <th>STATUS</th>
                 <th>ACTION</th>
               </tr>
@@ -350,13 +399,23 @@ export default function Deliveries() {
                     <td>{when(order.placed_at)}</td>
                     <td>{money(order.total_amount)}</td>
                     <td>
+                      {order.delivery_person_name ? (
+                        <>
+                          {order.delivery_person_name}
+                          <div className="dl-muted">{order.delivery_person_phone}</div>
+                        </>
+                      ) : (
+                        <span className="dl-muted">Not assigned</span>
+                      )}
+                    </td>
+                    <td>
                       <span className={`dl-badge ${info.tone}`}>{info.label}</span>
                     </td>
                     <td>
                       <button
                         type="button"
                         className="dl-btn"
-                        onClick={() => setSelected(order)}
+                        onClick={() => openOrder(order)}
                       >
                         View
                       </button>{" "}
@@ -411,6 +470,43 @@ export default function Deliveries() {
                 </div>
               ))}
             </div>
+
+            {!["delivered", "cancelled"].includes(selected.order_status) && (
+              <div className="dl-courier">
+                <h3>Delivery person</h3>
+                <div className="dl-courier-fields">
+                  <input
+                    className="dl-input"
+                    aria-label="Delivery person name"
+                    placeholder="Name, e.g. Otieno"
+                    maxLength={80}
+                    value={courierName}
+                    onChange={(event) => setCourierName(event.target.value)}
+                  />
+                  <input
+                    className="dl-input"
+                    aria-label="Delivery person phone"
+                    placeholder="Phone, e.g. 0712 345 678"
+                    inputMode="tel"
+                    value={courierPhone}
+                    onChange={(event) => setCourierPhone(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="dl-btn"
+                    disabled={busy}
+                    onClick={saveCourier}
+                  >
+                    Save
+                  </button>
+                </div>
+                {selected.delivery_person_phone && (
+                  <a className="dl-muted" href={"tel:" + selected.delivery_person_phone.replace(/[^0-9+]/g, "")}>
+                    Call {selected.delivery_person_name}
+                  </a>
+                )}
+              </div>
+            )}
 
             <div className="dl-footer">
               {NEXT_ACTION[selected.order_status] && (

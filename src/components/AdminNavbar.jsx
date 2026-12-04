@@ -326,6 +326,16 @@ function AdminNavbar() {
     return () => clearTimeout(timer);
   }, [location.pathname]);
 
+  // While the phone menu is open the page behind it must not scroll.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileOpen]);
+
   // Close an open menu on an outside tap or Escape.
   useEffect(() => {
     if (!openGroup && !mobileOpen) return undefined;
@@ -439,8 +449,16 @@ function AdminNavbar() {
             aria-expanded={mobileOpen}
             aria-label="Toggle administrator navigation"
           >
-            <span className="navbar-toggler-icon" />
+            <i className={`bi ${mobileOpen ? "bi-x-lg" : "bi-list"}`} aria-hidden="true" />
+            <span className="md-admin-toggler-text">Menu</span>
           </button>
+
+          {/* Dims the page behind the phone menu; a tap on it closes the menu. */}
+          <div
+            className={`md-admin-backdrop${mobileOpen ? " show" : ""}`}
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
 
           {/* NAVIGATION */}
 
@@ -448,6 +466,17 @@ function AdminNavbar() {
             className={`collapse navbar-collapse md-admin-collapse${mobileOpen ? " show" : ""}`}
             id="adminNavbar"
           >
+            <div className="md-admin-drawer-head">
+              <span className="md-admin-drawer-title">{businessName}</span>
+              <button
+                type="button"
+                className="md-admin-drawer-close"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close menu"
+              >
+                <i className="bi bi-x-lg" aria-hidden="true" />
+              </button>
+            </div>
 
             <ul className="navbar-nav me-auto mb-2 mb-xl-0 md-admin-nav-list">
 
@@ -746,12 +775,39 @@ function AdminNavbar() {
         ========================================= */
 
         .md-admin-toggler {
-          padding: 6px 9px;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
 
-          border: 1px solid var(--border) !important;
-          border-radius: 9px;
+          min-height: 44px;
+          margin-left: auto;
+          padding: 8px 14px;
+
+          border: 1px solid var(--border-strong, var(--border)) !important;
+          border-radius: 12px;
+
+          background: var(--surface-secondary, var(--surface));
+          color: var(--text-primary);
+
+          font-size: 14px;
+          font-weight: 650;
 
           box-shadow: none !important;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        .md-admin-toggler i {
+          font-size: 20px;
+          line-height: 1;
+        }
+
+        .md-admin-toggler:active {
+          background: var(--surface-active, var(--surface-hover));
+        }
+
+        .md-admin-backdrop,
+        .md-admin-drawer-head {
+          display: none;
         }
 
         /* =========================================
@@ -1147,42 +1203,167 @@ function AdminNavbar() {
           }
         }
 
-        @media (max-width: 1199px) {
+        /* Phones and tablets: a top bar with a Menu button, and the menu slides in
+           from the left as a drawer over a dimmed page. */
+        @media (max-width: 1199.98px) {
 
           .md-admin-navbar {
-            padding: 10px 0;
+            min-height: 60px;
+            padding: 8px 0;
+            padding-top: calc(8px + env(safe-area-inset-top));
           }
 
-          /* A long menu scrolls inside the bar instead of running off the screen. */
+          .md-admin-brand {
+            min-width: 0;
+            margin-right: 8px;
+          }
+
+          .md-admin-brand-text {
+            min-width: 0;
+          }
+
+          .md-admin-brand-name {
+            display: block;
+            max-width: 46vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .md-admin-backdrop {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 1040;
+            background: var(--overlay);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+          }
+
+          .md-admin-backdrop.show {
+            opacity: 1;
+            pointer-events: auto;
+          }
+
           .md-admin-collapse {
-            max-height: calc(100vh - 72px);
-            max-height: calc(100dvh - 72px);
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 1050;
+
+            display: flex !important;
+            flex-direction: column;
+
+            width: min(88vw, 360px);
+            margin: 0;
+            padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+
             overflow-y: auto;
             overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            box-shadow: var(--shadow-lg, var(--shadow-sm));
+
+            transform: translateX(-104%);
+            visibility: hidden;
+            transition:
+              transform 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
+              visibility 0s linear 0.28s;
+          }
+
+          .md-admin-collapse.show {
+            transform: none;
+            visibility: visible;
+            transition-delay: 0s;
+          }
+
+          .md-admin-drawer-head {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+
+            margin: 0 -16px;
+            padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+          }
+
+          .md-admin-drawer-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 15px;
+            font-weight: 750;
+            color: var(--text-primary);
+          }
+
+          .md-admin-drawer-close {
+            display: inline-grid;
+            place-items: center;
+            flex: none;
+
+            width: 44px;
+            height: 44px;
+
+            border: 0;
+            border-radius: 12px;
+
+            background: var(--surface-secondary, var(--surface));
+            color: var(--text-primary);
+            font-size: 18px;
+          }
+
+          .md-admin-nav-list {
+            align-items: stretch;
+            gap: 4px;
+            padding-top: 14px;
+          }
+
+          .md-admin-nav-link {
+            width: 100%;
+            min-height: 48px;
+            justify-content: flex-start;
+            padding: 12px 14px !important;
+            font-size: 15px;
+            border-radius: 12px;
           }
 
           .md-admin-nav-dropdown > .md-admin-dropdown {
             position: static;
             float: none;
             width: 100%;
-          }
-
-          .md-admin-nav-list {
-            align-items: stretch;
-            gap: 3px;
-            padding-top: 12px;
-          }
-
-          .md-admin-nav-link {
-            width: 100%;
-            justify-content: flex-start;
+            transform: none;
+            animation: none;
           }
 
           .md-admin-dropdown {
-            margin-top: 3px !important;
+            margin: 4px 0 6px 12px !important;
+            padding: 4px;
 
-            border: 1px solid var(--border);
+            border: 0;
+            border-left: 2px solid var(--border);
+            border-radius: 0;
             box-shadow: none;
+            background: transparent;
+          }
+
+          .md-admin-dropdown .dropdown-item,
+          .md-admin-dropdown a {
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            border-radius: 10px;
+            font-size: 14.5px;
           }
 
           .md-admin-account-area {
@@ -1191,8 +1372,8 @@ function AdminNavbar() {
             flex-wrap: wrap;
             gap: 12px;
 
-            margin-top: 12px;
-            padding: 15px 0 5px;
+            margin-top: 14px;
+            padding: 16px 0 4px;
 
             border-top: 1px solid var(--border);
           }
@@ -1202,7 +1383,22 @@ function AdminNavbar() {
           }
         }
 
+        @media (min-width: 1200px) {
+          .md-admin-drawer-head,
+          .md-admin-backdrop {
+            display: none !important;
+          }
+        }
+
         @media (max-width: 575px) {
+
+          .md-admin-toggler-text {
+            display: none;
+          }
+
+          .md-admin-toggler {
+            padding: 8px 12px;
+          }
 
           .md-admin-brand {
             margin-right: 8px;

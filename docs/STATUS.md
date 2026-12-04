@@ -152,3 +152,9 @@ Not done, and why:
 - Products: quick "+ New category" in the product form (a new business has no categories), neutral placeholders, camera barcode scan (`BarcodeScanner`, uses the browser's BarcodeDetector: Chrome, Edge, Android; handheld scanners work everywhere), Enter from a scanner no longer saves the form. POS search matches barcode and SKU; Enter or camera scan adds the product.
 - Store colours: `ColorPicker` (swatches, full picker, hex box, preview) in Settings and Online shop. The Settings colours defaulted to `var(--primary)`, which the server rejects, so saving store preferences could fail.
 - Known limit: camera scanning needs BarcodeDetector, so Safari/iPhone and Firefox fall back to a handheld scanner or typing. Adding a decoder library needs package installs, which are blocked here.
+
+## Dec 4 (later): phone menu, delivery person, shop contact
+- Admin navbar on phones is now a slide-in drawer with a visible Menu button (icon uses the text colour, so it shows in dark mode), dimmed backdrop, close button, Escape/outside-tap to close and body scroll lock.
+- Delivery orders can record a delivery person (name + phone): migration 0018 (applied live), `POST /api/businesses/<id>/orders/<id>/courier`, column and editor on the Deliveries page with a tap-to-call link. Free text on purpose: no driver accounts or live tracking yet.
+- Messages: instead of an inbox, the storefront footer shows Call / WhatsApp / Email buttons from the shop's contact settings. An inbox can be added if shops ask.
+- Not eye-checked in a browser; CI visual job covers overflow/contrast only.

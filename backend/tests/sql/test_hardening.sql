@@ -45,3 +45,13 @@ begin
                   where table_schema = 'public' and table_name = 'categories' and column_name = 'icon'),
     'categories.icon exists';
 end $$;
+
+-- 0018: delivery person columns exist on online_orders
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'online_orders'
+                    and column_name = 'delivery_person_phone') then
+    raise exception 'FAIL: online_orders.delivery_person_phone missing';
+  end if;
+end $$;
