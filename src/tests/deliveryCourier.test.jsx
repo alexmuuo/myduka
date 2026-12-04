@@ -43,7 +43,8 @@ describe("delivery person", () => {
     });
 
     render(<Deliveries />);
-    fireEvent.click(await screen.findByText("ORD-1"));
+    await screen.findByText("ORD-1");
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
 
     fireEvent.change(screen.getByLabelText("Delivery person name"), { target: { value: "Otieno" } });
     fireEvent.change(screen.getByLabelText("Delivery person phone"), { target: { value: "0712345678" } });

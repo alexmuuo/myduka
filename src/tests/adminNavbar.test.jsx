@@ -317,7 +317,7 @@ describe("Admin navbar menus open and close by themselves (phone and laptop)", (
     await screen.findByRole("link", { name: "Products" });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle administrator navigation" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close menu", hidden: true }));
 
     expect(document.getElementById("adminNavbar")).not.toHaveClass("show");
   });
