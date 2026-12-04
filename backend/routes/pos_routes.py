@@ -383,13 +383,17 @@ def create_pos_sale(business_id):
     if not branch or not branch["is_active"]:
         return _error("Branch not found or inactive.", 404)
 
+    # Cash or M-Pesa. M-Pesa here is record-keeping: the shop received the money
+    # on its own till or phone and notes the M-Pesa code if it wants to.
     payment_method = str(data.get("payment_method") or "cash").strip().lower()
-    if payment_method != "cash":
-        return _error(
-            "Only cash payments are enabled in the new batch-aware POS. "
-            "M-Pesa will be enabled after the Supabase payment callback flow is connected.",
-            400
-        )
+    if payment_method not in ("cash", "mpesa"):
+        return _error("Payment method must be cash or mpesa.", 400)
+
+    payment_reference = str(data.get("payment_reference") or "").strip().upper()
+    if len(payment_reference) > 40:
+        return _error("The M-Pesa code is too long.", 400)
+    if payment_method != "mpesa":
+        payment_reference = ""
 
     items = data.get("items")
     if not isinstance(items, list) or not items or len(items) > 100:
@@ -676,11 +680,11 @@ def create_pos_sale(business_id):
             text("""
                 INSERT INTO public.pos_sale_payments (
                     id, business_id, sale_id, payment_method, amount,
-                    notes, paid_at
+                    transaction_reference, notes, paid_at
                 )
                 VALUES (
-                    :id, :business_id, :sale_id, 'cash', :amount,
-                    'Cash payment', NOW()
+                    :id, :business_id, :sale_id, :method, :amount,
+                    :reference, :notes, NOW()
                 )
             """),
             {
@@ -688,6 +692,9 @@ def create_pos_sale(business_id):
                 "business_id": business_id,
                 "sale_id": sale_id,
                 "amount": subtotal,
+                "method": payment_method,
+                "reference": payment_reference or None,
+                "notes": "M-Pesa payment" if payment_method == "mpesa" else "Cash payment",
             },
         )
 
