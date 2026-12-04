@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { STORE_NAME } from "../config/store";
@@ -189,6 +189,10 @@ function AdminNavbar() {
   const [pendingOrderCount, setPendingOrderCount] = useState(0);
   const [alertPrefs, setAlertPrefs] = useState({ newOrders: true, lowStock: null });
   const [logoFailed, setLogoFailed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState(null);
+  const [settling, setSettling] = useState(false);
+  const navRef = useRef(null);
 
   // ---------------------------------------------------------
   // WHO IS SIGNED IN, AND WHAT THEY MAY OPEN
@@ -306,22 +310,46 @@ function AdminNavbar() {
   const shownLowStockCount = alertPrefs.lowStock || 0;
 
   // ---------------------------------------------------------
-  // CLOSE MOBILE NAVIGATION AFTER ROUTE CHANGE
+  // MENU STATE (React owns it, so it behaves the same on a phone and a laptop)
   // ---------------------------------------------------------
 
+  // After a page change close everything, and keep hover menus shut for a
+  // moment so the one the pointer is resting on does not pop back open.
   useEffect(() => {
-    const navbar = document.getElementById("adminNavbar");
-
-    if (!navbar?.classList.contains("show")) return;
-
-    if (window.bootstrap?.Collapse) {
-      window.bootstrap.Collapse
-        .getOrCreateInstance(navbar, { toggle: false })
-        .hide();
-    } else {
-      navbar.classList.remove("show");
+    setMobileOpen(false);
+    setOpenGroup(null);
+    setSettling(true);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
     }
+    const timer = setTimeout(() => setSettling(false), 450);
+    return () => clearTimeout(timer);
   }, [location.pathname]);
+
+  // Close an open menu on an outside tap or Escape.
+  useEffect(() => {
+    if (!openGroup && !mobileOpen) return undefined;
+
+    const onPointerDown = (event) => {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setOpenGroup(null);
+        setMobileOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpenGroup(null);
+        setMobileOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openGroup, mobileOpen]);
 
   // ---------------------------------------------------------
   // LOGOUT
@@ -369,7 +397,10 @@ function AdminNavbar() {
 
   return (
     <>
-      <nav className="navbar navbar-expand-xl sticky-top md-admin-navbar">
+      <nav
+        ref={navRef}
+        className={`navbar navbar-expand-xl sticky-top md-admin-navbar${settling ? " md-nav-settling" : ""}`}
+      >
         <div className="container-fluid px-3 px-lg-4">
 
           {/* BRAND */}
@@ -403,10 +434,9 @@ function AdminNavbar() {
           <button
             className="navbar-toggler md-admin-toggler"
             type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#adminNavbar"
+            onClick={() => setMobileOpen((open) => !open)}
             aria-controls="adminNavbar"
-            aria-expanded="false"
+            aria-expanded={mobileOpen}
             aria-label="Toggle administrator navigation"
           >
             <span className="navbar-toggler-icon" />
@@ -414,7 +444,10 @@ function AdminNavbar() {
 
           {/* NAVIGATION */}
 
-          <div className="collapse navbar-collapse" id="adminNavbar">
+          <div
+            className={`collapse navbar-collapse md-admin-collapse${mobileOpen ? " show" : ""}`}
+            id="adminNavbar"
+          >
 
             <ul className="navbar-nav me-auto mb-2 mb-xl-0 md-admin-nav-list">
 
@@ -435,15 +468,19 @@ function AdminNavbar() {
 
               {visibleGroups.map((group) => (
                 <li
-                  className="nav-item dropdown md-admin-nav-dropdown"
+                  className={`nav-item dropdown md-admin-nav-dropdown${openGroup === group.label ? " show" : ""}`}
                   key={group.label}
                 >
                   <button
                     type="button"
                     className={dropdownClass(group)}
-                    data-bs-toggle="dropdown"
+                    onClick={() =>
+                      setOpenGroup((current) =>
+                        current === group.label ? null : group.label
+                      )
+                    }
                     aria-haspopup="true"
-                    aria-expanded="false"
+                    aria-expanded={openGroup === group.label}
                   >
                     <i className={`bi ${group.icon}`} />
 
@@ -482,7 +519,9 @@ function AdminNavbar() {
                     <i className="bi bi-chevron-down md-admin-chevron" />
                   </button>
 
-                  <ul className="dropdown-menu md-admin-dropdown">
+                  <ul
+                    className={`dropdown-menu md-admin-dropdown${openGroup === group.label ? " show" : ""}`}
+                  >
 
                     {group.items.map((item, index) => {
                       if (item.divider) {
@@ -803,16 +842,21 @@ function AdminNavbar() {
 
         @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
 
-          .md-admin-nav-dropdown:hover > .md-admin-dropdown,
-          .md-admin-nav-dropdown:focus-within > .md-admin-dropdown {
+          .md-admin-nav-dropdown:hover > .md-admin-dropdown {
             display: block;
             opacity: 1;
             transform: translateY(0);
+            animation: mdDropdownEnter 0.17s ease both;
           }
 
-          .md-admin-nav-dropdown:hover > .md-admin-dropdown,
-          .md-admin-nav-dropdown:focus-within > .md-admin-dropdown {
-            animation: mdDropdownEnter 0.17s ease both;
+          .md-admin-navbar.md-nav-settling .md-admin-nav-dropdown > .md-admin-dropdown {
+            display: none !important;
+          }
+
+          /* The last menus open towards the left so they stay on screen. */
+          .md-admin-nav-dropdown:nth-last-child(-n + 2) > .md-admin-dropdown {
+            right: 0;
+            left: auto;
           }
 
           .md-admin-nav-dropdown > .md-admin-dropdown.show {
@@ -1107,6 +1151,20 @@ function AdminNavbar() {
 
           .md-admin-navbar {
             padding: 10px 0;
+          }
+
+          /* A long menu scrolls inside the bar instead of running off the screen. */
+          .md-admin-collapse {
+            max-height: calc(100vh - 72px);
+            max-height: calc(100dvh - 72px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+          }
+
+          .md-admin-nav-dropdown > .md-admin-dropdown {
+            position: static;
+            float: none;
+            width: 100%;
           }
 
           .md-admin-nav-list {

@@ -1,3 +1,5 @@
+import ColorPicker from "../../components/ColorPicker";
+import { DEFAULT_DARK_COLOR, DEFAULT_MAIN_COLOR } from "../../config/brandColors";
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/api";
 
@@ -195,22 +197,20 @@ export default function OnlineShopSettings({ businessId, onError, onSuccess }) {
           </div>
 
           <div className="field">
-            <label htmlFor="shop-primary">Main colour</label>
-            <input
-              id="shop-primary"
-              type="color"
+            <ColorPicker
+              label="Main colour"
               value={form.primary_color}
-              onChange={(event) => update("primary_color", event.target.value)}
+              fallback={DEFAULT_MAIN_COLOR}
+              onChange={(value) => update("primary_color", value)}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="shop-secondary">Dark colour</label>
-            <input
-              id="shop-secondary"
-              type="color"
+            <ColorPicker
+              label="Dark colour"
               value={form.secondary_color}
-              onChange={(event) => update("secondary_color", event.target.value)}
+              fallback={DEFAULT_DARK_COLOR}
+              onChange={(value) => update("secondary_color", value)}
             />
           </div>
 

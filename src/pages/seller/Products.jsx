@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../../api/api";
+import BarcodeScanner from "../../components/BarcodeScanner";
 
 const EMPTY_FORM = {
   name: "",
@@ -35,6 +36,10 @@ export default function Products() {
   const [editingId, setEditingId] = useState(null);
 
   const [showModal, setShowModal] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState(null);
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [categoryError, setCategoryError] = useState("");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -237,6 +242,38 @@ export default function Products() {
     setEditingId(null);
     setImagePreview("");
     setError("");
+  };
+
+  const addCategory = async () => {
+    const name = (newCategoryName || "").trim();
+    if (!name) {
+      setCategoryError("Type a category name.");
+      return;
+    }
+    if (availableCategories.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+      setCategoryError("That category already exists. Pick it from the list.");
+      return;
+    }
+    setSavingCategory(true);
+    setCategoryError("");
+    try {
+      const { data } = await api.post("/businesses/" + businessId + "/categories", {
+        name,
+        description: "",
+        is_active: true,
+      });
+      const created = data?.category;
+      if (!created?.name) throw new Error("No category returned");
+      setAvailableCategories((previous) => [created, ...previous]);
+      updateField("category", created.name);
+      setNewCategoryName(null);
+    } catch (requestError) {
+      setCategoryError(
+        requestError?.response?.data?.message || "Unable to add the category. Please try again."
+      );
+    } finally {
+      setSavingCategory(false);
+    }
   };
 
   const updateField = (field, value) => {
@@ -1372,6 +1409,15 @@ export default function Products() {
               </button>
             </div>
 
+            {showScanner && (
+              <BarcodeScanner
+                onClose={() => setShowScanner(false)}
+                onDetected={(code) => {
+                  updateField("barcode", code);
+                  setShowScanner(false);
+                }}
+              />
+            )}
             <form onSubmit={saveProduct}>
               <div className="md-modal-body">
                 {error && (
@@ -1402,7 +1448,7 @@ export default function Products() {
                       onChange={(e) =>
                         updateField("name", e.target.value)
                       }
-                      placeholder="e.g. Tusker Lager"
+                      placeholder="e.g. Cooking oil 1 litre"
                       style={inputStyle}
                       autoFocus
                     />
@@ -1418,13 +1464,64 @@ export default function Products() {
                       onChange={(e) => updateField("category", e.target.value)}
                       style={inputStyle}
                     >
-                      <option value="">Select a category</option>
+                      <option value="">
+                        {availableCategories.length ? "Select a category" : "No categories yet"}
+                      </option>
                       {availableCategories.map((category) => (
                         <option key={category.id} value={category.name}>
                           {category.name}{category.is_active ? "" : " (inactive)"}
                         </option>
                       ))}
                     </select>
+
+                    {newCategoryName === null ? (
+                      <button
+                        type="button"
+                        onClick={() => { setNewCategoryName(""); setCategoryError(""); }}
+                        style={{
+                          marginTop: 6, padding: 0, border: 0, background: "transparent",
+                          color: "var(--primary)", fontSize: 13, fontWeight: 600, cursor: "pointer",
+                        }}
+                      >
+                        + New category
+                      </button>
+                    ) : (
+                      <div style={{ marginTop: 8 }}>
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <input
+                            aria-label="New category name"
+                            value={newCategoryName}
+                            onChange={(e) => setNewCategoryName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") { e.preventDefault(); addCategory(); }
+                            }}
+                            placeholder="e.g. Groceries"
+                            style={inputStyle}
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={addCategory}
+                            disabled={savingCategory}
+                            className="btn btn-primary"
+                          >
+                            {savingCategory ? "Adding…" : "Add"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setNewCategoryName(null); setCategoryError(""); }}
+                            className="btn btn-outline-secondary"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                        {categoryError && (
+                          <div role="alert" style={{ marginTop: 6, color: "var(--danger)", fontSize: 13 }}>
+                            {categoryError}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="md-field">
@@ -1437,7 +1534,7 @@ export default function Products() {
                       onChange={(e) =>
                         updateField("sku", e.target.value)
                       }
-                      placeholder="e.g. BEV-001"
+                      placeholder="e.g. SKU-001"
                       style={inputStyle}
                     />
                   </div>
@@ -1447,14 +1544,32 @@ export default function Products() {
                       Barcode
                     </label>
 
-                    <input
-                      value={form.barcode}
-                      onChange={(e) =>
-                        updateField("barcode", e.target.value)
-                      }
-                      placeholder="Enter or scan barcode"
-                      style={inputStyle}
-                    />
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        value={form.barcode}
+                        onChange={(e) =>
+                          updateField("barcode", e.target.value)
+                        }
+                        onKeyDown={(e) => {
+                          // A handheld scanner types the number and presses Enter;
+                          // that must not save the whole product.
+                          if (e.key === "Enter") e.preventDefault();
+                        }}
+                        placeholder="Type, scan with a scanner, or use the camera"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        style={inputStyle}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary"
+                        onClick={() => setShowScanner(true)}
+                        aria-label="Scan barcode with the camera"
+                        title="Scan with the camera"
+                      >
+                        <i className="bi bi-upc-scan" /> Scan
+                      </button>
+                    </div>
                   </div>
                 </div>
 
