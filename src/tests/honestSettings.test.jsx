@@ -19,13 +19,13 @@ beforeEach(() => {
   localStorage.setItem("mydukaBusinessId", "b1");
 });
 
-test("payment methods tab shows cash as accepted and the rest as not available", async () => {
+test("payment methods tab shows cash and M-Pesa as accepted and the rest as not available", async () => {
   apiGet.mockResolvedValue({ data: { payments: [], total: 0 } });
   render(<Payments />);
   fireEvent.click(await screen.findByRole("button", { name: /Payment Methods/i }));
   expect(await screen.findByText("Accepted Payment Methods")).toBeInTheDocument();
-  expect(screen.getAllByText("Accepted")).toHaveLength(1);
-  expect(screen.getAllByText("Not available yet")).toHaveLength(4);
+  expect(screen.getAllByText("Accepted")).toHaveLength(2);
+  expect(screen.getAllByText("Not available yet")).toHaveLength(3);
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Configure" })).not.toBeInTheDocument();
 });
