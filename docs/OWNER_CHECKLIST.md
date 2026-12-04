@@ -27,8 +27,8 @@ Nobody has used the app end to end yet, so real bugs may still be hiding. Use Ch
 |---|---|---|
 | Plan prices | Create paid plans in Super Admin, Plans (only Free exists). Limits on branches, staff and products are already enforced. | Names, monthly prices, limits. |
 | Support contact | Fill in Super Admin, Settings. | A support email and phone. |
-| Shop "Messages" | Show the shop's phone/email on the shop, not a full inbox yet. | Yes or no. |
-| Delivery drivers | Wait until a real shop needs it. | Tell me when. |
+| Shop "Messages" | Done: the shop footer shows Call / WhatsApp / Email buttons from Online Shop Settings. Fill in the shop phone and email there. A full inbox is not built. | Tell me if a shop wants an inbox. |
+| Delivery drivers | Done: on Deliveries, open an order and enter the delivery person's name and phone. No driver accounts or live tracking yet. | Tell me if a shop wants more. |
 | Terms and Privacy | The text at `/terms` and `/privacy` is a draft. Have a Kenyan lawyer review it before real customers sign up. | The reviewed text. |
 | Local development without the live backend | Use a second free Supabase project for testing. | Say go and I will document it. |
 
