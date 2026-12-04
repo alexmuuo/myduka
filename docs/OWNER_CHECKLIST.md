@@ -14,7 +14,10 @@ Nobody has used the app end to end yet, so real bugs may still be hiding. Use Ch
 6. **Sell at the till.** `/cashier-login`, choose branch, scan or search the product, add, take cash, complete. Then check Sales and Reports show it.
 7. **Online shop.** Settings, Online shop: choose colours, switch on "Shop is open to customers", Save. Open `/s/<your-slug>`, add the product to the cart, check out as a guest. Back in admin: Orders, confirm it, and check the stock went down.
 8. **Dark mode.** Switch theme on a few pages (shop, checkout, POS, reports). Look for unreadable text.
-9. **Customer account.** In the shop, create an account, save an address, log out and in. Five wrong passwords should lock the account for a while.
+9. **M-Pesa sale.** At the till, pick M-Pesa, type any code (optional), complete. Check the receipt shows the code and Payments lists it as M-Pesa.
+10. **Delivery person.** Place an online order with delivery, confirm it, then Deliveries, View, enter a name and phone, Save. It should show in the table with a "Call" link.
+11. **Shop contact.** Fill the phone and email in Online Shop Settings. The shop footer should show Call, WhatsApp and Email buttons.
+12. **Customer account.** In the shop, create an account, save an address, log out and in. Five wrong passwords should lock the account for a while.
 
 ## 2. GitHub housekeeping (5 minutes)
 
@@ -34,7 +37,8 @@ Nobody has used the app end to end yet, so real bugs may still be hiding. Use Ch
 
 ## 4. Switch on payments and email (when you are ready)
 
-- **M-Pesa (Daraja):** register at developer.safaricom.co.ke; send me the consumer key, consumer secret, paybill/till number and passkey through Vercel environment variables, not chat. Today only cash works, and the app says so honestly.
+- **M-Pesa record keeping:** already works. Shops choose Cash or M-Pesa at the till and when recording an online order payment; no setup.
+- **M-Pesa automatic checkout (each shop on its own Daraja credentials):** not built yet. To start it: (1) add a long random value as `MPESA_CREDENTIALS_KEY` in the `myduka-backend` Vercel project (Settings, Environment Variables); (2) create a sandbox app at developer.safaricom.co.ke and put its shortcode and passkey in Vercel variables too, never in chat; (3) tell me to go ahead.
 - **Email:** create an SMTP account (Brevo, Resend or similar) and add to the `myduka-backend` Vercel project: `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER`. Invitations and support replies then send by email.
 
 ## 5. Optional
@@ -44,4 +48,4 @@ Nobody has used the app end to end yet, so real bugs may still be hiding. Use Ch
 
 ## Already in place (no action)
 
-Vercel variables for both projects are set (`DATABASE_URL`, `SUPABASE_*`, `CORS_ORIGINS`, `FRONTEND_URL`, `CUSTOMER_AUTH_SECRET`, `VITE_*`). All database migrations 0001 to 0017 are applied to the live Supabase project.
+Vercel variables for both projects are set (`DATABASE_URL`, `SUPABASE_*`, `CORS_ORIGINS`, `FRONTEND_URL`, `CUSTOMER_AUTH_SECRET`, `VITE_*`). All database migrations 0001 to 0018 are applied to the live Supabase project.
