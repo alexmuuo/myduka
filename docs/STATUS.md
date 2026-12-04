@@ -144,3 +144,11 @@ Not done, and why:
 - Shared button/card/table/modal styles (2.2) need someone looking at the pages.
 - Stale GitHub branches could not be deleted from this environment (write access to branches is blocked); 29 branches whose pull requests were merged can be deleted by the owner.
 - Playwright and axe packages are installed in the CI job, not saved in `package.json`, because the lockfile cannot be regenerated offline.
+
+## Feedback fixes (Dec 4 2026)
+
+- Admin login no longer re-asks for business setup when the account already has a business (saved signup details are only used when it has none). Regression tests in `adminLogin.test.jsx`.
+- Admin navbar: phone toggle and dropdowns are now controlled by React (outside tap, Escape, close after navigating, scroll when tall, last menus open leftwards); tests added.
+- Products: quick "+ New category" in the product form (a new business has no categories), neutral placeholders, camera barcode scan (`BarcodeScanner`, uses the browser's BarcodeDetector: Chrome, Edge, Android; handheld scanners work everywhere), Enter from a scanner no longer saves the form. POS search matches barcode and SKU; Enter or camera scan adds the product.
+- Store colours: `ColorPicker` (swatches, full picker, hex box, preview) in Settings and Online shop. The Settings colours defaulted to `var(--primary)`, which the server rejects, so saving store preferences could fail.
+- Known limit: camera scanning needs BarcodeDetector, so Safari/iPhone and Firefox fall back to a handheld scanner or typing. Adding a decoder library needs package installs, which are blocked here.
