@@ -104,7 +104,7 @@ describe("Admin navbar identity", () => {
     mockBusiness();
     renderNavbar();
 
-    expect(await screen.findByText("Green Valley Agrovet")).toBeInTheDocument();
+    expect((await screen.findAllByText("Green Valley Agrovet")).length).toBeGreaterThan(0);
     expect(screen.getByText("Amina Wanjiru")).toBeInTheDocument();
     expect(screen.getByText("Business owner")).toBeInTheDocument();
     expect(screen.getByText("AW")).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("Admin navbar identity", () => {
     mockBusiness({ logo: "https://example.com/logo.png" });
     const { container } = renderNavbar();
 
-    await screen.findByText("Green Valley Agrovet");
+    await screen.findAllByText("Green Valley Agrovet");
     expect(container.querySelector(".md-admin-brand-icon img")).toHaveAttribute(
       "src",
       "https://example.com/logo.png"
@@ -247,7 +247,7 @@ describe("Admin navbar alerts follow the owner's preferences", () => {
       alerts: { new_orders: { enabled: true }, low_stock: { enabled: false, count: null } },
     });
     renderNavbar();
-    await screen.findByText("Green Valley Agrovet");
+    await screen.findAllByText("Green Valley Agrovet");
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith(expect.stringMatching(/\/alerts$/)));
     expect(screen.queryByText(/products low on stock/)).not.toBeInTheDocument();
   });
@@ -258,7 +258,7 @@ describe("Admin navbar alerts follow the owner's preferences", () => {
       alerts: { new_orders: { enabled: false }, low_stock: { enabled: false, count: null } },
     });
     renderNavbar();
-    await screen.findByText("Green Valley Agrovet");
+    await screen.findAllByText("Green Valley Agrovet");
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith(expect.stringMatching(/orders\/summary$/)));
     expect(screen.queryByText(/online orders waiting/)).not.toBeInTheDocument();
   });
