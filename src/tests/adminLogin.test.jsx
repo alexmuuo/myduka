@@ -24,6 +24,10 @@ vi.mock("../api/api", () => ({
   },
 }));
 
+vi.mock("../context/ThemeContext", () => ({
+  useTheme: () => ({ themePreference: "light", resolvedTheme: "light", setTheme: () => {} }),
+}));
+
 import AdminLogin from "../pages/AdminLogin";
 
 const renderLogin = () =>
