@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 
@@ -261,5 +261,36 @@ describe("Admin navbar alerts follow the owner's preferences", () => {
     await screen.findByText("Green Valley Agrovet");
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith(expect.stringMatching(/orders\/summary$/)));
     expect(screen.queryByText(/online orders waiting/)).not.toBeInTheDocument();
+  });
+});
+
+describe("Admin navbar menus open and close by themselves (phone and laptop)", () => {
+  it("opens the phone menu with the toggle button and closes it again", async () => {
+    mockBusiness();
+    renderNavbar();
+    await screen.findByRole("link", { name: "Products" });
+
+    const toggle = screen.getByRole("button", { name: "Toggle administrator navigation" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById("adminNavbar")).toHaveClass("show");
+
+    fireEvent.click(toggle);
+    expect(document.getElementById("adminNavbar")).not.toHaveClass("show");
+  });
+
+  it("opens one group at a time and closes it on Escape", async () => {
+    mockBusiness();
+    renderNavbar();
+    await screen.findByRole("link", { name: "Products" });
+
+    const inventory = screen.getByRole("button", { name: /^Inventory/ });
+    fireEvent.click(inventory);
+    expect(inventory).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inventory).toHaveAttribute("aria-expanded", "false");
   });
 });

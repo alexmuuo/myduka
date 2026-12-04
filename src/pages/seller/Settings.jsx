@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/api";
 import OnlineShopSettings from "./OnlineShopSettings";
+import ColorPicker from "../../components/ColorPicker";
+import { DEFAULT_DARK_COLOR, DEFAULT_MAIN_COLOR } from "../../config/brandColors";
 
 const styles = `
 .md-settings{width:100%;padding-bottom:30px;color:var(--text-primary)}
@@ -86,8 +88,8 @@ const DEFAULT_SETTINGS = {
     storeEmail: "",
     storePhone: "",
     storeDescription: "",
-    primaryColor: "var(--primary)",
-    secondaryColor: "var(--secondary)",
+    primaryColor: DEFAULT_MAIN_COLOR,
+    secondaryColor: DEFAULT_DARK_COLOR,
   },
   orders: {
     orderPrefix: "ORD",
@@ -630,20 +632,20 @@ export default function Settings() {
             ]}
           />
 
-          <Field
-            label="Primary brand colour"
-            type="text"
+          <ColorPicker
+            label="Main shop colour"
             value={store.primaryColor}
+            fallback={DEFAULT_MAIN_COLOR}
             onChange={(value) => updateSetting("store", "primaryColor", value)}
-            placeholder="var(--primary)"
+            hint="Buttons, prices and highlights in your online shop."
           />
 
-          <Field
-            label="Secondary brand colour"
-            type="text"
+          <ColorPicker
+            label="Dark shop colour"
             value={store.secondaryColor}
+            fallback={DEFAULT_DARK_COLOR}
             onChange={(value) => updateSetting("store", "secondaryColor", value)}
-            placeholder="var(--secondary)"
+            hint="The shop's top bar and footer."
           />
 
           <div className="field full">

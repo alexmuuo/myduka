@@ -17,7 +17,7 @@ PATTERN = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\((?!\s*var\()(?
 def count():
     result = {}
     for path in sorted(SRC.rglob("*")):
-        if path.suffix not in (".jsx", ".js", ".css") or path.name == "theme.css":
+        if path.suffix not in (".jsx", ".js", ".css") or path.name in ("theme.css", "brandColors.js"):
             continue
         n = len(PATTERN.findall(path.read_text(errors="ignore")))
         if n:

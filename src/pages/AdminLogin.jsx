@@ -131,6 +131,21 @@ function AdminLogin() {
         }
       }
 
+      // A person who already belongs to a business signs straight in. The
+      // saved registration details (kept in the account's metadata for good)
+      // only matter while the account has no business at all.
+      if (availableBusinesses.length > 0) {
+        clearPendingBusiness();
+        if (availableBusinesses.length === 1) {
+          goToDashboard(availableBusinesses[0].id);
+          return;
+        }
+        setBusinesses(availableBusinesses);
+        setSelectedBusiness(availableBusinesses[0].id);
+        setShowLogin(false);
+        return;
+      }
+
       // Recover missing business information after email confirmation.
       if (pending || details.name || availableBusinesses.length === 0) {
         if (details.name && details.slug) {

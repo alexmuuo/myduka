@@ -8,6 +8,7 @@ import {
 
 import { useNavigate } from "react-router-dom";
 import api from "../../api/api";
+import BarcodeScanner from "../../components/BarcodeScanner";
 import { supabase } from "../../supabaseClient";
 
 const DECIMAL_PLACES = 3;
@@ -31,6 +32,7 @@ function CashierPOS() {
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState([]);
   const [search, setSearch] = useState("");
+  const [showScanner, setShowScanner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState("");
@@ -362,10 +364,34 @@ function CashierPOS() {
       return (
         name.includes(term) ||
         category.includes(term) ||
-        description.includes(term)
+        description.includes(term) ||
+        String(product.barcode || "").toLowerCase().includes(term) ||
+        String(product.sku || "").toLowerCase().includes(term)
       );
     });
   }, [products, search]);
+
+  // A scanned (or typed) barcode that matches a product adds it straight to the cart.
+  const addByBarcode = (code) => {
+    const value = String(code || "").trim().toLowerCase();
+    if (!value) return false;
+
+    const match = products.find(
+      (product) =>
+        String(product.barcode || "").trim().toLowerCase() === value ||
+        String(product.sku || "").trim().toLowerCase() === value
+    );
+
+    if (!match) {
+      setMessage("");
+      setError(`No product at this branch has the barcode ${code}.`);
+      return false;
+    }
+
+    addToCart(match);
+    setSearch("");
+    return true;
+  };
 
   // ============================================================
   // CART
@@ -1049,13 +1075,53 @@ function CashierPOS() {
               </span>
             </div>
 
-            <input
-              type="search"
-              placeholder="Search products by name or category..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              style={styles.search}
-            />
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="search"
+                aria-label="Search products or scan a barcode"
+                placeholder="Search, or scan a barcode..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  // A handheld scanner types the code and presses Enter.
+                  if (event.key === "Enter" && search.trim()) {
+                    event.preventDefault();
+                    const hasExactMatch = products.some(
+                      (product) =>
+                        String(product.barcode || "").trim().toLowerCase() ===
+                          search.trim().toLowerCase() ||
+                        String(product.sku || "").trim().toLowerCase() ===
+                          search.trim().toLowerCase()
+                    );
+                    if (hasExactMatch) addByBarcode(search);
+                  }
+                }}
+                style={{ ...styles.search, flex: 1 }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowScanner(true)}
+                aria-label="Scan barcode with the camera"
+                title="Scan with the camera"
+                style={{
+                  minWidth: 44, border: "1px solid var(--border)", borderRadius: 10,
+                  background: "var(--surface-secondary)", color: "var(--text-primary)",
+                  cursor: "pointer", padding: "0 12px",
+                }}
+              >
+                <i className="bi bi-upc-scan" />
+              </button>
+            </div>
+
+            {showScanner && (
+              <BarcodeScanner
+                onClose={() => setShowScanner(false)}
+                onDetected={(code) => {
+                  setShowScanner(false);
+                  addByBarcode(code);
+                }}
+              />
+            )}
 
             {loading ? (
               <div style={styles.emptyState}>
