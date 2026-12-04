@@ -34,3 +34,14 @@ begin
   assert has_function_privilege('authenticated', 'public.create_business(text,text,text,text)', 'execute'),
     'signed-in users can call create_business';
 end $$;
+
+-- Migration 0017: categories carry a colour and an icon, as the model expects.
+do $$
+begin
+  assert exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'categories' and column_name = 'color'),
+    'categories.color exists';
+  assert exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'categories' and column_name = 'icon'),
+    'categories.icon exists';
+end $$;
