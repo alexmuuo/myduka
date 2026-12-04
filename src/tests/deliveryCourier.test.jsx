@@ -12,7 +12,7 @@ vi.mock("../api/api", () => ({
 }));
 
 import Deliveries from "../pages/seller/Deliveries";
-import { whatsappNumber } from "../pages/storefront/StorefrontHome";
+import { whatsappNumber } from "../utils/whatsapp";
 
 const order = {
   id: "o1",
