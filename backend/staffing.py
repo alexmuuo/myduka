@@ -65,12 +65,12 @@ def lookup_auth_email(user_id):
     """
     Last resort lookup of a user's email in Supabase Auth, used only when
     the profiles table has no email for that user. It needs the
-    server-side SUPABASE_SECRET_KEY and returns None when that is not
+    server-side SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) and returns None when that is not
     configured or the lookup fails.
     """
 
     supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
-    secret_key = os.getenv("SUPABASE_SECRET_KEY", "")
+    secret_key = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 
     if not supabase_url or not secret_key:
         return None
