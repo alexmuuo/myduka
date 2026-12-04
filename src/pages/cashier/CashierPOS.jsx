@@ -38,6 +38,7 @@ function CashierPOS() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [mpesaCode, setMpesaCode] = useState("");
   const [receipt, setReceipt] = useState(null);
 
   const mountedRef = useRef(false);
@@ -706,10 +707,6 @@ function CashierPOS() {
       // STEP 1: CREATE AN INDEPENDENT CASHIER SALE
       // --------------------------------------------------------
 
-      if (paymentMethod !== "cash") {
-        throw new Error("Only cash checkout is currently enabled. M-Pesa is coming soon.");
-      }
-
       const businessId = localStorage.getItem("mydukaBusinessId");
       const branchId = cashier?.branch_id || localStorage.getItem("mydukaBranchId");
       if (!businessId || !branchId) {
@@ -719,6 +716,7 @@ function CashierPOS() {
       const payload = {
         branch_id: branchId,
         payment_method: paymentMethod,
+        payment_reference: paymentMethod === "mpesa" ? mpesaCode.trim() : undefined,
         items: cart.map((item) => ({
           product_id: item.id,
 
@@ -757,14 +755,20 @@ function CashierPOS() {
         ...sale,
         id: sale.id,
         order_number: sale.sale_number,
-        payment_method: "cash",
+        payment_method: paymentMethod,
+        payment_reference: sale.payments?.[0]?.transaction_reference || "",
         payment_status: sale.payment_status || "paid",
         items: sale.items || [],
       });
 
       setCart([]);
       setSearch("");
-      setMessage("Cash sale recorded successfully!");
+      setMpesaCode("");
+      setMessage(
+        paymentMethod === "mpesa"
+          ? "M-Pesa sale recorded successfully!"
+          : "Cash sale recorded successfully!"
+      );
 
       try {
         await fetchProducts();
@@ -917,25 +921,9 @@ function CashierPOS() {
 
         {receipt.payment_method === "mpesa" && (
           <>
-            <p>
-              <strong>Phone:</strong>{" "}
-              {receipt.mpesa_phone ||
-                receipt.phone_number ||
-                "Not available"}
-            </p>
-
-            {receipt.mpesa_receipt_number && (
+            {receipt.payment_reference && (
               <p>
-                <strong>M-Pesa receipt number:</strong>{" "}
-                {receipt.mpesa_receipt_number}
-              </p>
-            )}
-
-            {receipt.checkout_request_id && (
-              <p>
-                <strong>Transaction reference:</strong>
-                <br />
-                <small>{receipt.checkout_request_id}</small>
+                <strong>M-Pesa code:</strong> {receipt.payment_reference}
               </p>
             )}
           </>
@@ -1421,8 +1409,21 @@ function CashierPOS() {
                 style={styles.paymentSelect}
               >
                 <option value="cash">Cash</option>
-                <option value="mpesa" disabled>M-Pesa (coming soon)</option>
+                <option value="mpesa">M-Pesa</option>
               </select>
+
+              {paymentMethod === "mpesa" && (
+                <input
+                  type="text"
+                  value={mpesaCode}
+                  onChange={(event) => setMpesaCode(event.target.value)}
+                  maxLength={40}
+                  placeholder="M-Pesa code, e.g. SLK2ABC123 (optional)"
+                  aria-label="M-Pesa code"
+                  disabled={checkoutLoading}
+                  style={styles.paymentSelect}
+                />
+              )}
 
               <div style={styles.summaryRow}>
                 <span>Items sold</span>

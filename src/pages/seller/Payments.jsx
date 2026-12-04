@@ -18,11 +18,11 @@ const toTransaction = (payment) => ({
   branch: payment.branch_name,
 });
 
-// What the POS and the online shop actually take today. Only cash is accepted;
-// the others are listed so owners can see what is planned.
+// What the POS and the online shop actually take today. Cash and M-Pesa are
+// recorded by the shop; the others are listed so owners can see what is planned.
 const METHODS = [
   { id: "cash", name: "Cash", description: "Accept cash payments at your business locations.", available: true },
-  { id: "mpesa", name: "M-Pesa", description: "Accept mobile money payments through M-Pesa.", available: false },
+  { id: "mpesa", name: "M-Pesa", description: "Record payments you received by M-Pesa, with the M-Pesa code if you want it.", available: true },
   { id: "card", name: "Card Payments", description: "Accept debit and credit card payments.", available: false },
   { id: "bank", name: "Bank Transfer", description: "Accept direct payments to your business bank account.", available: false },
   { id: "other", name: "Other", description: "Record payments received through other methods.", available: false },
@@ -870,9 +870,10 @@ export default function Payments() {
           </div>
 
           <div className="mp-notice">
-            <strong>Cash only for now:</strong> sales and online orders are
-            paid in cash (on delivery or at pickup). Other methods will appear
-            here once their payment integrations are connected.
+            <strong>Cash and M-Pesa are recorded for you:</strong> choose the
+            method when you make a sale or record an online order payment. The
+            money goes to your own till or phone, and MyDuka keeps the record
+            for your reports. Automatic M-Pesa checkout is not connected yet.
           </div>
         </>
       )}
